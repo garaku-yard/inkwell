@@ -7,8 +7,8 @@
 
 ## Prerequisites
 
-- Go 1.24 (CI pins it; 1.22+ works locally)
-- Node.js 22 (CI); 20+ locally
+- Go 1.27 (go.mod requires it; CI and the service images pin it)
+- Node.js 24 with npm 11, in CI, the web image and locally; lockfiles are written by npm 11
 - Docker + Docker Compose
 - `protoc` + `protoc-gen-go` + `protoc-gen-go-grpc` — only when changing protos
 - `task` (Taskfile) — wraps the common flows (`task --list`)

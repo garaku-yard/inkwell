@@ -82,18 +82,19 @@ are desktop-only; the other eight editors work on both.
 
 ### Arch Linux
 
-```sh
-# Once published to AUR:
-yay -S inkwell-bin
+Build the package locally from the repo's PKGBUILD. It downloads the release
+AppImage and checks it against the sha256 pinned in the PKGBUILD:
 
-# For now, build locally from the repo's PKGBUILD:
+```sh
 git clone https://github.com/garaku-yard/inkwell.git
 mkdir -p ~/build/inkwell-bin
 cp inkwell/packaging/arch/PKGBUILD ~/build/inkwell-bin/
 cd ~/build/inkwell-bin
-updpkgsums
 makepkg -si
 ```
+
+Inkwell is not on the AUR. The `inkwell-bin` package there is a different
+editor from another author.
 
 ### Windows / other Linux
 

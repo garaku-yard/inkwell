@@ -14,7 +14,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Written once so all four platform jobs give the release the same notes.
+  notes:
+    name: Release notes
+    runs-on: ubuntu-latest
+    outputs:
+      body: ${{ steps.notes.outputs.body }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history to find the previous tag for the commit fallback.
+          fetch-depth: 0
+
+      # checkout can leave an annotated tag as a bare ref to the commit; fetch
+      # the tag object itself so its message is readable.
+      - name: Fetch the tag object
+        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
+      - name: Write notes
+        id: notes
+        run: |
+          {
+            echo "body<<RELEASE_NOTES_EOF"
+            scripts/release-notes.sh "$GITHUB_REF_NAME"
+            echo "RELEASE_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
   build:
+    needs: notes
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +71,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: client/package-lock.json
 
@@ -101,31 +128,10 @@ jobs:
           tauriScript: npx tauri
           args: --bundles ${{ matrix.bundles }}
           tagName: ${{ github.ref_name }}
-          releaseName: "Inkwell ${{ github.ref_name }}"
-          releaseBody: |
-            ## Inkwell ${{ github.ref_name }}
-
-            Download the installer for your platform below.
-
-            - **Windows:** `.exe` (NSIS installer). Windows SmartScreen will
-              show a warning on first run — click "More info" → "Run anyway".
-              Releases are unsigned for now; we'll add code signing before
-              public launch.
-            - **Linux:** `.AppImage` (portable, works on most distros) or
-              `.deb` (for Debian/Ubuntu).
-            - **macOS:** `.dmg` for Apple Silicon or Intel. These builds are
-              ad-hoc signed and not notarized yet, so on first launch use
-              Control-click → Open and confirm the Gatekeeper prompt.
-
-            ### Notes
-            - Windows and Linux desktop builds can check for signed updates
-              manually in Settings → About & Legal. macOS updates remain
-              manual until Developer ID signing and notarization are enabled.
-            - First launch creates a local SQLite database at
-              `~/.config/com.inkwell.app/inkwell.db` (Linux) or
-              `%APPDATA%\com.inkwell.app\inkwell.db` (Windows). All your
-              projects stay on your machine — no server required.
-            - macOS uses `~/Library/Application Support/com.inkwell.app/inkwell.db`.
+          # Title is the bare tag (studio rule: a release is titled with its
+          # version only). Orbit posts the notes to Discord on publish.
+          releaseName: ${{ github.ref_name }}
+          releaseBody: ${{ needs.notes.outputs.body }}
           # Published, not held as a draft. Every tag so far built cleanly and
           # then sat unpublished, so the repo showed six tags and no releases —
           # the artefacts existed but nobody could reach them.
