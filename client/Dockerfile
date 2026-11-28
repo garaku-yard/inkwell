@@ -8,6 +8,9 @@ WORKDIR /app
 
 # Copy package files
 COPY package.json package-lock.json* ./
+# Skip onnxruntime-node's CUDA download from nuget.org: unused (Transformers
+# runs its WASM build) and a frequent npm ci timeout.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 RUN npm ci
 
 # Rebuild the source code only when needed
