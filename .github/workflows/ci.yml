@@ -11,6 +11,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# onnxruntime-node (via @huggingface/transformers) downloads its CUDA provider
+# from nuget.org during npm ci on Linux x64. Inkwell runs Transformers' WASM
+# build and never loads it, and the download times out often enough to fail
+# jobs, so skip it. The CPU runtime ships in the package and is unaffected.
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   server:
     name: Server — build, vet, test
