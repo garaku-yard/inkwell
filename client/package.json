@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
-    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language": "^6.13.1",
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/state": "^6.7.6",
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.20",
-    "@tauri-apps/api": "~2.12.5",
+    "@tauri-apps/api": "~2.13.0",
     "@tauri-apps/cli": "^2.12.6",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
