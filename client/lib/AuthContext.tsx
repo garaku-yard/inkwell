@@ -8,6 +8,7 @@ import { isTauri } from "@tauri-apps/api/core"
 import { SessionExpiryModal } from "@/components/session-expiry-modal"
 import { FullPageSpinner } from "@/components/shared/FullPageSpinner"
 import { ApiError, getAuthToken } from "@/lib/api"
+import { IS_DEMO } from "@/lib/demo"
 import { getStorage } from "@/lib/storage"
 
 /**
@@ -159,7 +160,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Web: an authenticated session is a cloud account. Desktop: only when a
       // bearer token is present (else `user` is the offline local profile).
       // Recomputed whenever `user` changes — the only thing that flips linkage.
-      isCloudLinked: user !== null && (!isTauri() || getAuthToken() !== null),
+      // The browser demo never has a cloud account.
+      isCloudLinked: !IS_DEMO && user !== null && (!isTauri() || getAuthToken() !== null),
       isLoading,
       user,
       login,

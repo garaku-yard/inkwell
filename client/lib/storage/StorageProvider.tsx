@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useState } from "react"
 import { isTauri as tauriIsTauri } from "@tauri-apps/api/core"
 
+import { IS_DEMO } from "@/lib/demo"
+
 import { setStorage } from "./index"
 import { createRemoteStorage } from "./remote"
 
@@ -36,7 +38,7 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
     // client paint already shows the real tree rather than "Loading…".
     // `isTauri()` checks `window.isTauri === true`, the flag Tauri v2
     // injects into every webview. Returns false everywhere else.
-    if (tauriIsTauri()) return
+    if (tauriIsTauri() || IS_DEMO) return
     setStorage(createRemoteStorage())
     setReady(true)
   }, [])
@@ -50,10 +52,23 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
     // surface an explicit error — silently falling back to the remote
     // impl would leave the user on a "connected" app with vault + BYO
     // features quietly broken.
-    if (!tauriIsTauri()) return
+    // The browser demo takes the same local path minus native auth: its
+    // SQLite is sql.js in the page, and there is no account to link.
+    if (!tauriIsTauri() && !IS_DEMO) return
     let cancelled = false
     void (async () => {
       try {
+        if (IS_DEMO) {
+          const { createLocalStorage } = await import("./local")
+          const { getDb } = await import("./local/shared")
+          // Open (and migrate) the database before the shell renders, so a
+          // failure lands on the error screen instead of a half-drawn app.
+          await getDb()
+          if (cancelled) return
+          setStorage(createLocalStorage())
+          setReady(true)
+          return
+        }
         // Wire native auth transport before anything renders: mark the HTTP
         // client native, apply the stored gateway URL, and reload a persisted
         // token, so the very first AuthContext.me() call carries the bearer
@@ -94,9 +109,9 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
           Inkwell couldn&apos;t load its local storage layer.
         </div>
         <div style={{ maxWidth: "40ch", fontSize: "0.9rem", opacity: 0.8 }}>
-          This usually means the SQLite plugin failed to load. Please restart
-          the app; if the problem persists, reinstall or report the error
-          below.
+          {IS_DEMO
+            ? "The demo keeps your work in this browser's storage, which isn't available here. Private windows and some privacy settings block it."
+            : "This usually means the SQLite plugin failed to load. Please restart the app; if the problem persists, reinstall or report the error below."}
         </div>
         <pre style={{ fontSize: "0.8rem", opacity: 0.7, whiteSpace: "pre-wrap" }}>
           {loadError.message}

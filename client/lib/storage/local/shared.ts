@@ -7,6 +7,7 @@
 import Database from "@tauri-apps/plugin-sql"
 
 import categoriesData from "@/lib/categories.json"
+import { IS_DEMO } from "@/lib/demo"
 import { parseStatSchemas } from "@/lib/ttrpg/stat-schemas"
 
 import type {
@@ -33,10 +34,13 @@ let dbPromise: Promise<Database> | null = null
 
 /** Lazily opens the SQLite connection. The plugin runs migrations registered
  *  on the Rust side the first time the DB is opened, so no extra setup is
- *  needed here. */
+ *  needed here. The browser demo swaps in sql.js behind the same `select` /
+ *  `execute` surface (see `./browser-db.ts`). */
 export function getDb(): Promise<Database> {
   if (!dbPromise) {
-    dbPromise = Database.load("sqlite:inkwell.db")
+    dbPromise = IS_DEMO
+      ? import("./browser-db").then(({ openDemoDatabase }) => openDemoDatabase() as Promise<unknown> as Promise<Database>)
+      : Database.load("sqlite:inkwell.db")
   }
   return dbPromise
 }

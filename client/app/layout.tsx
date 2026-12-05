@@ -20,6 +20,7 @@ import { AgentApproval } from "@/components/agent-approval";
 import { McpBridge } from "@/components/mcp-bridge";
 import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
 import { WindowTitlebar } from "@/components/window-titlebar";
+import { DemoBanner } from "@/components/demo-banner";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
@@ -130,6 +131,7 @@ export default function RootLayout({
               <KeyboardShortcutsDialog />
               <div className="flex h-screen flex-col">
                 <WindowTitlebar />
+                <DemoBanner />
                 {/* overflow-hidden is load-bearing: `body { overflow: hidden }`
                     stops scrollbars but not focus-driven scrolling, so a child
                     that overshoots this box (an errant h-screen, say) could

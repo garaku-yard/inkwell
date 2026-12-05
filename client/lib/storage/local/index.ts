@@ -31,6 +31,7 @@
  * calls reuse it for the lifetime of the webview.
  */
 
+import { IS_DEMO } from "@/lib/demo"
 import type { Capability, Storage } from "@/lib/storage"
 
 import { auth } from "./auth"
@@ -71,10 +72,16 @@ const LOCAL_CAPABILITIES: ReadonlySet<Capability> = new Set<Capability>([
   "organizations",
 ])
 
-/** Returns a Storage backed by local SQLite via `tauri-plugin-sql`. */
+/** The browser demo honours none of the optional capabilities: BYO AI keys
+ *  live in the OS keychain, knowledge reads vault files from disk, and sync and
+ *  organizations need a linked account. What's left is the writing itself. */
+const DEMO_CAPABILITIES: ReadonlySet<Capability> = new Set<Capability>()
+
+/** Returns a Storage backed by local SQLite: `tauri-plugin-sql` on the
+ *  desktop, sql.js in the browser demo. */
 export function createLocalStorage(): Storage {
   return {
-    capabilities: LOCAL_CAPABILITIES,
+    capabilities: IS_DEMO ? DEMO_CAPABILITIES : LOCAL_CAPABILITIES,
     auth,
     projects,
     scenes,

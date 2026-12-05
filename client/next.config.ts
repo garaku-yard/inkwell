@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
 
 /**
@@ -16,10 +18,27 @@ import type { NextConfig } from "next";
  * needs to change today.
  */
 const isTauri = process.env.BUILD_TARGET === "tauri";
+/**
+ * - Demo (browser): `BUILD_TARGET=demo` is the desktop's local-first storage
+ *   running in the page (sql.js + IndexedDB), exported statically like Tauri.
+ *   No account, no gateway. See `lib/demo.ts`.
+ */
+const isDemo = process.env.BUILD_TARGET === "demo";
+const isStatic = isTauri || isDemo;
+
+/** The desktop's SQLite migrations, in the order `sql_migrations()` registers
+ *  them, so the demo database matches a desktop one exactly. */
+function demoMigrations(): string[] {
+  const tauriDir = path.join(process.cwd(), "src-tauri");
+  const libRs = readFileSync(path.join(tauriDir, "src", "lib.rs"), "utf8");
+  const files = [...libRs.matchAll(/include_str!\("(\.\.\/migrations\/[^"]+\.sql)"\)/g)].map((m) => m[1]);
+  if (files.length === 0) throw new Error("demo build: no migrations found in src-tauri/src/lib.rs");
+  return files.map((f) => readFileSync(path.join(tauriDir, "src", f), "utf8"));
+}
 
 const nextConfig: NextConfig = {
-  output: isTauri ? "export" : "standalone",
-  images: isTauri ? { unoptimized: true } : undefined,
+  output: isStatic ? "export" : "standalone",
+  images: isStatic ? { unoptimized: true } : undefined,
   // Next 16 defaults to spawning `tsc --showConfig` and parsing its stdout.
   // Some desktop build environments lose that piped stdout even though the
   // compiler exits successfully. The in-process compiler API performs the same
@@ -34,12 +53,13 @@ const nextConfig: NextConfig = {
     // The repository's local web environment points at localhost. Expose the
     // build target so the packaged desktop app can still choose the hosted
     // gateway as its safe default instead of baking in that development URL.
-    NEXT_PUBLIC_BUILD_TARGET: isTauri ? "tauri" : "web",
+    NEXT_PUBLIC_BUILD_TARGET: isTauri ? "tauri" : isDemo ? "demo" : "web",
+    NEXT_PUBLIC_DEMO_MIGRATIONS: isDemo ? JSON.stringify(demoMigrations()) : "[]",
   },
   // Static exports cannot guess at trailing slashes per-route, so force the
   // same rule everywhere to avoid 404s when users open /dashboard vs
   // /dashboard/ under Tauri.
-  trailingSlash: isTauri,
+  trailingSlash: isStatic,
 };
 
 export default nextConfig;
