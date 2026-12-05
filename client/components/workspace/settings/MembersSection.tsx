@@ -32,6 +32,7 @@ import {
   updateMemberRole,
   type WorkspaceMember,
 } from "@/services/workspace"
+import { SelectField } from "@/components/ui/select-field"
 
 interface MembersSectionProps {
   workspaceId: string
@@ -152,17 +153,13 @@ export function MembersSection({ workspaceId }: MembersSectionProps) {
               onChange={(e) => setInviteEmail(e.target.value)}
               className="flex-1"
             />
-            <select
+            <SelectField
+              aria-label="Invite role"
+              className="w-32"
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as Role)}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              {ROLES.map((r) => (
-                <option key={r} value={r} className="capitalize">
-                  {r.charAt(0).toUpperCase() + r.slice(1)}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setInviteRole(next as Role)}
+              options={ROLES.map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) }))}
+            />
             <Button type="submit" size="sm" disabled={inviting || !inviteEmail.trim()}>
               {inviting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

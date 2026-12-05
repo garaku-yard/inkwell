@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { StatField, StatSchema } from "@/lib/ttrpg/stat-schemas"
+import { SelectField } from "@/components/ui/select-field"
 
 interface Props {
   open: boolean
@@ -89,10 +90,9 @@ export function StatSchemaManager({ open, onOpenChange, schemas, onSave, onInser
                 options: event.target.value.split(",").map((option) => option.trim()).filter(Boolean),
               })} />}
           </div>
-          <select aria-label={`${field.label || "Field"} type`} className="h-9 rounded-md border bg-background px-2 text-sm" value={field.kind}
-            onChange={(event) => updateField(field.id, { kind: event.target.value as StatField["kind"] })}>
-            <option value="text">Text</option><option value="number">Number</option><option value="choice">Choice</option>
-          </select>
+          <SelectField aria-label={`${field.label || "Field"} type`} className="w-32" value={field.kind}
+            onValueChange={(kind) => updateField(field.id, { kind: kind as StatField["kind"] })}
+            options={[{ value: "text", label: "Text" }, { value: "number", label: "Number" }, { value: "choice", label: "Choice" }]} />
           <Button variant="ghost" size="sm" aria-label={`Remove ${field.label || "field"}`}
             onClick={() => setDraft((current) => current && ({ ...current, fields: current.fields.filter((item) => item.id !== field.id) }))}>Remove</Button>
         </div>)}

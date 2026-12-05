@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react"
 import type { Scene } from "@/services/project"
 import { cn } from "@/lib/utils"
 import { parseConditionalStatement, parseLinks, parsePassageMetadata, parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
+import { SelectField } from "@/components/ui/select-field"
 
 const NODE_W = 168
 const NODE_H = 92
@@ -178,15 +179,15 @@ export function PassageGraph({ passages, activePassageId, onSelectPassage }: Pas
     <div className="flex h-full min-h-0 w-full flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b bg-background px-3 py-2 text-sm">
         <label htmlFor="if-graph-focus" className="font-medium">Trace links for</label>
-        <select
+        <SelectField
           id="if-graph-focus"
-          className="h-8 max-w-52 rounded-md border border-input bg-background px-2"
+          size="sm"
+          className="w-52"
           value={pinnedPassageId ?? activePassageId ?? passages[0]?.id ?? ""}
-          onChange={(event) => setPinnedPassageId(event.target.value)}
+          onValueChange={setPinnedPassageId}
           disabled={passages.length === 0}
-        >
-          {passages.map((passage) => <option key={passage.id} value={passage.id}>{passage.scene_heading || "Untitled"}</option>)}
-        </select>
+          options={passages.map((passage) => ({ value: passage.id, label: passage.scene_heading || "Untitled" }))}
+        />
         <label className="ml-auto flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-muted-foreground">
           <input type="checkbox" checked={showAllLinks} onChange={(event) => setShowAllLinks(event.target.checked)} />
           Show all links

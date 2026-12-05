@@ -41,7 +41,7 @@ describe("IF author-only passage details", () => {
     />)
     const visibleLinks = () => container.querySelectorAll("path[marker-end]")
     expect(visibleLinks()).toHaveLength(2)
-    await user.hover(screen.getAllByText("Branch A")[1])
+    await user.hover(screen.getAllByText("Branch A").at(-1)!)
     expect(visibleLinks()).toHaveLength(2)
     expect(container.querySelector('path[data-from="a"][data-to="end"]')).toBeInTheDocument()
     expect(container.querySelector('path[data-from="start"][data-to="b"]')).not.toBeInTheDocument()

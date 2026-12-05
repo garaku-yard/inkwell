@@ -22,6 +22,7 @@ import {
   type IFVariables,
 } from "@/lib/interactive-fiction/runtime"
 import type { Scene } from "@/services/project"
+import { SelectField } from "@/components/ui/select-field"
 
 interface StoryToolsDialogProps {
   open: boolean
@@ -114,9 +115,7 @@ export function StoryToolsDialog({
         <section className="space-y-3">
           <div className="grid gap-1.5">
             <Label htmlFor="if-start-passage">Start passage</Label>
-            <select id="if-start-passage" className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={startPassageId} onChange={(event) => setStartPassageId(event.target.value)}>
-              {passages.map((passage) => <option key={passage.id} value={passage.id}>{passage.scene_heading || "Untitled"}</option>)}
-            </select>
+            <SelectField id="if-start-passage" value={startPassageId} onValueChange={setStartPassageId} options={passages.map((passage) => ({ value: passage.id, label: passage.scene_heading || "Untitled" }))} />
           </div>
           <div className="flex items-center justify-between">
             <div>
@@ -133,16 +132,12 @@ export function StoryToolsDialog({
               <div className="grid gap-1.5"><Label className="text-xs">Name</Label><Input value={variable.name} onChange={(event) => updateVariable(index, { name: event.target.value.replace(/^\$/, "") })} /></div>
               <div className="grid gap-1.5">
                 <Label className="text-xs">Type</Label>
-                <select className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={variable.type} onChange={(event) => updateVariable(index, { type: event.target.value as IFVariableType })}>
-                  <option value="boolean">Boolean</option><option value="number">Number</option><option value="string">Text</option>
-                </select>
+                <SelectField value={variable.type} onValueChange={(type) => updateVariable(index, { type: type as IFVariableType })} options={[{ value: "boolean", label: "Boolean" }, { value: "number", label: "Number" }, { value: "string", label: "Text" }]} />
               </div>
               <div className="grid gap-1.5">
                 <Label className="text-xs">Initial value</Label>
                 {variable.type === "boolean" ? (
-                  <select className="flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={String(variable.initialValue)} onChange={(event) => updateVariable(index, { initialValue: event.target.value === "true" })}>
-                    <option value="false">false</option><option value="true">true</option>
-                  </select>
+                  <SelectField value={String(variable.initialValue)} onValueChange={(next) => updateVariable(index, { initialValue: next === "true" })} options={[{ value: "false", label: "false" }, { value: "true", label: "true" }]} />
                 ) : <Input type={variable.type === "number" ? "number" : "text"} value={String(variable.initialValue)} onChange={(event) => updateVariable(index, { initialValue: coerceValue(event.target.value, variable.type) })} />}
               </div>
               <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${variable.name}`} onClick={() => setVariables((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Trash2 className="h-4 w-4" /></Button>

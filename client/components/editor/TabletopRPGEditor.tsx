@@ -50,6 +50,7 @@ import {
   type ProjectElement,
   type FullProject,
 } from "@/services/project"
+import { SelectField } from "@/components/ui/select-field"
 
 
 function wordCount(text: string | null | undefined) {
@@ -521,11 +522,9 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           {schema.fields.map((field) => <label key={field.id} className="grid gap-1 text-sm">{field.label}
-            {field.kind === "choice" ? <select className="h-9 rounded-md border bg-background px-2" value={instance.values[field.id] ?? ""}
-              onChange={(event) => write({ ...instance, values: { ...instance.values, [field.id]: event.target.value } })}>
-              <option value="">Choose…</option>
-              {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
-            </select> : field.kind === "number" ? <Input type="number" value={instance.values[field.id] ?? ""}
+            {field.kind === "choice" ? <SelectField value={instance.values[field.id] ?? ""}
+              onValueChange={(next) => write({ ...instance, values: { ...instance.values, [field.id]: next } })}
+              options={[{ value: "", label: "Choose…" }, ...(field.options ?? []).map((option) => ({ value: option, label: option }))]} /> : field.kind === "number" ? <Input type="number" value={instance.values[field.id] ?? ""}
               onChange={(event) => write({ ...instance, values: { ...instance.values, [field.id]: event.target.value } })} />
               : <textarea className="min-h-16 rounded-md border bg-background px-3 py-2" value={instance.values[field.id] ?? ""}
                 onChange={(event) => write({ ...instance, values: { ...instance.values, [field.id]: event.target.value } })} />}

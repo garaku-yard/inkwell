@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   Dialog, DialogScrollContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog"
+import { SelectField } from "@/components/ui/select-field"
 
 interface Props {
   scene: Scene
@@ -95,14 +96,10 @@ export function DocumentMetadataDialog({ scene, label, onSave }: Props) {
               <Input value={metadata.meter ?? ""} onChange={(event) => update("meter", event.target.value)} placeholder="Iambic pentameter, common meter…" />
             </label>
             <label className="grid gap-1 text-sm">Line alignment
-              <select className="h-9 rounded-md border bg-background px-3" value={metadata.alignment ?? "left"} onChange={(event) => update("alignment", event.target.value)}>
-                <option value="left">Left</option><option value="center">Center</option>
-              </select>
+              <SelectField value={metadata.alignment ?? "left"} onValueChange={(next) => update("alignment", next)} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }]} />
             </label>
             <label className="grid gap-1 text-sm">Editor line numbers
-              <select className="h-9 rounded-md border bg-background px-3" value={metadata.lineNumbering ?? "every5"} onChange={(event) => update("lineNumbering", event.target.value)}>
-                <option value="none">None</option><option value="every5">Every fifth line</option><option value="all">Every line</option>
-              </select>
+              <SelectField value={metadata.lineNumbering ?? "every5"} onValueChange={(next) => update("lineNumbering", next)} options={[{ value: "none", label: "None" }, { value: "every5", label: "Every fifth line" }, { value: "all", label: "Every line" }]} />
             </label>
             <label className="grid gap-1 text-sm">Target lines (advisory)
               <Input type="number" min="1" value={metadata.targetLines ?? ""} onChange={(event) => updateNumber("targetLines", event.target.value)} />
