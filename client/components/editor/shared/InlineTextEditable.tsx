@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ClipboardEvent } from "react"
-import { Bold, Italic, Underline, Link2, CaseUpper, Palette } from "lucide-react"
+import { Bold, Italic, Underline, Link2, CaseUpper } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { colorInlineRange, editorHtmlToInline, inlineToHtml, plainInlineText, readInlineRuns, writeInlineRuns, safeInlineHref, type InlineRun } from "@/lib/editor/inline-content"
+import { TextColorPicker } from "./TextColorPicker"
 import { StableContentEditable, type StableContentEditableHandle } from "./StableContentEditable"
 
 type Mark = "strong" | "emphasis" | "underline" | "smallCaps" | "link"
@@ -271,7 +272,6 @@ export function InlineFormattingToolbar() {
   ] as const
   return <div role="group" aria-label="Inline formatting" className="flex items-center gap-0.5 border-l pl-2">
     {items.map(({ mark, label, shortcut, icon: Icon }) => <Button key={mark} variant="ghost" size="icon" className={cn("h-7 w-7", markStates[mark] === "on" && "bg-primary text-primary-foreground hover:bg-primary/90", markStates[mark] === "mixed" && "bg-primary/10 text-primary ring-1 ring-primary/40")} aria-label={label} aria-pressed={markStates[mark] === "mixed" ? "mixed" : markStates[mark] === "on"} title={`${label} (${shortcut})`} onPointerDown={keepSelection} onMouseDown={(event) => { if (!capturedRange.current) capturedRange.current = selectedRange(); event.preventDefault() }} onClick={click(mark)}><Icon className="h-3.5 w-3.5" /></Button>)}
-    <label className="relative flex h-7 w-7 cursor-pointer items-center justify-center rounded hover:bg-accent" title="Text color" onPointerDownCapture={() => { capturedRange.current = selectedRange() }}><Palette className="h-3.5 w-3.5" /><input type="color" aria-label="Text color" value={color} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onPointerDown={() => { if (!capturedRange.current) capturedRange.current = selectedRange() }} onChange={event => { const next = event.target.value; setColor(next); applyColor(next, capturedRange.current); capturedRange.current = null }} /></label>
-    <Button variant="ghost" size="sm" className="h-7 px-1 text-xs" title="Remove text color" onPointerDown={keepSelection} onClick={() => { applyColor(null, capturedRange.current); capturedRange.current = null }}>Default</Button>
+    <TextColorPicker value={color} onTriggerPointerDown={() => { capturedRange.current = selectedRange() }} onPick={(next) => { if (next) setColor(next); applyColor(next, capturedRange.current); capturedRange.current = null }} />
   </div>
 }
