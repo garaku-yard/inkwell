@@ -82,3 +82,19 @@ func SeedCategories(ctx context.Context, db *sql.DB) error {
 	}
 	return nil
 }
+
+// ListOrder maps each slug to its position in categories.json. The file's order
+// is the product's order (it leads with the formats Inkwell is built around), so
+// every category list the service returns follows it rather than the alphabet.
+// Slugs missing from the file get no entry; callers sort those last.
+func ListOrder() map[string]int {
+	cats, err := LoadCategories()
+	if err != nil {
+		return nil
+	}
+	order := make(map[string]int, len(cats))
+	for i, c := range cats {
+		order[c.Slug] = i
+	}
+	return order
+}

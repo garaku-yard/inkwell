@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
+	"inkwell/server/internal/workspace"
 	"inkwell/server/internal/workspace/domain"
 )
 
@@ -371,7 +373,24 @@ func scanCategories(rows *sql.Rows) ([]domain.Category, error) {
 		}
 		cats = append(cats, c)
 	}
-	return cats, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	sortByListOrder(cats, workspace.ListOrder())
+	return cats, nil
+}
+
+// sortByListOrder puts categories in categories.json order. The queries sort by
+// name, and the sort is stable, so slugs the file doesn't list keep that
+// alphabetical order after every listed one.
+func sortByListOrder(cats []domain.Category, order map[string]int) {
+	rank := func(slug string) int {
+		if i, ok := order[slug]; ok {
+			return i
+		}
+		return len(order)
+	}
+	slices.SortStableFunc(cats, func(a, b domain.Category) int { return rank(a.Slug) - rank(b.Slug) })
 }
 
 func (r *postgresWorkspaceRepository) scanAndEnrichWorkspaces(ctx context.Context, rows *sql.Rows) ([]domain.Workspace, error) {

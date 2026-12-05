@@ -15,6 +15,20 @@
   ],
   "categories": [
     {
+      "slug": "tabletop_rpg",
+      "name": "TTRPG",
+      "description": "Tabletop RPG content.",
+      "icon": "Dice3",
+      "hosted": true
+    },
+    {
+      "slug": "interactive_fiction",
+      "name": "Interactive Fiction",
+      "description": "Choice-based stories.",
+      "icon": "GitFork",
+      "hosted": true
+    },
+    {
       "slug": "screenplay",
       "name": "Screenplay",
       "description": "Film and TV scripts.",
@@ -40,20 +54,6 @@
       "name": "Comic Script",
       "description": "Comic book scripts.",
       "icon": "BookImage",
-      "hosted": true
-    },
-    {
-      "slug": "tabletop_rpg",
-      "name": "TTRPG",
-      "description": "Tabletop RPG content.",
-      "icon": "Dice3",
-      "hosted": true
-    },
-    {
-      "slug": "interactive_fiction",
-      "name": "Interactive Fiction",
-      "description": "Choice-based stories.",
-      "icon": "GitFork",
       "hosted": true
     },
     {
