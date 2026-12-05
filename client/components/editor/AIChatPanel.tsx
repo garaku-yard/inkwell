@@ -38,7 +38,7 @@ export const AIChatPanel = React.memo(({ isOpen, onClose, category, projectId, c
     {
       id: "welcome",
       type: "ai",
-      content: `Hi! I'm your Writing Buddy. ${welcome}`,
+      content: `Hi! I'm Inky. ${welcome}`,
       timestamp: new Date(),
     },
   ])

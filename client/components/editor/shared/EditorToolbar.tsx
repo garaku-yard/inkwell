@@ -3,7 +3,7 @@
 /**
  * EditorToolbar — the slim, view-specific action row an editor renders into
  * {@link ProjectShell}'s `toolbar` slot. It carries the things that change with
- * the editor (import, export, the Writing Buddy toggle, vault-as-knowledge) plus
+ * the editor (import, export, the Inky toggle, vault-as-knowledge) plus
  * a `leading` slot for per-format view switches like Interactive Fiction's
  * Write/Graph/Play. The generic header above it (back, title, the cross-feature
  * nav, sync, app actions) stays identical across every view.
@@ -54,7 +54,7 @@ interface EditorToolbarProps {
   category?: string
   saveStatus: SaveStatus
   onToggleAI: () => void
-  /** Whether the Writing Buddy panel is open (drives aria-pressed). */
+  /** Whether the Inky panel is open (drives aria-pressed). */
   isAIOpen?: boolean
   /** Per-format export items; the lossless `.iw` export is appended here. */
   exportItems: EditorToolbarExportItem[]
@@ -126,7 +126,7 @@ export function EditorToolbar({
       {/* Hidden picker shared by all import items (see triggerImport). */}
       <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChosen} />
 
-      {/* Right: import + export + knowledge + Writing Buddy. */}
+      {/* Right: import + export + knowledge + Inky. */}
       <div className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
         {importItems && importItems.length === 1 && (
           <Button
@@ -181,9 +181,9 @@ export function EditorToolbar({
           size="icon"
           className={cn("h-8 w-8", isAIOpen && "bg-muted text-foreground")}
           onClick={onToggleAI}
-          aria-label="Toggle Writing Buddy"
+          aria-label="Toggle Inky"
           aria-pressed={isAIOpen ?? false}
-          title="Writing Buddy"
+          title="Inky"
         >
           <Bot className="h-4 w-4" />
         </Button>
