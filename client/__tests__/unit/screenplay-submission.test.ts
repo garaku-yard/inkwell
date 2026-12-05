@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { buildScreenplayFdx } from "@/lib/export/screenplay-fdx"
 import { renderScreenplayPdfBytes } from "@/lib/export/screenplay-pdf"
 import { parseFdx } from "@/lib/import/screenplay-fdx"
+import { editorHtmlToInline, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 import type { FullProject, ProjectElement } from "@/services/project"
 
 function fixture(): FullProject {
@@ -33,6 +34,31 @@ describe("screenplay submission exports", () => {
     expect(parsed.scenes[0].elements[0]).toEqual({ type: "ACTION", content: "A <strong>train</strong> arrives &amp; stops." })
     expect(parsed.scenes[0].elements[1].type).toBe("CHARACTER")
     expect(parsed.scenes[0].elements[2].type).toBe("DIALOG")
+  })
+
+  it("keeps selected-text color through FDX export and import", () => {
+    const project = fixture()
+    project.scenes![0].elements![0].content = writeInlineRuns([{ text: "A " }, { text: "red", color: "#b42318" }, { text: " train." }])
+    const fdx = buildScreenplayFdx(project)
+    expect(fdx).toContain('<Text Color="#B4B423231818">red</Text>')
+    const imported = parseFdx(fdx).scenes[0].elements[0].content
+    expect(readInlineRuns(editorHtmlToInline(imported))).toEqual([{ text: "A " }, { text: "red", color: "#b42318" }, { text: " train." }])
+  })
+
+  it("leaves Final Draft's black ink uncoloured on import", () => {
+    const fdx = buildScreenplayFdx(fixture()).replace('<Text Style="Bold">train</Text>', '<Text Style="Bold" Color="#000000000000">train</Text>')
+    expect(parseFdx(fdx).scenes[0].elements[0].content).toBe("A <strong>train</strong> arrives &amp; stops.")
+  })
+
+  it("prints selected-text color in the screenplay PDF, wrapped dialogue included", () => {
+    const project = fixture()
+    const elements = project.scenes![0].elements!
+    elements[0].content = writeInlineRuns([{ text: "A " }, { text: "red", color: "#b42318" }, { text: " train." }])
+    elements[2].content = writeInlineRuns([{ text: "Cross now. ".repeat(30) }, { text: "Before morning.", color: "#2f6690" }])
+    const pdf = new TextDecoder("latin1").decode(renderScreenplayPdfBytes(project))
+    // jsPDF writes fill colours as "r g b rg" in 0–1 units.
+    expect(pdf).toMatch(/0\.706 0\.137 0\.094 rg[\s\S]{0,200}\(red\)/)
+    expect(pdf).toMatch(/0\.184 0\.4 0\.565 rg[\s\S]{0,200}\(Before morning\.\)/)
   })
 
   it("keeps words from an unfamiliar FDX paragraph and reports the type", () => {

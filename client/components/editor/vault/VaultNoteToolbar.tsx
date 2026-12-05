@@ -1,8 +1,10 @@
-import { Palette, Paperclip, PanelRight, Trash2 } from "lucide-react"
+import { useState } from "react"
+import { Paperclip, PanelRight, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { TextColorPicker } from "@/components/editor/shared/TextColorPicker"
 
 interface VaultNoteToolbarProps {
   /** Title of the currently-open note. Shown as a button users can
@@ -38,6 +40,7 @@ export function VaultNoteToolbar({
   onTextColor,
   onClearTextColor,
 }: VaultNoteToolbarProps) {
+  const [textColor, setTextColor] = useState("#b42318")
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
       {renameDraft === null ? (
@@ -81,11 +84,14 @@ export function VaultNoteToolbar({
         </Button>
       )}
 
-      <label className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-accent" title="Color selected text">
-        <Palette className="h-4 w-4" />
-        <input type="color" aria-label="Text color" defaultValue="#b42318" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={event => onTextColor(event.target.value)} />
-      </label>
-      <Button size="sm" variant="ghost" className="h-8 px-1 text-xs" onClick={onClearTextColor} title="Remove selected text color">Default</Button>
+      <TextColorPicker
+        value={textColor}
+        className="h-8 w-8"
+        iconClassName="h-4 w-4"
+        onPick={color => {
+          if (color) { setTextColor(color); onTextColor(color) } else onClearTextColor()
+        }}
+      />
 
       <Button
         size="icon"

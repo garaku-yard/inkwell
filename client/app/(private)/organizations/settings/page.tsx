@@ -44,6 +44,7 @@ import {
   type OrgRole,
   type OrgSeatInfo,
 } from "@/services/organization"
+import { SelectField } from "@/components/ui/select-field"
 
 type Section = "general" | "members"
 const INVITE_ROLES: OrgRole[] = ["admin", "editor", "viewer"]
@@ -433,17 +434,14 @@ function MembersSection({
                 onKeyDown={(e) => { if (e.key === "Enter" && !inviting && !full) invite() }}
                 disabled={inviting || full}
               />
-              <select
-                className="rounded-md border bg-background px-2 text-sm"
+              <SelectField
+                className="w-32"
                 value={role}
-                onChange={(e) => setRole(e.target.value as OrgRole)}
+                onValueChange={(next) => setRole(next as OrgRole)}
                 disabled={inviting || full}
                 aria-label="Invite role"
-              >
-                {INVITE_ROLES.map((r) => (
-                  <option key={r} value={r} className="capitalize">{r}</option>
-                ))}
-              </select>
+                options={INVITE_ROLES.map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) }))}
+              />
               <Button onClick={invite} disabled={inviting || full || !target.trim()}>
                 {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" />Invite</>}
               </Button>

@@ -13,6 +13,7 @@ import {
   type IFTriggerActionKind,
   type IFTriggerBlock,
 } from "@/lib/interactive-fiction/runtime"
+import { SelectField } from "@/components/ui/select-field"
 
 interface TriggerBlockEditorProps {
   id: string
@@ -85,16 +86,18 @@ export function TriggerBlockEditor({ id, value, onValueChange }: TriggerBlockEdi
           <div key={action.id} className="rounded-md border bg-background/70 p-2">
             <div className="mb-2 flex items-center gap-2">
               <span className="w-5 text-right font-mono text-xs text-muted-foreground">{index + 1}</span>
-              <select
+              <SelectField
                 aria-label={`Trigger action ${index + 1} type`}
-                className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                size="sm"
+                className="w-40 text-xs"
                 value={action.kind}
-                onChange={(event) => updateAction(index, { kind: event.target.value as IFTriggerActionKind })}
-              >
-                <option value="reveal">Reveal writing</option>
-                <option value="set">Set variable</option>
-                <option value="conditional">Conditional</option>
-              </select>
+                onValueChange={(kind) => updateAction(index, { kind: kind as IFTriggerActionKind })}
+                options={[
+                  { value: "reveal", label: "Reveal writing" },
+                  { value: "set", label: "Set variable" },
+                  { value: "conditional", label: "Conditional" },
+                ]}
+              />
               <Button
                 type="button"
                 variant="ghost"

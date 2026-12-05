@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input"
 import type { TtrpgBlock } from "@/lib/ttrpg/blocks"
+import { SelectField } from "@/components/ui/select-field"
 
 interface Target { id: string; label: string }
 
@@ -57,14 +58,12 @@ export function TypedBlockEditor({ block, onChange, targets, onNavigate, current
       {field("Target passage or block ID", block.targetId, (targetId) => onChange({ ...block, targetId }))}
       {field("Link label", block.label, (label) => onChange({ ...block, label }))}
     </> : <label className="grid gap-1 text-sm">Linked passage or block
-      <select className="h-9 rounded-md border bg-background px-2" value={block.targetId}
-        onChange={(event) => {
-          const next = targets.find((item) => item.id === event.target.value)
-          onChange({ ...block, targetId: event.target.value, label: next?.label ?? block.label })
-        }}>
-        <option value="">Select a block…</option>
-        {targets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select>
+      <SelectField value={block.targetId}
+        onValueChange={(targetId) => {
+          const next = targets.find((item) => item.id === targetId)
+          onChange({ ...block, targetId, label: next?.label ?? block.label })
+        }}
+        options={[{ value: "", label: "Select a block…" }, ...targets.map((item) => ({ value: item.id, label: item.label }))]} />
     </label>}
     {block.targetId && (remote
       ? <a className="text-sm text-primary underline" href={`/projects/editor?id=${encodeURIComponent(block.targetProjectId!)}&target=${encodeURIComponent(block.targetId)}`}>See: {resolvedTargetLabel || block.label || block.targetId}</a>

@@ -49,6 +49,7 @@ import { ManuscriptExportDialog } from "./shared/ManuscriptExportDialog"
 import type { ManuscriptSubmissionOptions } from "@/lib/export/manuscript-options"
 import { defaultNovelBlock, NOVEL_BLOCK_KINDS, novelNumbering, novelReferenceLabel, parseNovelBlock, type NovelBlockKind } from "@/lib/editor/novel-blocks"
 import { NovelBlockEditor } from "./prose/NovelBlockEditor"
+import { SelectField } from "@/components/ui/select-field"
 
 type ProseElementType =
   | "chapter_heading"
@@ -770,9 +771,8 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
           isAIOpen={isAIChatOpen}
           leading={<>
             {projectData.category === "novel" && <label className="flex items-center gap-2 text-xs text-muted-foreground">Paper
-              <select aria-label="Novel paper size" value={paperSize} onChange={event => changePaperSize(event.target.value as ProsePaperSize)} className="border-input bg-background h-8 rounded-md border px-2 text-foreground">
-                {Object.entries(PROSE_PAPER).map(([value, size]) => <option key={value} value={value}>{size.label}</option>)}
-              </select>
+              <SelectField aria-label="Novel paper size" size="sm" className="w-auto text-foreground" value={paperSize} onValueChange={next => changePaperSize(next as ProsePaperSize)}
+                options={Object.entries(PROSE_PAPER).map(([value, size]) => ({ value, label: size.label }))} />
             </label>}
             {projectData.category === "novel" && <>
               <input ref={coverInputRef} type="file" accept="image/jpeg,image/png" className="hidden" aria-label="Novel cover image" onChange={event => { changeCover(event.target.files?.[0]); event.target.value = "" }} />

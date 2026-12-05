@@ -1,5 +1,5 @@
 import type { FullProject } from "@/services/project"
-import { editorHtmlToInline, plainInlineText, readInlineRuns } from "@/lib/editor/inline-content"
+import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -24,14 +24,19 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;")
 }
 
+/** Final Draft writes colours as 16 bits a channel: #b42318 → #B4B423231818. */
+function fdxColor(color: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => color.slice(i, i + 2).toUpperCase())
+  return `#${r}${r}${g}${g}${b}${b}`
+}
+
 function fdxRuns(content: string): string {
   return readInlineRuns(editorHtmlToInline(content)).map(run => {
     const styles = [run.strong && "Bold", run.emphasis && "Italic", run.underline && "Underline"].filter(Boolean)
-    return `<Text${styles.length ? ` Style="${styles.join("+")}"` : ""}>${escapeXml(run.text)}</Text>`
+    const color = run.color ? ` Color="${fdxColor(run.color)}"` : ""
+    return `<Text${styles.length ? ` Style="${styles.join("+")}"` : ""}${color}>${escapeXml(run.text)}</Text>`
   }).join("")
 }
-
-const plainScreenplayText = (content: string) => plainInlineText(editorHtmlToInline(content))
 
 export function buildScreenplayFdx(project: FullProject): string {
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
@@ -42,7 +47,7 @@ export function buildScreenplayFdx(project: FullProject): string {
     // Scene heading
     paragraphs.push(
       `    <Paragraph Type="Scene Heading">`,
-      `      <Text>${escapeXml(plainScreenplayText(scene.scene_heading || "SCENE"))}</Text>`,
+      `      ${fdxRuns(scene.scene_heading || "SCENE")}`,
       `    </Paragraph>`,
     )
 

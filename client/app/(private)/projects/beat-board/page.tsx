@@ -93,13 +93,15 @@ function BeatBoardPageContent() {
     setBeats,
     surfaceRef,
     snapToGrid,
-    onCommit: (beatId, position) => debouncedUpdateBeat(beatId, { position }),
+    // A gesture commits once, on mouse-up, so it saves straight away. Routing it
+    // through the shared debouncer let a later edit to any beat cancel it.
+    onCommit: (beatId, position) => { updateBeat(beatId, { position }).catch(err => console.error("Failed to save beat position", err)) },
   })
   const resize = useBeatResize({
     beats,
     setBeats,
     snapToGrid,
-    onCommit: (beatId, size) => debouncedUpdateBeat(beatId, size),
+    onCommit: (beatId, size) => { updateBeat(beatId, size).catch(err => console.error("Failed to save beat size", err)) },
   })
   const connect = useBeatConnections({
     projectId,
@@ -109,12 +111,10 @@ function BeatBoardPageContent() {
   })
 
   const onMouseMove = (e: React.MouseEvent) => {
-    drag.onMouseMove(e)
     resize.onMouseMove(e)
     connect.onMouseMove(e)
   }
   const onMouseUp = () => {
-    drag.onMouseUp()
     resize.onMouseUp()
     connect.onMouseUp()
   }
@@ -219,6 +219,16 @@ function BeatBoardPageContent() {
     }
   };
 
+  // Remove the arrow at once; the storage call alone left it on screen until a reload.
+  const handleDeleteConnection = (connectionId: string) => {
+    const removed = connections.find(c => c.id === connectionId);
+    setConnections(prev => prev.filter(c => c.id !== connectionId));
+    deleteConnection(connectionId).catch(err => {
+      console.error("Failed to delete connection", err);
+      if (removed) setConnections(prev => prev.some(c => c.id === removed.id) ? prev : [...prev, removed]);
+    });
+  };
+
   const handleChangeColor = (beatId: string, color: string) => {
     setBeats(beats.map(b => b.id === beatId ? { ...b, color } : b));
     setColorPickerOpen(null);
@@ -293,7 +303,7 @@ function BeatBoardPageContent() {
         surfaceRef={surfaceRef} beats={beats} connections={connections} isLoading={isLoading}
         drawings={drawings} drawing={drawing}
         editingField={editingField} colorPickerOpen={colorPickerOpen} draggedBeat={draggedBeat}
-        movingBeatId={drag.movingBeatId} isResizing={resize.isResizing}
+        movingBeatId={drag.movingBeatId} dragPreview={drag.dragPreview} isResizing={resize.isResizing}
         onMouseDownOnBeat={drag.onBeatMouseDown}
         onDragStartOnBeat={(_e, beatId) => setDraggedBeat(beatId)}
         onDragEndOnBeat={() => setDraggedBeat(null)}
@@ -307,7 +317,7 @@ function BeatBoardPageContent() {
         handleUploadImage={handleUploadImageForBeat}
         handleConnectionStart={connect.onConnectionStart}
         handleConnectionEnd={connect.onConnectionEnd}
-        handleDeleteConnection={deleteConnection}
+        handleDeleteConnection={handleDeleteConnection}
         tempConnection={connect.tempConnection}
         isConnecting={connect.isConnecting}
         connectionStart={connect.connectionStart}

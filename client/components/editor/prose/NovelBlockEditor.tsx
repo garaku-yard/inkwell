@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import type { NovelBlock } from "@/lib/editor/novel-blocks"
+import { SelectField } from "@/components/ui/select-field"
 
 interface Props {
   id: string
@@ -83,7 +84,7 @@ export function NovelBlockEditor({ id, block, label, targets, onChange, onFocus,
       {field("Tools (one per line)", block.tools, tools => onChange({ ...block, tools }), true)}
     </>}
     {block.kind === "callout" && <>
-      <label className="grid gap-1 text-xs text-muted-foreground">Kind<select value={block.tone} onChange={event => onChange({ ...block, tone: event.target.value as "warning" | "aside" })} className="rounded border bg-background p-2 text-sm text-foreground"><option value="warning">Warning</option><option value="aside">Aside</option></select></label>
+      <label className="grid gap-1 text-xs text-muted-foreground">Kind<SelectField className="text-foreground" value={block.tone} onValueChange={tone => onChange({ ...block, tone: tone as "warning" | "aside" })} options={[{ value: "warning", label: "Warning" }, { value: "aside", label: "Aside" }]} /></label>
       {field("Text", block.body, body => onChange({ ...block, body }), true)}
     </>}
     {block.kind === "build_card" && <div className="grid gap-2 sm:grid-cols-3">
@@ -92,13 +93,10 @@ export function NovelBlockEditor({ id, block, label, targets, onChange, onFocus,
       {field("Output", block.output, output => onChange({ ...block, output }))}
     </div>}
     {block.kind === "cross_reference" && <label className="grid gap-1 text-xs text-muted-foreground">Target
-      <select value={`${block.targetType}:${block.targetId}`} onChange={event => {
-        const target = targets.find(item => `${item.type}:${item.id}` === event.target.value)
+      <SelectField className="text-foreground" value={`${block.targetType}:${block.targetId}`} placeholder={label ?? "Choose a chapter or figure"} onValueChange={next => {
+        const target = targets.find(item => `${item.type}:${item.id}` === next)
         if (target) onChange({ ...block, targetType: target.type, targetId: target.id })
-      }} className="rounded border bg-background p-2 text-sm text-foreground">
-        <option value={`${block.targetType}:${block.targetId}`}>{label ?? "Choose a chapter or figure"}</option>
-        {targets.map(target => <option key={`${target.type}:${target.id}`} value={`${target.type}:${target.id}`}>{target.label}</option>)}
-      </select>
+      }} options={targets.map(target => ({ value: `${target.type}:${target.id}`, label: target.label }))} />
     </label>}
     {block.kind === "glossary" && <div className="space-y-3">
       {block.entries.map((entry, entryIndex) => <div key={entryIndex} className="grid gap-2 rounded border p-2 sm:grid-cols-[1fr_2fr_auto]">
@@ -112,13 +110,10 @@ export function NovelBlockEditor({ id, block, label, targets, onChange, onFocus,
       {block.entries.map((entry, entryIndex) => <div key={entryIndex} className="grid gap-2 rounded border p-2 sm:grid-cols-[1fr_2fr_auto]">
         {field("Term", entry.term, term => onChange({ ...block, entries: block.entries.map((item, index) => index === entryIndex ? { ...item, term } : item) }))}
         <label className="grid gap-1 text-xs text-muted-foreground">Location
-          <select value={`${entry.targetType}:${entry.targetId}`} onChange={event => {
-            const target = targets.find(item => `${item.type}:${item.id}` === event.target.value)
+          <SelectField className="text-foreground" value={`${entry.targetType}:${entry.targetId}`} placeholder="Choose a chapter or figure" onValueChange={next => {
+            const target = targets.find(item => `${item.type}:${item.id}` === next)
             if (target) onChange({ ...block, entries: block.entries.map((item, index) => index === entryIndex ? { ...item, targetType: target.type, targetId: target.id } : item) })
-          }} className="rounded border bg-background p-2 text-sm text-foreground">
-            <option value={`${entry.targetType}:${entry.targetId}`}>{targets.find(target => target.id === entry.targetId && target.type === entry.targetType)?.label ?? "Choose a chapter or figure"}</option>
-            {targets.map(target => <option key={`${target.type}:${target.id}`} value={`${target.type}:${target.id}`}>{target.label}</option>)}
-          </select>
+          }} options={targets.map(target => ({ value: `${target.type}:${target.id}`, label: target.label }))} />
         </label>
         <button type="button" onClick={() => onChange({ ...block, entries: block.entries.filter((_, index) => index !== entryIndex) })} className="text-xs text-destructive">Remove entry</button>
       </div>)}
