@@ -219,6 +219,16 @@ function BeatBoardPageContent() {
     }
   };
 
+  // Remove the arrow at once; the storage call alone left it on screen until a reload.
+  const handleDeleteConnection = (connectionId: string) => {
+    const removed = connections.find(c => c.id === connectionId);
+    setConnections(prev => prev.filter(c => c.id !== connectionId));
+    deleteConnection(connectionId).catch(err => {
+      console.error("Failed to delete connection", err);
+      if (removed) setConnections(prev => prev.some(c => c.id === removed.id) ? prev : [...prev, removed]);
+    });
+  };
+
   const handleChangeColor = (beatId: string, color: string) => {
     setBeats(beats.map(b => b.id === beatId ? { ...b, color } : b));
     setColorPickerOpen(null);
@@ -307,7 +317,7 @@ function BeatBoardPageContent() {
         handleUploadImage={handleUploadImageForBeat}
         handleConnectionStart={connect.onConnectionStart}
         handleConnectionEnd={connect.onConnectionEnd}
-        handleDeleteConnection={deleteConnection}
+        handleDeleteConnection={handleDeleteConnection}
         tempConnection={connect.tempConnection}
         isConnecting={connect.isConnecting}
         connectionStart={connect.connectionStart}
