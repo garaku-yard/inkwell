@@ -40,9 +40,9 @@ describe("AIChatPanel — smoke", () => {
         projectId="test-project-id"
       />,
     )
-    // Exact match: "Writing Buddy" is also a substring of the empty-state copy,
+    // Exact match: "Inky" is also a substring of the empty-state copy,
     // so a regex would match two nodes. The header label is the stable anchor.
-    expect(await screen.findByText("Writing Buddy")).toBeInTheDocument()
+    expect(await screen.findByText("Inky")).toBeInTheDocument()
   })
 
   it("shows the empty state when no providers are configured", async () => {
