@@ -53,7 +53,7 @@ describe("ProjectKnowledgeDialog — smoke", () => {
       <ProjectKnowledgeDialog projectId="proj-1" open onOpenChange={() => {}} />,
     )
     expect(
-      await screen.findByText(/Give the Writing Buddy access to your notes/i),
+      await screen.findByText(/Give Inky access to your notes/i),
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText(/Add a source/i)).toBeInTheDocument()

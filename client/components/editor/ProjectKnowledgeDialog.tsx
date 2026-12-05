@@ -229,7 +229,7 @@ export function ProjectKnowledgeDialog({
             Knowledge
           </DialogTitle>
           <DialogDescription>
-            Give the Writing Buddy access to your notes. Pick a vault — or a
+            Give Inky access to your notes. Pick a vault — or a
             folder or tag within one — and the chat will ground its answers in
             those notes.
           </DialogDescription>
