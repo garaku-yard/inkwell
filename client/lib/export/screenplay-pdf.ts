@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf"
 import type { FullProject } from "@/services/project"
-import { editorHtmlToInline, plainInlineText } from "@/lib/editor/inline-content"
+import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
+import { coloredText, drawColoredRow, trimColored, wrapColored, type ColoredText } from "./pdf-color"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -33,7 +34,12 @@ const MAX_W = {
   transition:    TEXT_W,
 }
 
-const screenplayText = (content: string) => plainInlineText(editorHtmlToInline(content))
+/** A block's printable text with its authored colours, trimmed. */
+const screenplayText = (content: string): ColoredText => trimColored(coloredText(readInlineRuns(editorHtmlToInline(content))))
+
+/** Walks a block's wrapped rows back to their place in the block's text. */
+interface RowSource { block: ColoredText; cursor: number }
+const rowSource = (block: ColoredText): RowSource => ({ block, cursor: 0 })
 
 function wrapText(doc: jsPDF, text: string, maxWidth: number): string[] {
   // jsPDF splitTextToSize handles word-wrap
@@ -82,12 +88,22 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     bold = false,
     uppercase = false,
     rightAlign = false,
+    source?: RowSource,
   ) {
     doc.setFont("Courier", bold ? "bold" : "normal")
     for (const line of lines) {
       const out = uppercase ? line.toUpperCase() : line
       ensureSpace(LINE_H)
-      if (rightAlign) {
+      let start = 0
+      if (source) {
+        const found = source.block.text.indexOf(line, source.cursor)
+        start = found < 0 ? source.cursor : found
+        source.cursor = start + line.length
+      }
+      if (source?.block.marks.length) {
+        const left = rightAlign ? MARGIN_LEFT + TEXT_W - doc.getTextWidth(out) : MARGIN_LEFT + x
+        drawColoredRow(doc, out, start, source.block.marks, left, y)
+      } else if (rightAlign) {
         doc.text(out, MARGIN_LEFT + TEXT_W, y, { align: "right" })
       } else {
         doc.text(out, MARGIN_LEFT + x, y)
@@ -126,15 +142,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     // Scene heading
     ensureSpace(LINE_H * 2)
     y += LINE_H // blank line before scene heading
-    writeBlock(
-      wrapText(doc, screenplayText(scene.scene_heading || "SCENE"), MAX_W.scene),
-      COL.scene,
-      true,
-      true,
-    )
+    const heading = screenplayText(scene.scene_heading || "SCENE")
+    writeBlock(wrapText(doc, heading.text, MAX_W.scene), COL.scene, true, true, false, rowSource(heading))
 
     for (const el of elements) {
-      const content = screenplayText(el.content?.trim() || "")
+      const block = screenplayText(el.content || "")
+      const content = block.text
       if (!content) continue
 
       switch (el.element_type) {
@@ -143,7 +156,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           y += Math.round(LINE_H * 0.5) // half-line gap
           const lines = wrapText(doc, content, MAX_W.action)
           ensureSpace(lines.length * LINE_H)
-          writeBlock(lines, COL.action)
+          writeBlock(lines, COL.action, false, false, false, rowSource(block))
           break
         }
         case "CHARACTER": {
@@ -151,23 +164,25 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           characterCue = content.toUpperCase()
           // Keep the cue with at least the first line of its dialogue.
           ensureSpace(LINE_H * 3)
-          writeBlock(
-            wrapText(doc, content, MAX_W.character),
-            COL.character,
-            false,
-            true,
-          )
+          writeBlock(wrapText(doc, content, MAX_W.character), COL.character, false, true, false, rowSource(block))
           break
         }
         case "PARENTHETICAL": {
-          const wrapped = `(${content.replace(/^\(|\)$/g, "")})`
+          // Bracket it exactly once, whether or not the writer typed the brackets.
+          const opens = content.startsWith("(")
+          const inner: ColoredText = {
+            text: content.slice(opens ? 1 : 0, content.endsWith(")") ? -1 : undefined),
+            marks: block.marks.map(mark => ({ ...mark, start: mark.start - (opens ? 1 : 0), end: mark.end - (opens ? 1 : 0) })),
+          }
+          const wrapped = wrapColored(inner, "(", ")")
           ensureSpace(LINE_H)
-          writeBlock(wrapText(doc, wrapped, MAX_W.parenthetical), COL.parenthetical)
+          writeBlock(wrapText(doc, wrapped.text, MAX_W.parenthetical), COL.parenthetical, false, false, false, rowSource(wrapped))
           break
         }
         case "DIALOG":
         case "DIALOGUE": {
           const lines = wrapText(doc, content, MAX_W.dialogue)
+          const source = rowSource(block)
           for (let index = 0; index < lines.length; index++) {
             const hasMore = index < lines.length - 1
             if (y + LINE_H * (hasMore ? 2 : 1) > PAGE_H - MARGIN_BOTTOM) {
@@ -180,26 +195,20 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
                 if (characterCue) writeBlock([`${characterCue} (CONT'D)`], COL.character)
               } else ensureSpace(LINE_H * 2)
             }
-            writeBlock([lines[index]], COL.dialogue)
+            writeBlock([lines[index]], COL.dialogue, false, false, false, source)
           }
           break
         }
         case "TRANSITION": {
           y += LINE_H
           ensureSpace(LINE_H)
-          writeBlock(
-            wrapText(doc, content, MAX_W.transition),
-            COL.transition,
-            false,
-            true,
-            true,
-          )
+          writeBlock(wrapText(doc, content, MAX_W.transition), COL.transition, false, true, true, rowSource(block))
           y += LINE_H
           break
         }
         case "SHOT": {
           ensureSpace(LINE_H)
-          writeBlock(wrapText(doc, content, MAX_W.action), COL.action, false, true)
+          writeBlock(wrapText(doc, content, MAX_W.action), COL.action, false, true, false, rowSource(block))
           break
         }
         case "NEW_ACT":

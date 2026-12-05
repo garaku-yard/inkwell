@@ -58,6 +58,16 @@ function paragraphText(p: Element): string {
 
 const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 
+/** Reads Final Draft's #RRRRGGGGBBBB (or a plain #RRGGBB) as #rrggbb. Black
+ *  is the page's own ink, so it stays uncoloured. */
+function inkwellColor(value: string | null): string | undefined {
+  const hex = value?.trim().replace(/^#/, "").toLowerCase() ?? ""
+  let color: string | undefined
+  if (/^[0-9a-f]{12}$/.test(hex)) color = `#${hex.slice(0, 2)}${hex.slice(4, 6)}${hex.slice(8, 10)}`
+  else if (/^[0-9a-f]{6}$/.test(hex)) color = `#${hex}`
+  return color && color !== "#000000" ? color : undefined
+}
+
 function paragraphHtml(p: Element, unsupportedStyles: string[]): string {
   return [...p.getElementsByTagName("Text")].map(node => {
     const style = node.getAttribute("Style") ?? ""
@@ -65,6 +75,8 @@ function paragraphHtml(p: Element, unsupportedStyles: string[]): string {
       if (!["Bold", "Italic", "Underline"].includes(name) && !unsupportedStyles.includes(name)) unsupportedStyles.push(name)
     }
     let html = escapeHtml(node.textContent ?? "").replaceAll("\n", "<br>")
+    const color = inkwellColor(node.getAttribute("Color"))
+    if (color) html = `<span data-inkwell-color="${color}" style="color:${color}">${html}</span>`
     if (/(?:^|\W)Underline(?:$|\W)/i.test(style)) html = `<u>${html}</u>`
     if (/(?:^|\W)Italic(?:$|\W)/i.test(style)) html = `<em>${html}</em>`
     if (/(?:^|\W)Bold(?:$|\W)/i.test(style)) html = `<strong>${html}</strong>`
