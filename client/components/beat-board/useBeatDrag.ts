@@ -1,85 +1,107 @@
 import type React from "react"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import type { Beat } from "@/services/beat"
 import { toCanvasPoint } from "./canvasGeometry"
+import { createDragPreview, type DragPreviewStore } from "./dragPreview"
+
+type Point = { x: number; y: number }
 
 interface UseBeatDragOptions {
   beats: Beat[]
   setBeats: React.Dispatch<React.SetStateAction<Beat[]>>
   surfaceRef: React.RefObject<HTMLDivElement | null>
   snapToGrid: (value: number) => number
-  /** Called once on mouse-up with the final position. The parent's
-   *  debouncedUpdateBeat persists it. */
-  onCommit: (beatId: string, position: { x: number; y: number }) => void
+  /** Called once on release, with the snapped position, when the card moved. */
+  onCommit: (beatId: string, position: Point) => void
 }
 
 interface UseBeatDragResult {
   movingBeatId: string | null
+  /** The card's live position mid-drag. The canvas reads it; the page never does. */
+  dragPreview: DragPreviewStore
   /** Bind to a beat card's onMouseDown. Skips the gesture when the
    *  click started on a child input, button, resize handle, or
    *  connection handle so dragging doesn't fight the controls. */
   onBeatMouseDown: (e: React.MouseEvent, beatId: string) => void
-  /** Outer onMouseMove handler — no-op when no drag is in progress. */
-  onMouseMove: (e: React.MouseEvent) => void
-  /** Outer onMouseUp handler — no-op when no drag is in progress. */
-  onMouseUp: () => void
 }
 
-/** Owns the position-drag interaction: which beat is moving, the
- *  pointer-relative offset captured at mousedown, and the per-frame
- *  position update during drag. snapToGrid is passed in so all the
- *  beat-board hooks share the same grid step. */
-export function useBeatDrag({
-  beats,
-  setBeats,
-  surfaceRef,
-  snapToGrid,
-  onCommit,
-}: UseBeatDragOptions): UseBeatDragResult {
+/**
+ * Owns the position-drag interaction.
+ *
+ * The card follows the pointer freely and snaps to the grid on release;
+ * snapping on every move made it hop in 20px steps. Mid-drag positions go to
+ * the dragPreview store, at most once per animation frame, so only the moving
+ * card and the connection lines re-render. `beats` changes once, on release.
+ *
+ * The listeners go on the window for the length of the gesture, so the drag
+ * survives the pointer crossing the sidebar or header and always ends on
+ * release, wherever that happens.
+ */
+export function useBeatDrag({ beats, setBeats, surfaceRef, snapToGrid, onCommit }: UseBeatDragOptions): UseBeatDragResult {
   const [movingBeatId, setMovingBeatId] = useState<string | null>(null)
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const endGesture = useRef<(() => void) | null>(null)
+  const [dragPreview] = useState(createDragPreview)
+
+  // Hold the latest callbacks so the window listeners never call stale ones.
+  const latest = useRef({ snapToGrid, onCommit })
+  useEffect(() => { latest.current = { snapToGrid, onCommit } })
+
+  useEffect(() => () => endGesture.current?.(), [])
 
   const onBeatMouseDown = useCallback((e: React.MouseEvent, beatId: string) => {
-    if (
-      (e.target as HTMLElement).closest(
-        ".resize-handle, .connection-handle, input, textarea, button, [draggable=true]",
-      )
-    ) {
-      return
+    if (e.button !== 0) return
+    if ((e.target as HTMLElement).closest(".resize-handle, .connection-handle, input, textarea, button, [draggable=true]")) return
+    const surface = surfaceRef.current
+    const beat = beats.find((b) => b.id === beatId)
+    if (!surface || !beat) return
+    // Keep WebKit from starting its own text selection or image drag, which
+    // swallows the mousemoves this gesture runs on.
+    e.preventDefault()
+
+    const start = beat.position
+    const grab = toCanvasPoint(surface, e.clientX, e.clientY)
+    const offset = { x: grab.x - start.x, y: grab.y - start.y }
+    let position = start
+    let frame = 0
+
+    const move = (event: MouseEvent) => {
+      const point = toCanvasPoint(surfaceRef.current, event.clientX, event.clientY)
+      position = { x: Math.max(0, point.x - offset.x), y: Math.max(0, point.y - offset.y) }
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; dragPreview.set({ beatId, ...position }) })
     }
+
+    const finish = (commit: boolean) => {
+      window.removeEventListener("mousemove", move)
+      window.removeEventListener("mouseup", release)
+      window.removeEventListener("blur", release)
+      if (frame) cancelAnimationFrame(frame)
+      endGesture.current = null
+      // Unmounting mid-drag: nothing left to render into, just let go.
+      if (!commit) { dragPreview.set(null); return }
+      const { snapToGrid: snap, onCommit: save } = latest.current
+      const final = { x: Math.max(0, snap(position.x)), y: Math.max(0, snap(position.y)) }
+      const moved = final.x !== start.x || final.y !== start.y
+      // Commit the position before dropping the preview, in one synchronous
+      // render, so the card never shows its old spot for a frame.
+      flushSync(() => {
+        if (moved) setBeats((prev) => prev.map((b) => (b.id === beatId ? { ...b, position: final } : b)))
+        setMovingBeatId(null)
+      })
+      dragPreview.set(null)
+      if (moved) save(beatId, final)
+    }
+    // Losing the window mid-drag (alt-tab) also ends the gesture where the card is.
+    const release = () => finish(true)
+
+    endGesture.current?.()
+    endGesture.current = () => finish(false)
+    window.addEventListener("mousemove", move)
+    window.addEventListener("mouseup", release)
+    window.addEventListener("blur", release)
     setMovingBeatId(beatId)
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setDragOffset({ x: e.clientX - rect.left, y: e.clientY - rect.top })
-  }, [])
+  }, [beats, setBeats, surfaceRef, dragPreview])
 
-  const onMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      if (!movingBeatId || !surfaceRef.current) return
-      // Against the surface, not the scroll container: measuring from the
-      // container ignored the scroll offset, so grabbing a card on a scrolled
-      // board threw it back by however far the board was scrolled. dragOffset
-      // is a client-to-client delta, so it needs no conversion.
-      const point = toCanvasPoint(surfaceRef.current, e.clientX, e.clientY)
-      const newX = snapToGrid(point.x - dragOffset.x)
-      const newY = snapToGrid(point.y - dragOffset.y)
-      setBeats((prev) =>
-        prev.map((beat) =>
-          beat.id === movingBeatId
-            ? { ...beat, position: { x: Math.max(0, newX), y: Math.max(0, newY) } }
-            : beat,
-        ),
-      )
-    },
-    [movingBeatId, surfaceRef, dragOffset, setBeats, snapToGrid],
-  )
-
-  const onMouseUp = useCallback(() => {
-    if (!movingBeatId) return
-    const beat = beats.find((b) => b.id === movingBeatId)
-    if (beat) onCommit(beat.id, beat.position)
-    setMovingBeatId(null)
-  }, [movingBeatId, beats, onCommit])
-
-  return { movingBeatId, onBeatMouseDown, onMouseMove, onMouseUp }
+  return { movingBeatId, dragPreview, onBeatMouseDown }
 }

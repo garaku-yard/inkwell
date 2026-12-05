@@ -93,13 +93,15 @@ function BeatBoardPageContent() {
     setBeats,
     surfaceRef,
     snapToGrid,
-    onCommit: (beatId, position) => debouncedUpdateBeat(beatId, { position }),
+    // A gesture commits once, on mouse-up, so it saves straight away. Routing it
+    // through the shared debouncer let a later edit to any beat cancel it.
+    onCommit: (beatId, position) => { updateBeat(beatId, { position }).catch(err => console.error("Failed to save beat position", err)) },
   })
   const resize = useBeatResize({
     beats,
     setBeats,
     snapToGrid,
-    onCommit: (beatId, size) => debouncedUpdateBeat(beatId, size),
+    onCommit: (beatId, size) => { updateBeat(beatId, size).catch(err => console.error("Failed to save beat size", err)) },
   })
   const connect = useBeatConnections({
     projectId,
@@ -109,12 +111,10 @@ function BeatBoardPageContent() {
   })
 
   const onMouseMove = (e: React.MouseEvent) => {
-    drag.onMouseMove(e)
     resize.onMouseMove(e)
     connect.onMouseMove(e)
   }
   const onMouseUp = () => {
-    drag.onMouseUp()
     resize.onMouseUp()
     connect.onMouseUp()
   }
@@ -293,7 +293,7 @@ function BeatBoardPageContent() {
         surfaceRef={surfaceRef} beats={beats} connections={connections} isLoading={isLoading}
         drawings={drawings} drawing={drawing}
         editingField={editingField} colorPickerOpen={colorPickerOpen} draggedBeat={draggedBeat}
-        movingBeatId={drag.movingBeatId} isResizing={resize.isResizing}
+        movingBeatId={drag.movingBeatId} dragPreview={drag.dragPreview} isResizing={resize.isResizing}
         onMouseDownOnBeat={drag.onBeatMouseDown}
         onDragStartOnBeat={(_e, beatId) => setDraggedBeat(beatId)}
         onDragEndOnBeat={() => setDraggedBeat(null)}

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { MoreHorizontal, Trash2, GripHorizontal, Upload, Palette } from "lucide-react"
 import { getApiBaseUrl } from "@/lib/api"
 import type { Beat } from "@/services/beat"
+import { useBeatDragPosition, type DragPreviewStore } from "./dragPreview"
 
 const PRESET_COLORS = [
   "#fef3c7", "#fed7aa", "#dbeafe", "#dcfce7", "#f3e8ff", "#fce7f3",
@@ -19,6 +20,7 @@ interface BeatCardProps {
   colorPickerOpen: string | null;
   draggedBeat: string | null;
   movingBeatId: string | null;
+  dragPreview: DragPreviewStore;
   isResizing: string | null;
   onMouseDownOnBeat: (e: React.MouseEvent, beatId: string) => void;
   onDragStartOnBeat: (e: React.DragEvent, beatId: string) => void;
@@ -35,20 +37,23 @@ interface BeatCardProps {
 }
 
 export function BeatCard({
-  beat, editingField, colorPickerOpen, draggedBeat, movingBeatId, isResizing,
+  beat, editingField, colorPickerOpen, draggedBeat, movingBeatId, dragPreview, isResizing,
   onMouseDownOnBeat, onDragStartOnBeat, onDragEndOnBeat, onResizeMouseDown,
   handleFieldChange, handleDoubleClick, handleFieldBlur, setColorPickerOpen,
   handleChangeColor, handleDeleteBeat, handleUploadImage, children
 }: BeatCardProps) {
+  // Only the card being dragged re-renders as it moves.
+  const preview = useBeatDragPosition(dragPreview, beat.id)
+  const position = preview ?? beat.position
 
   return (
     <div
       key={beat.id}
       data-beat-card="true"
       onMouseDown={(e) => onMouseDownOnBeat(e, beat.id)}
-      className={`absolute border rounded-lg p-4 shadow-md transition-all duration-100 hover:shadow-xl group flex flex-col ${movingBeatId === beat.id ? "cursor-grabbing" : "cursor-grab"} ${draggedBeat === beat.id ? "opacity-50" : ""}`}
+      className={`absolute border rounded-lg p-4 shadow-md transition-shadow duration-100 hover:shadow-xl group flex flex-col ${movingBeatId === beat.id ? "cursor-grabbing" : "cursor-grab"} ${draggedBeat === beat.id ? "opacity-50" : ""}`}
       style={{
-        left: beat.position.x, top: beat.position.y, width: beat.width, height: beat.height,
+        left: position.x, top: position.y, width: beat.width, height: beat.height,
         backgroundColor: beat.color, borderColor: draggedBeat === beat.id || movingBeatId === beat.id ? "#14b8a6" : "#d1d5db",
         zIndex: draggedBeat === beat.id || movingBeatId === beat.id || isResizing === beat.id ? 10 : 2,
       }}
@@ -64,6 +69,7 @@ export function BeatCard({
           <img
             src={/^https?:\/\//.test(beat.imageUrl) ? beat.imageUrl : `${getApiBaseUrl()}${beat.imageUrl}`}
             alt={beat.title}
+            draggable={false}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />

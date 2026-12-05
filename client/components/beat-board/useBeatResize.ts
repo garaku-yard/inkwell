@@ -37,6 +37,7 @@ export function useBeatResize({
   const onResizeMouseDown = useCallback(
     (e: React.MouseEvent, beatId: string) => {
       e.stopPropagation()
+      e.preventDefault()
       setIsResizing(beatId)
       setResizeStartMousePos({ x: e.clientX, y: e.clientY })
       const beat = beats.find((b) => b.id === beatId)
@@ -65,9 +66,11 @@ export function useBeatResize({
   const onMouseUp = useCallback(() => {
     if (!isResizing) return
     const beat = beats.find((b) => b.id === isResizing)
-    if (beat) onCommit(beat.id, { width: beat.width, height: beat.height })
+    if (beat && (beat.width !== resizeStartBeatSize.width || beat.height !== resizeStartBeatSize.height)) {
+      onCommit(beat.id, { width: beat.width, height: beat.height })
+    }
     setIsResizing(null)
-  }, [isResizing, beats, onCommit])
+  }, [isResizing, beats, onCommit, resizeStartBeatSize])
 
   return { isResizing, onResizeMouseDown, onMouseMove, onMouseUp }
 }
