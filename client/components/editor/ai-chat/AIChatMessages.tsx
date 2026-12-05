@@ -47,7 +47,7 @@ export const AIChatMessages = forwardRef<HTMLDivElement, AIChatMessagesProps>(
               <div className="space-y-1">
                 <p className="text-sm font-medium text-foreground">Connect an AI provider</p>
                 <p className="text-sm text-muted-foreground">
-                  Writing Buddy works with your own OpenAI, Anthropic, or Gemini key.
+                  Inky works with your own OpenAI, Anthropic, or Gemini key.
                 </p>
               </div>
               <Link

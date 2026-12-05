@@ -20,7 +20,7 @@ interface AIChatHeaderProps {
   onShowChanges?: () => void
 }
 
-/** Header for the Writing Buddy panel — a quiet icon + label that mirrors the
+/** Header for the Inky panel — a quiet icon + label that mirrors the
  *  editor sidebar header, the provider picker (only when a provider exists),
  *  and a plain close button. Flat by design: no gradients, rings, or status
  *  glow, so it sits inside the same calm language as the rest of the editor. */
@@ -36,7 +36,7 @@ export function AIChatHeader({
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Bot className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">Writing Buddy</span>
+          <span className="text-sm font-medium">Inky</span>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           {onShowChanges && (
@@ -56,7 +56,7 @@ export function AIChatHeader({
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:text-foreground"
             onClick={onClose}
-            aria-label="Close Writing Buddy"
+            aria-label="Close Inky"
           >
             <X className="h-4 w-4" />
           </Button>
