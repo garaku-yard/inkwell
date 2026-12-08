@@ -117,7 +117,7 @@ describe("screenplay submission exports", () => {
   })
 
   it("renders a long anonymous screenplay without author details", () => {
-    const pdf = renderScreenplayPdfBytes(fixture(), { anonymous: true, byline: "Private Name", contact: "private@example.test" })
+    const pdf = renderScreenplayPdfBytes({ ...fixture(), metadata: { titlePage: { authors: "Private Name", contact: "private@example.test" } } }, { anonymous: true })
     if (process.env.INKWELL_SCREENPLAY_QA_PDF) writeFileSync(process.env.INKWELL_SCREENPLAY_QA_PDF, pdf)
     expect(new TextDecoder().decode(pdf.slice(0, 4))).toBe("%PDF")
   })
@@ -190,4 +190,48 @@ describe("screenplay submission exports", () => {
     expect(rows.has("Still here")).toBe(true)
     expect(rows.has("private note")).toBe(false)
   })
+
+  const TITLE_PAGE = {
+    credit: "Screenplay by", authors: "Ada Brook\nBo Lind", source: "Based on the novel by Cy Hale",
+    draftDate: "Second draft, 8 December 2026", contact: "Ada Brook\nada@example.test", notes: "Registered",
+  }
+
+  it("prints the saved title page before page one", () => {
+    const rows = textRows(renderScreenplayPdfBytes({ ...fixture(), metadata: { titlePage: TITLE_PAGE } }))
+    for (const text of ["THE CROSSING", "Screenplay by", "Ada Brook", "Bo Lind", "Based on the novel by Cy Hale", "ada@example.test", "Second draft, 8 December 2026", "Registered"]) {
+      expect(rows.has(text), text).toBe(true)
+    }
+    // Title above credit above authors; contact and draft at the foot.
+    expect(rows.get("THE CROSSING")![0]).toBeGreaterThan(rows.get("Screenplay by")![0])
+    expect(rows.get("Screenplay by")![0]).toBeGreaterThan(rows.get("Bo Lind")![0])
+    expect(rows.get("ada@example.test")![0]).toBe(rows.get("Registered")![0])
+  })
+
+  it("leaves authors, credit, contact and notes off an anonymous copy", () => {
+    const rows = textRows(renderScreenplayPdfBytes({ ...fixture(), metadata: { titlePage: TITLE_PAGE } }, { anonymous: true }))
+    for (const text of ["Screenplay by", "Ada Brook", "Bo Lind", "ada@example.test", "Registered"]) {
+      expect(rows.has(text), text).toBe(false)
+    }
+    expect(rows.has("THE CROSSING")).toBe(true)
+    expect(rows.has("Second draft, 8 December 2026")).toBe(true)
+  })
+
+  it("round-trips the title page through FDX", () => {
+    const fdx = buildScreenplayFdx({ ...fixture(), metadata: { titlePage: TITLE_PAGE } })
+    expect(fdx).toContain('<Paragraph Alignment="Left" InkwellField="contact">')
+    const parsed = parseFdx(fdx)
+    expect(parsed.title).toBe("The Crossing")
+    expect(parsed.titlePage).toEqual(TITLE_PAGE)
+  })
+
+  it("reads only the title from another tool's title page", () => {
+    const fdx = `<?xml version="1.0"?><FinalDraft DocumentType="Script" Version="5"><Content>
+      <Paragraph Type="Scene Heading"><Text>INT. ROOM - DAY</Text></Paragraph></Content>
+      <TitlePage><Content><Paragraph Alignment="Center"><Text>Elsewhere</Text></Paragraph>
+      <Paragraph Alignment="Center"><Text>Written by</Text></Paragraph></Content></TitlePage></FinalDraft>`
+    const parsed = parseFdx(fdx)
+    expect(parsed.title).toBe("Elsewhere")
+    expect(parsed.titlePage).toEqual({})
+  })
 })
+

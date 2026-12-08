@@ -10,6 +10,8 @@
  * to the caller so an import cannot silently discard authored text.
  */
 
+import { type TitlePage } from "@/lib/project-metadata"
+
 /** Element-type strings that match Inkwell's canonical ProjectElement
  *  vocabulary. Mapping comes from FDX_TYPE in screenplay-fdx.ts in
  *  reverse — DIALOG (not DIALOGUE) is the preferred internal name. */
@@ -43,6 +45,8 @@ export interface ParsedFdxScene {
 
 export interface ParsedFdx {
   title: string
+  /** Title page fields an Inkwell export marked; empty for other tools' files. */
+  titlePage: TitlePage
   scenes: ParsedFdxScene[]
   warnings: string[]
   unsupportedStyles: string[]
@@ -105,6 +109,22 @@ function readTitle(doc: Document): string {
     if (t) return t
   }
   return ""
+}
+
+/** Reads the title page fields an Inkwell export marked with InkwellField. */
+function readTitlePageFields(doc: Document): TitlePage {
+  const content = doc.getElementsByTagName("TitlePage")[0]?.getElementsByTagName("Content")[0]
+  const fields: Record<string, string[]> = {}
+  for (const p of content ? [...content.getElementsByTagName("Paragraph")] : []) {
+    const field = p.getAttribute("InkwellField")
+    const text = paragraphText(p)
+    if (field && field !== "title" && text) (fields[field] ??= []).push(text)
+  }
+  const page: TitlePage = {}
+  for (const field of ["credit", "authors", "source", "draftDate", "contact", "notes"] as const) {
+    if (fields[field]) page[field] = fields[field].join("\n")
+  }
+  return page
 }
 
 /**
@@ -184,5 +204,5 @@ export function parseFdx(xml: string): ParsedFdx {
   }
 
   const title = readTitle(doc) || "Imported screenplay"
-  return { title, scenes, warnings, unsupportedStyles }
+  return { title, titlePage: readTitlePageFields(doc), scenes, warnings, unsupportedStyles }
 }
