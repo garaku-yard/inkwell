@@ -6,6 +6,39 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.8.0 names Inky and asks where exports go
+
+The writing assistant has a name: Inky. The panel, the toolbar toggle, the
+knowledge dialog and the AI settings all use it, and it still works with your
+own OpenAI, Anthropic or Gemini key.
+
+Desktop exports now ask where to save. Every format, from manuscript PDF and
+DOCX to EPUB, FDX, Twee and .iw, opens the system's own save dialog in your
+Downloads folder with the name filled in. After saving, one message names the
+file and offers Show in folder. Cancelling says nothing, and a failed write
+says so instead of claiming success. Before this, files landed silently in
+~/Downloads.
+
+Text color now reaches every format. Screenplay PDF keeps colored runs through
+word wrap, (MORE)/CONT'D and parentheticals, and FDX writes and reads Final
+Draft's color attribute, so color survives a round trip. On Linux the text
+color picker and every dropdown are now drawn in Inkwell's own style instead
+of unthemed GTK popups, and colored scene headings no longer show raw markup
+in the Screenplay sidebar.
+
+The Beat Board follows the pointer while you move or resize a beat and snaps
+on release. A second edit within a moment of the first no longer overwrites
+it, and removing a connection takes it off the board at once.
+
+In Interactive Fiction, Inky and MCP clients can now create triggers directly
+instead of leaving trigger-shaped prose to finish by hand, and Play explains
+which event and action failed in writer-facing terms. MCP's read_scene now
+gives each element's id and its visible text, so tools like set_text_color
+can target the right words.
+
+dompurify, pulled in by the PDF exporter, moves past two template-bypass
+advisories, and the client's dev tooling clears its minimatch and ws alerts.
+
 ## v0.7.0 closes the dependency advisories across client, desktop and server
 
 A studio-wide dependency audit found no compromised packages, but several
