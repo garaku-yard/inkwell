@@ -15,6 +15,7 @@ import { EditableElement } from "./EditableElement"
 import { parseFdx } from "@/lib/import/screenplay-fdx"
 import { importIntoProject } from "@/lib/import/import-into-project"
 import {
+  updateProject,
   type FullProject,
   type Scene,
   type ProjectElement,
@@ -35,6 +36,8 @@ import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { ScreenplayExportDialog } from "./screenplay/ScreenplayExportDialog"
 import { continuedCueIds, groupSpeeches } from "@/lib/screenplay/speech"
+import { readTitlePage, withTitlePage, type TitlePage } from "@/lib/project-metadata"
+import { TitlePageDialog } from "./screenplay/TitlePageDialog"
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
 
 type ScriptItem = { type: "SCENE_HEADING"; data: Scene } | { type: "ELEMENT"; data: ProjectElement }
@@ -519,6 +522,12 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   )
 
   const [showSubmissionExport, setShowSubmissionExport] = useState(false)
+  const saveTitlePage = async (titlePage: TitlePage) => {
+    if (!user?.id) throw new Error("Sign in again to save the title page.")
+    const metadata = withTitlePage(project.metadata, titlePage)
+    const saved = await updateProject(project.id, user.id, { metadata })
+    setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
+  }
   const exportSubmission = (options: ScreenplaySubmissionOptions) => void runExport({
     extension: "pdf", projectTitle: project.title,
     run: async () => {
@@ -529,7 +538,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
 
   return (
     <>
-    <ScreenplayExportDialog open={showSubmissionExport} onOpenChange={setShowSubmissionExport} onExport={exportSubmission} />
+    <ScreenplayExportDialog open={showSubmissionExport} onOpenChange={setShowSubmissionExport} onExport={exportSubmission} titlePage={readTitlePage(project.metadata)} />
     <ProjectShell
       projectId={project.id}
       title={project.title}
@@ -560,7 +569,10 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
         saveStatus={saveStatus}
         onToggleAI={toggleAIChat}
         isAIOpen={isAIChatOpen}
-        leading={<InlineFormattingToolbar />}
+        leading={<>
+          <InlineFormattingToolbar />
+          <TitlePageDialog title={project.title} metadata={project.metadata} onSave={saveTitlePage} />
+        </>}
         importItems={[
           {
             label: "Final Draft (.fdx)",

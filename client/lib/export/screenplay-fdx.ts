@@ -3,6 +3,7 @@ import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 import { groupSpeeches } from "@/lib/screenplay/speech"
 import type { ProjectElement } from "@/services/project"
+import { readTitlePage } from "@/lib/project-metadata"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -72,6 +73,36 @@ function fdxParagraph(el: ProjectElement, indent: string, inDual: boolean): stri
   ]
 }
 
+/** Title page paragraphs. Final Draft reads them as aligned lines; the
+ *  InkwellField attribute lets Inkwell read each field back on import. */
+function titlePageParagraphs(project: FullProject): string[] {
+  const page = readTitlePage(project.metadata)
+  const out: string[] = []
+  const line = (text: string, alignment: "Center" | "Left" | "Right", field?: string) =>
+    out.push(`      <Paragraph Alignment="${alignment}"${field ? ` InkwellField="${field}"` : ""}>`, `        <Text>${escapeXml(text)}</Text>`, `      </Paragraph>`)
+  const blank = (count: number) => { for (let i = 0; i < count; i++) line("", "Center") }
+  const each = (text: string | undefined, alignment: "Center" | "Left" | "Right", field: string) => {
+    for (const row of (text ?? "").split(/\r?\n/)) if (row.trim()) line(row.trim(), alignment, field)
+  }
+
+  line(project.title, "Center", "title")
+  if (page.authors) {
+    blank(3)
+    line(page.credit || "Written by", "Center", "credit")
+    blank(1)
+    each(page.authors, "Center", "authors")
+  }
+  if (page.source) {
+    blank(2)
+    each(page.source, "Center", "source")
+  }
+  if (page.contact || page.draftDate || page.notes) blank(12)
+  each(page.contact, "Left", "contact")
+  each(page.draftDate, "Right", "draftDate")
+  each(page.notes, "Right", "notes")
+  return out
+}
+
 export function buildScreenplayFdx(project: FullProject): string {
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
 
@@ -109,9 +140,7 @@ export function buildScreenplayFdx(project: FullProject): string {
     `  </Content>`,
     `  <TitlePage>`,
     `    <Content>`,
-    `      <Paragraph>`,
-    `        <Text>${escapeXml(project.title)}</Text>`,
-    `      </Paragraph>`,
+    ...titlePageParagraphs(project),
     `    </Content>`,
     `  </TitlePage>`,
     `  <Header FooterFirstPageNumber="2" HeaderAndFooterVisibility="0" StartingPageNumber="1">`,

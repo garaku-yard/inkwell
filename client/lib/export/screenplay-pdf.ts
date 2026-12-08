@@ -4,6 +4,7 @@ import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 import { coloredText, drawColoredRow, trimColored, wrapColored, type ColoredText } from "./pdf-color"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 import { continuedCueIds, groupSpeeches, parseCue } from "@/lib/screenplay/speech"
+import { readTitlePage, type TitlePage } from "@/lib/project-metadata"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -67,9 +68,43 @@ function pageNumber(doc: jsPDF, n: number) {
 }
 
 export interface ScreenplaySubmissionOptions {
-  byline?: string
-  contact?: string
+  /** Leave out the authors, credit, contact and notes, for blind reading. */
   anonymous?: boolean
+}
+
+const lines = (text: string | undefined) => (text ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [])
+
+/** The title page: title, credit, authors and source centred a third of the
+ *  way down; contact lower left; draft and notes lower right. */
+function writeTitlePage(doc: jsPDF, title: string, page: TitlePage, anonymous: boolean) {
+  doc.setFont("Courier", "normal")
+  doc.setFontSize(FONT_SIZE)
+  const centre = (texts: string[], startY: number) => {
+    let at = startY
+    for (const text of texts) {
+      for (const row of wrapText(doc, text, TEXT_W)) {
+        doc.text(row, MARGIN_LEFT + TEXT_W / 2, at, { align: "center" })
+        at += LINE_H
+      }
+    }
+    return at
+  }
+
+  doc.setFont("Courier", "bold")
+  let y = centre([title.toUpperCase() || "UNTITLED"], 252) // 3.5"
+  doc.setFont("Courier", "normal")
+  const authors = anonymous ? [] : lines(page.authors)
+  if (authors.length) {
+    y = centre([page.credit || "Written by"], y + LINE_H * 3)
+    y = centre(authors, y + LINE_H)
+  }
+  if (page.source) centre(lines(page.source), y + LINE_H * 2)
+
+  const bottom = PAGE_H - MARGIN_BOTTOM
+  const contact = anonymous ? [] : lines(page.contact)
+  contact.forEach((row, index) => doc.text(row, MARGIN_LEFT, bottom - (contact.length - 1 - index) * LINE_H))
+  const right = [...lines(page.draftDate), ...(anonymous ? [] : lines(page.notes))]
+  right.forEach((row, index) => doc.text(row, PAGE_W - MARGIN_RIGHT, bottom - (right.length - 1 - index) * LINE_H, { align: "right" }))
 }
 
 function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): jsPDF {
@@ -231,18 +266,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     characterCue = ""
   }
 
-  // Title page
-  doc.setFont("Courier", "bold")
-  doc.setFontSize(18)
-  doc.text(project.title.toUpperCase(), PAGE_W / 2, PAGE_H / 2 - 30, { align: "center" })
-  doc.setFontSize(FONT_SIZE)
-  doc.setFont("Courier", "normal")
-  if (!options.anonymous && options.byline?.trim()) {
-    doc.text(`Written by ${options.byline.trim()}`, PAGE_W / 2, PAGE_H / 2 + 12, { align: "center", maxWidth: TEXT_W })
-  }
-  if (!options.anonymous && options.contact?.trim()) {
-    doc.text(options.contact.trim().split(/\r?\n/), MARGIN_LEFT, PAGE_H - MARGIN_BOTTOM - 48)
-  }
+  writeTitlePage(doc, project.title, readTitlePage(project.metadata), options.anonymous === true)
 
   doc.addPage()
   page = 1

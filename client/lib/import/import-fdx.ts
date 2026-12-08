@@ -12,8 +12,10 @@ import {
   createProject,
   createScene,
   createSceneElement,
+  updateProject,
   type Project,
 } from "@/services/project"
+import { withTitlePage } from "@/lib/project-metadata"
 import type { ParsedFdx } from "./screenplay-fdx"
 
 /**
@@ -32,6 +34,9 @@ export async function importFdxAsProject(
     owner_id: userId,
     category: "screenplay",
   })
+  if (Object.keys(parsed.titlePage).length) {
+    await updateProject(project.id, userId, { metadata: withTitlePage(project.metadata, parsed.titlePage) })
+  }
 
   for (let sceneIdx = 0; sceneIdx < parsed.scenes.length; sceneIdx++) {
     const scene = parsed.scenes[sceneIdx]
