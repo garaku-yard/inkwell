@@ -170,8 +170,8 @@ func NewProjectRepository(db *sql.DB) ProjectRepository {
 // CreateProject creates a new project in the database
 // projectInsert is the shared SQL used by CreateProject and CreateProjectTx.
 const projectInsert = `
-	INSERT INTO projects (project_id, title, description, owner_id, category, status, created_at, updated_at, org_id, ttrpg_stat_schemas_json)
-	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE(NULLIF($10, ''), '[]')::jsonb)
+	INSERT INTO projects (project_id, title, description, owner_id, category, status, created_at, updated_at, org_id, ttrpg_stat_schemas_json, metadata_json)
+	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE(NULLIF($10, ''), '[]')::jsonb, COALESCE(NULLIF($11, ''), '{}')::jsonb)
 `
 
 // nullableUUID renders a *uuid.UUID as a value suitable for a nullable SQL
@@ -198,6 +198,7 @@ func (r *projectRepository) CreateProjectTx(ctx context.Context, tx *sql.Tx, pro
 		project.UpdatedAt,
 		nullableUUID(project.OrgID),
 		project.TtrpgStatSchemasJSON,
+		project.MetadataJSON,
 	)
 	if err != nil {
 		if pqErr, ok := err.(*pq.Error); ok && pqErr.Code == "23505" {
@@ -220,6 +221,7 @@ func (r *projectRepository) CreateProject(ctx context.Context, project *domain.P
 		project.UpdatedAt,
 		nullableUUID(project.OrgID),
 		project.TtrpgStatSchemasJSON,
+		project.MetadataJSON,
 	)
 
 	if err != nil {
@@ -235,7 +237,7 @@ func (r *projectRepository) CreateProject(ctx context.Context, project *domain.P
 // GetProjectByID retrieves a project by ID
 func (r *projectRepository) GetProjectByID(ctx context.Context, projectID uuid.UUID) (*domain.Project, error) {
 	query := `
-		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, org_id, ttrpg_stat_schemas_json
+		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, org_id, ttrpg_stat_schemas_json, metadata_json
 		FROM projects
 		WHERE project_id = $1 AND deleted_at IS NULL
 	`
@@ -254,6 +256,7 @@ func (r *projectRepository) GetProjectByID(ctx context.Context, projectID uuid.U
 		&project.DeletedAt,
 		&project.OrgID,
 		&project.TtrpgStatSchemasJSON,
+		&project.MetadataJSON,
 	)
 
 	if err != nil {
@@ -279,7 +282,7 @@ func (r *projectRepository) GetProjectsByOwner(ctx context.Context, ownerID uuid
 
 	// Get projects
 	query := `
-		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, ttrpg_stat_schemas_json
+		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, ttrpg_stat_schemas_json, metadata_json
 		FROM projects
 		WHERE owner_id = $1 AND org_id IS NULL AND deleted_at IS NULL
 		ORDER BY created_at DESC
@@ -307,6 +310,7 @@ func (r *projectRepository) GetProjectsByOwner(ctx context.Context, ownerID uuid
 			&project.UpdatedAt,
 			&project.DeletedAt,
 			&project.TtrpgStatSchemasJSON,
+			&project.MetadataJSON,
 		)
 		if err != nil {
 			return nil, 0, fmt.Errorf("failed to scan project: %w", err)
@@ -320,7 +324,7 @@ func (r *projectRepository) GetProjectsByOwner(ctx context.Context, ownerID uuid
 // GetProjectsByOrg lists the live projects owned by an organization.
 func (r *projectRepository) GetProjectsByOrg(ctx context.Context, orgID uuid.UUID) ([]*domain.Project, error) {
 	query := `
-		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, org_id, ttrpg_stat_schemas_json
+		SELECT project_id, title, description, owner_id, category, status, is_starred, created_at, updated_at, deleted_at, org_id, ttrpg_stat_schemas_json, metadata_json
 		FROM projects
 		WHERE org_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at DESC
@@ -347,6 +351,7 @@ func (r *projectRepository) GetProjectsByOrg(ctx context.Context, orgID uuid.UUI
 			&project.DeletedAt,
 			&project.OrgID,
 			&project.TtrpgStatSchemasJSON,
+			&project.MetadataJSON,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan org project: %w", err)
 		}
@@ -361,7 +366,8 @@ func (r *projectRepository) UpdateProject(ctx context.Context, project *domain.P
 	query := `
 		UPDATE projects 
 		SET title = $2, description = $3, status = $4, is_starred = $5, updated_at = $6,
-		    ttrpg_stat_schemas_json = COALESCE(NULLIF($7, ''), '[]')::jsonb
+		    ttrpg_stat_schemas_json = COALESCE(NULLIF($7, ''), '[]')::jsonb,
+		    metadata_json = COALESCE(NULLIF($8, ''), '{}')::jsonb
 		WHERE project_id = $1 AND deleted_at IS NULL
 	`
 
@@ -373,6 +379,7 @@ func (r *projectRepository) UpdateProject(ctx context.Context, project *domain.P
 		project.IsStarred,
 		project.UpdatedAt,
 		project.TtrpgStatSchemasJSON,
+		project.MetadataJSON,
 	)
 
 	if err != nil {

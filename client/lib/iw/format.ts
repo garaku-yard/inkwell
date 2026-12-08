@@ -10,6 +10,7 @@
  */
 
 import type { Character, FullProject, Location } from "@/services/project"
+import type { ProjectMetadata } from "@/lib/project-metadata"
 import type { Beat, Connection, Drawing, Lane, OutlineItem } from "@/lib/storage"
 
 /** Discriminator + schema version written into every `.iw` file. */
@@ -42,6 +43,9 @@ export interface IwFile {
     category: string
     status: string
     isStarred: boolean
+    /** Project-level metadata such as a screenplay title page. Optional, so
+     *  older Inkwell versions read the file and ignore it. */
+    metadata?: ProjectMetadata
   }
   scenes: IwScene[]
   characters: Array<{ name: string; description: string; role: string; attributes: Record<string, string> }>
@@ -79,6 +83,7 @@ export function buildIwFile(i: IwBuildInput): IwFile {
       category: i.project.category,
       status: i.project.status,
       isStarred: i.project.is_starred,
+      ...(i.project.metadata && Object.keys(i.project.metadata).length ? { metadata: i.project.metadata } : {}),
     },
     scenes: (i.project.scenes ?? []).map((s) => ({
       heading: s.scene_heading,
@@ -159,6 +164,9 @@ export function parseIw(text: string): IwFile {
       category: o.project.category,
       status: o.project.status ?? "draft",
       isStarred: !!o.project.isStarred,
+      ...(o.project.metadata && typeof o.project.metadata === "object" && !Array.isArray(o.project.metadata)
+        ? { metadata: o.project.metadata }
+        : {}),
     },
     scenes: o.scenes ?? [],
     characters: o.characters ?? [],

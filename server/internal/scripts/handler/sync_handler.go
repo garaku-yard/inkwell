@@ -224,6 +224,7 @@ func syncProtoToProject(p *scriptspb.Project) *domain.Project {
 	return &domain.Project{
 		ID: id, Title: p.Title, Description: p.Description, OwnerID: owner,
 		TtrpgStatSchemasJSON: p.TtrpgStatSchemasJson,
+		MetadataJSON:         p.MetadataJson,
 		OrgID:                orgID,
 		Category:             p.Category, Status: p.Status, IsStarred: p.IsStarred,
 		CreatedAt: goTime(p.CreatedAt), DeletedAt: goTimePtr(p.DeletedAt),
@@ -397,6 +398,7 @@ func syncProjectToProto(p *domain.Project) *scriptspb.Project {
 	out := &scriptspb.Project{
 		Id: p.ID.String(), Title: p.Title, Description: p.Description,
 		TtrpgStatSchemasJson: p.TtrpgStatSchemasJSON,
+		MetadataJson:         p.MetadataJSON,
 		OwnerId:              p.OwnerID.String(), Category: p.Category, Status: p.Status,
 		IsStarred: p.IsStarred, CreatedAt: protoTS(p.CreatedAt),
 		UpdatedAt: protoTS(p.UpdatedAt), DeletedAt: protoTSPtr(p.DeletedAt),

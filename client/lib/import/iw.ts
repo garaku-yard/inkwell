@@ -14,6 +14,7 @@ import {
   createProject,
   createScene,
   createSceneElement,
+  updateProject,
   type Project,
 } from "@/services/project"
 import type { Connection } from "@/lib/storage"
@@ -28,6 +29,10 @@ export async function importIwAsProject(iw: IwFile, userId: string): Promise<Pro
     owner_id: userId,
     category: iw.project.category as Project["category"],
   })
+
+  if (iw.project.metadata && Object.keys(iw.project.metadata).length) {
+    await updateProject(project.id, userId, { metadata: iw.project.metadata })
+  }
 
   // Scenes + their elements.
   for (const s of iw.scenes) {

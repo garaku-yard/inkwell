@@ -230,6 +230,7 @@ type updateProjectBody struct {
 	Description      *string         `json:"description"`
 	Status           *string         `json:"status"`
 	TtrpgStatSchemas json.RawMessage `json:"ttrpg_stat_schemas"`
+	Metadata         json.RawMessage `json:"metadata"`
 }
 
 // UpdateProject handles PUT /projects/{projectId}: rename/description edits and
@@ -257,6 +258,11 @@ func (h *ScriptsHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 				encoded := string(body.TtrpgStatSchemas)
 				statSchemas = &encoded
 			}
+			var metadata *string
+			if body.Metadata != nil {
+				encoded := string(body.Metadata)
+				metadata = &encoded
+			}
 			resp, err := h.scriptsClient.UpdateProject(r.Context(), &scriptspb.UpdateProjectRequest{
 				ProjectId:            projectID,
 				UserId:               userID,
@@ -264,6 +270,7 @@ func (h *ScriptsHandler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 				Description:          body.Description,
 				Status:               body.Status,
 				TtrpgStatSchemasJson: statSchemas,
+				MetadataJson:         metadata,
 			})
 			if err != nil {
 				return nil, err
@@ -934,7 +941,12 @@ func convertProjectFromProto(project *scriptspb.Project) map[string]interface{} 
 	if statSchemas == "" {
 		statSchemas = "[]"
 	}
+	metadata := project.MetadataJson
+	if metadata == "" {
+		metadata = "{}"
+	}
 	result := map[string]interface{}{
+		"metadata":           json.RawMessage(metadata),
 		"id":                 project.Id,
 		"title":              project.Title,
 		"description":        project.Description,

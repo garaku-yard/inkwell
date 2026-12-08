@@ -24,7 +24,7 @@ type ScriptsService interface {
 	// Project operations
 	CreateProject(ctx context.Context, title, description, category string, ownerID uuid.UUID, orgID *uuid.UUID) (*domain.Project, error)
 	GetProject(ctx context.Context, projectID, userID uuid.UUID, callerRole domain.CallerRole) (*domain.Project, error)
-	UpdateProject(ctx context.Context, projectID, userID uuid.UUID, title, description, status, statSchemas *string) (*domain.Project, error)
+	UpdateProject(ctx context.Context, projectID, userID uuid.UUID, title, description, status, statSchemas, metadata *string) (*domain.Project, error)
 	ToggleProjectStar(ctx context.Context, projectID, userID uuid.UUID) (*domain.Project, error)
 	DeleteProject(ctx context.Context, projectID, userID uuid.UUID) error
 	GetUserProjects(ctx context.Context, userID uuid.UUID, offset, limit int) ([]*domain.Project, int64, error)
@@ -139,6 +139,7 @@ func (s *scriptsService) CreateProject(ctx context.Context, title, description, 
 		Title:                title,
 		Description:          description,
 		TtrpgStatSchemasJSON: "[]",
+		MetadataJSON:         "{}",
 		Category:             category,
 		OwnerID:              ownerID,
 		OrgID:                orgID,
@@ -214,7 +215,7 @@ func (s *scriptsService) GetProjectAccessMetadata(ctx context.Context, projectID
 // actor (Orbit #360) — ownership is, and has always been, checked
 // unconditionally here with no bypass; the only change is an explicit
 // missing-actor error instead of "not owner" for an absent id.
-func (s *scriptsService) UpdateProject(ctx context.Context, projectID, userID uuid.UUID, title, description, status, statSchemas *string) (*domain.Project, error) {
+func (s *scriptsService) UpdateProject(ctx context.Context, projectID, userID uuid.UUID, title, description, status, statSchemas, metadata *string) (*domain.Project, error) {
 	if userID == uuid.Nil {
 		return nil, domain.ErrMissingActor
 	}
@@ -260,6 +261,12 @@ func (s *scriptsService) UpdateProject(ctx context.Context, projectID, userID uu
 			return nil, fmt.Errorf("%w: stat schemas must be a JSON array", domain.ErrInvalidProjectData)
 		}
 		project.TtrpgStatSchemasJSON = *statSchemas
+	}
+	if metadata != nil {
+		if err := validateProjectMetadata(*metadata); err != nil {
+			return nil, err
+		}
+		project.MetadataJSON = *metadata
 	}
 	project.UpdatedAt = time.Now()
 
@@ -944,4 +951,22 @@ func (s *scriptsService) BatchCreateElements(ctx context.Context, userID, projec
 	}
 
 	return createdElements, nil
+}
+
+// maxProjectMetadataBytes bounds project metadata: a title page and similar
+// front matter are small, and the row is read on every project load.
+const maxProjectMetadataBytes = 65536
+
+// validateProjectMetadata accepts project-level document metadata: a JSON
+// object of bounded size. Its keys belong to the client formats, so their
+// contents are not interpreted here.
+func validateProjectMetadata(metadata string) error {
+	if len(metadata) > maxProjectMetadataBytes {
+		return fmt.Errorf("%w: project metadata is too large", domain.ErrInvalidProjectData)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(metadata), &fields); err != nil || fields == nil {
+		return fmt.Errorf("%w: project metadata must be a JSON object", domain.ErrInvalidProjectData)
+	}
+	return nil
 }
