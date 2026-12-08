@@ -5,7 +5,7 @@ import { parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
 import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import { parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 function elementText(project: FullProject, el: ProjectElement): string {
   if (el.element_type === "trigger") {
@@ -60,19 +60,18 @@ function markdownElementText(project: FullProject, el: ProjectElement): string {
 }
 
 /** Saves a string as a file (Save dialog on desktop, download on web). */
-function download(filename: string, content: string, mime = "text/plain") {
+function download(filename: string, content: string, mime = "text/plain"): Promise<SaveResult> {
   return saveExport(filename, content, mime)
 }
 
 function slug(title: string) {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project"
 }
 
 /** Serialises any project to a plain-text document. */
-export function exportProjectToText(project: FullProject) {
+export function exportProjectToText(project: FullProject): Promise<SaveResult> {
   if (project.category === "poetry") {
-    download(`${slug(project.title)}.txt`, projectToVerseText(project))
-    return
+    return download(`${slug(project.title)}.txt`, projectToVerseText(project))
   }
   const lines: string[] = [project.title, "=".repeat(project.title.length), ""]
 
@@ -90,7 +89,7 @@ export function exportProjectToText(project: FullProject) {
     lines.push("")
   }
 
-  download(`${slug(project.title)}.txt`, lines.join("\n"))
+  return download(`${slug(project.title)}.txt`, lines.join("\n"))
 }
 
 /** A readable poem text file with explicit boundaries only for collections. */
@@ -105,8 +104,8 @@ export function projectToVerseText(project: FullProject): string {
 }
 
 /** Exports a prose project as a Markdown document. */
-export function exportProjectToMarkdown(project: FullProject) {
-  download(`${slug(project.title)}.md`, projectToMarkdown(project), "text/markdown")
+export function exportProjectToMarkdown(project: FullProject): Promise<SaveResult> {
+  return download(`${slug(project.title)}.md`, projectToMarkdown(project), "text/markdown")
 }
 
 /** Shared serializer for file export and MCP text results. */

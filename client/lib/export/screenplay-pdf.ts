@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf"
 import type { FullProject } from "@/services/project"
 import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 import { coloredText, drawColoredRow, trimColored, wrapColored, type ColoredText } from "./pdf-color"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -240,7 +240,7 @@ export function renderScreenplayPdfBytes(project: FullProject, options: Screenpl
   return new Uint8Array(buildScreenplayPDF(project, options).output("arraybuffer"))
 }
 
-export async function exportScreenplayToPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): Promise<void> {
-  const filename = `${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.pdf`
-  await saveExport(filename, renderScreenplayPdfBytes(project, options), "application/pdf")
+export function exportScreenplayToPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): Promise<SaveResult> {
+  const filename = `${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "screenplay"}.pdf`
+  return saveExport(filename, renderScreenplayPdfBytes(project, options), "application/pdf")
 }

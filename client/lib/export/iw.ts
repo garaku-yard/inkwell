@@ -7,7 +7,7 @@
 import { getBeatBoardForProject } from "@/services/beat"
 import { getFullProject, getProjectCharacters, getProjectLocations } from "@/services/project"
 import { buildIwFile, serializeIw } from "@/lib/iw/format"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 export function projectExportSlug(title: string) {
   return title.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "project"
@@ -35,8 +35,8 @@ export async function buildProjectIw(projectId: string, userId: string, exported
   return { project, iw, content: serializeIw(iw) }
 }
 
-/** Reads `projectId` in full and downloads it as `<title>.iw`. */
-export async function exportProjectToIw(projectId: string, userId: string): Promise<void> {
+/** Reads `projectId` in full and saves it as `<title>.iw`. */
+export async function exportProjectToIw(projectId: string, userId: string): Promise<SaveResult> {
   const { project, content } = await buildProjectIw(projectId, userId)
-  await saveExport(`${projectExportSlug(project.title)}.iw`, content, "application/json")
+  return saveExport(`${projectExportSlug(project.title)}.iw`, content, "application/json")
 }

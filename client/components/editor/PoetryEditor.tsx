@@ -618,7 +618,7 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
       extension: format, projectTitle: projectData.title,
       run: async () => {
         const { downloadManuscript } = await import("@/lib/export/manuscript")
-        downloadManuscript({ ...projectData, scenes }, "poetry", format, options)
+        return downloadManuscript({ ...projectData, scenes }, "poetry", format, options)
       },
     })
   }

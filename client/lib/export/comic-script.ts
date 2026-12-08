@@ -3,7 +3,7 @@ import { jsPDF } from "jspdf"
 import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 
 import type { FullProject, ProjectElement } from "@/services/project"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
 const PDF_HEIGHT = 792
@@ -266,12 +266,12 @@ export function renderComicScriptDocxBytes(project: FullProject): Uint8Array {
   return zipSync(archive, { level: 6 })
 }
 
-export async function exportComicScriptToPDF(project: FullProject): Promise<void> {
-  await saveExport(`${filenameStem(project.title)}.pdf`, renderComicScriptPdfBytes(project), "application/pdf")
+export function exportComicScriptToPDF(project: FullProject): Promise<SaveResult> {
+  return saveExport(`${filenameStem(project.title)}.pdf`, renderComicScriptPdfBytes(project), "application/pdf")
 }
 
-export async function exportComicScriptToDOCX(project: FullProject): Promise<void> {
-  await saveExport(
+export function exportComicScriptToDOCX(project: FullProject): Promise<SaveResult> {
+  return saveExport(
     `${filenameStem(project.title)}.docx`,
     renderComicScriptDocxBytes(project),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
