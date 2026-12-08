@@ -192,7 +192,7 @@ Windows will warn about the unsigned installer. To enable signing:
 
 ## Arch Linux (AUR)
 
-Inkwell ships to Arch as a binary AUR package (`inkwell-bin`) that wraps
+Inkwell ships to Arch as a binary AUR package (`inkwell-yard-bin`) that wraps
 the AppImage. That's the standard flow for Tauri apps — it avoids a full
 Rust toolchain requirement on the end user's machine and stays in sync
 with upstream automatically.
@@ -206,14 +206,14 @@ The PKGBUILD lives at [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD).
 2. Clone a fresh AUR repo for the package name:
 
    ```sh
-   git clone ssh://aur@aur.archlinux.org/inkwell-bin.git
+   git clone ssh://aur@aur.archlinux.org/inkwell-yard-bin.git
    ```
 
 3. Copy the PKGBUILD in:
 
    ```sh
-   cp packaging/arch/PKGBUILD inkwell-bin/
-   cd inkwell-bin
+   cp packaging/arch/PKGBUILD inkwell-yard-bin/
+   cd inkwell-yard-bin
    ```
 
 4. Build locally to verify:
@@ -235,9 +235,9 @@ The PKGBUILD lives at [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD).
 Users can now install with their favourite AUR helper:
 
 ```sh
-yay -S inkwell-bin
+yay -S inkwell-yard-bin
 # or
-paru -S inkwell-bin
+paru -S inkwell-yard-bin
 ```
 
 ### After each release
@@ -273,7 +273,7 @@ Once the GitHub workflow has published the new version:
 
    ```sh
    git add PKGBUILD .SRCINFO
-   git commit -m "upgpkg: inkwell-bin 0.1.1-1"
+   git commit -m "upgpkg: inkwell-yard-bin 0.1.1-1"
    git push
    ```
 
