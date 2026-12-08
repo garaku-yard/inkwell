@@ -40,6 +40,8 @@ export interface ParsedFdxElement {
 
 export interface ParsedFdxScene {
   heading: string
+  /** Final Draft's scene number, when the script was numbered. */
+  number?: string
   elements: ParsedFdxElement[]
 }
 
@@ -159,7 +161,8 @@ export function parseFdx(xml: string): ParsedFdx {
     if (!text) return
 
     if (type === "Scene Heading") {
-      current = { heading: text, elements: [] }
+      const number = p.getAttribute("Number")?.trim()
+      current = { heading: text, elements: [], ...(number ? { number } : {}) }
       scenes.push(current)
       return
     }

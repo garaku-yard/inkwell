@@ -5,6 +5,7 @@ import { coloredText, drawColoredRow, trimColored, wrapColored, type ColoredText
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 import { continuedCueIds, groupSpeeches, parseCue } from "@/lib/screenplay/speech"
 import { readTitlePage, type TitlePage } from "@/lib/project-metadata"
+import { lockedSceneNumber, readScreenplaySettings, sceneNumbers } from "@/lib/screenplay/scene-numbers"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -276,6 +277,10 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   // Scenes sorted by order_index
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
 
+  const numbers = readScreenplaySettings(project.metadata).sceneNumbers
+    ? sceneNumbers(scenes, scene => lockedSceneNumber(scene.content))
+    : null
+
   for (const scene of scenes) {
     const elements = [...(scene.elements ?? [])].sort(
       (a, b) => a.line_number - b.line_number,
@@ -286,7 +291,17 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     ensureSpace(LINE_H * 2)
     y += LINE_H // blank line before scene heading
     const heading = screenplayText(scene.scene_heading || "SCENE")
-    writeBlock(wrapText(doc, heading.text, MAX_W.scene), COL.scene, true, true, false, rowSource(heading))
+    const headingLines = wrapText(doc, heading.text, MAX_W.scene)
+    ensureSpace(LINE_H * headingLines.length)
+    const number = numbers?.get(scene.id)
+    if (number) {
+      // Both margins, level with the heading's first line, as shooting scripts print them.
+      doc.setFont("Courier", "bold")
+      doc.text(number, MARGIN_LEFT - 18, y, { align: "right" })
+      doc.text(number, PAGE_W - MARGIN_RIGHT + 18, y)
+      doc.setFont("Courier", "normal")
+    }
+    writeBlock(headingLines, COL.scene, true, true, false, rowSource(heading))
 
     for (const run of groupSpeeches(elements)) {
       if (run.kind === "dual") {

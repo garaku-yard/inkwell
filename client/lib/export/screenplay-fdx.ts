@@ -4,6 +4,7 @@ import { saveExport, type SaveResult } from "@/lib/export/save-file"
 import { groupSpeeches } from "@/lib/screenplay/speech"
 import type { ProjectElement } from "@/services/project"
 import { readTitlePage } from "@/lib/project-metadata"
+import { lockedSceneNumber, readScreenplaySettings, sceneNumbers } from "@/lib/screenplay/scene-numbers"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -107,11 +108,15 @@ export function buildScreenplayFdx(project: FullProject): string {
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
 
   const paragraphs: string[] = []
+  const numbers = readScreenplaySettings(project.metadata).sceneNumbers
+    ? sceneNumbers(scenes, scene => lockedSceneNumber(scene.content))
+    : null
 
   for (const scene of scenes) {
-    // Scene heading
+    // Scene heading, numbered the way Final Draft stores it when numbers are on.
+    const number = numbers?.get(scene.id)
     paragraphs.push(
-      `    <Paragraph Type="Scene Heading">`,
+      `    <Paragraph${number ? ` Number="${escapeXml(number)}"` : ""} Type="Scene Heading">`,
       `      ${fdxRuns(scene.scene_heading || "SCENE")}`,
       `    </Paragraph>`,
     )
