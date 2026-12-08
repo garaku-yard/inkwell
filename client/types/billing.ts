@@ -86,8 +86,6 @@ export interface MyBilling {
   /** Enforced caps on the effective tier. -1 means unlimited. */
   maxProjects: number
   maxCollaboratorsPerProject: number
-  /** Whether the tier unlocks managed-AI features (Phase B; false today). */
-  aiFeaturesEnabled: boolean
   /** Whether the tier includes priority support. */
   prioritySupport: boolean
 }
