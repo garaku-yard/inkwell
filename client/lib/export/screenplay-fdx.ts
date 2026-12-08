@@ -1,5 +1,6 @@
 import type { FullProject } from "@/services/project"
 import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
+import { saveExport } from "@/lib/export/save-file"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -99,13 +100,6 @@ export function buildScreenplayFdx(project: FullProject): string {
   ].join("\n")
 }
 
-export function exportScreenplayToFDX(project: FullProject): void {
-  const fdx = buildScreenplayFdx(project)
-  const blob = new Blob([fdx], { type: "application/xml" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.fdx`
-  a.click()
-  URL.revokeObjectURL(url)
+export async function exportScreenplayToFDX(project: FullProject): Promise<void> {
+  await saveExport(`${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.fdx`, buildScreenplayFdx(project), "application/xml")
 }

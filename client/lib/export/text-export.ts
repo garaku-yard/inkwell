@@ -5,6 +5,7 @@ import { parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
 import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import { parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
+import { saveExport } from "@/lib/export/save-file"
 
 function elementText(project: FullProject, el: ProjectElement): string {
   if (el.element_type === "trigger") {
@@ -58,15 +59,9 @@ function markdownElementText(project: FullProject, el: ProjectElement): string {
   return el.element_type.startsWith("ttrpg_") ? elementText(project, el) : inlineToMarkdown(el.content)
 }
 
-/** Downloads a string as a file. */
+/** Saves a string as a file (Save dialog on desktop, download on web). */
 function download(filename: string, content: string, mime = "text/plain") {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
+  return saveExport(filename, content, mime)
 }
 
 function slug(title: string) {

@@ -7,6 +7,7 @@ import type { FullProject, ProjectElement } from "@/services/project"
 import { manuscriptSubmissionDefaults, type ManuscriptProfile, type ManuscriptSubmissionOptions } from "./manuscript-options"
 import { PROSE_PAPER } from "@/lib/editor/prose-paper"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
+import { saveExport } from "@/lib/export/save-file"
 export { manuscriptSubmissionDefaults } from "./manuscript-options"
 export type { ManuscriptProfile, ManuscriptSubmissionOptions } from "./manuscript-options"
 
@@ -306,14 +307,9 @@ export function renderManuscriptDocxBytes(project: FullProject, profile: Manuscr
   return zipSync(archive, { level: 6 })
 }
 
-export function downloadManuscript(project: FullProject, profile: ManuscriptProfile, format: "pdf" | "docx", options: ManuscriptSubmissionOptions = {}): void {
+export async function downloadManuscript(project: FullProject, profile: ManuscriptProfile, format: "pdf" | "docx", options: ManuscriptSubmissionOptions = {}): Promise<void> {
   const bytes = format === "pdf" ? renderManuscriptPdfBytes(project, profile, options) : renderManuscriptDocxBytes(project, profile, options)
   const mime = format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   const filename = `${project.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "manuscript"}.${format}`
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }))
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
+  await saveExport(filename, bytes, mime)
 }
