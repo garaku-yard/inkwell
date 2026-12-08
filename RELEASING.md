@@ -6,14 +6,18 @@ to bump the version and push a tag.
 
 ## Before your first release
 
-- Nothing to configure. GitHub Actions is free for public repos, and the
-  default `GITHUB_TOKEN` has everything the workflow needs to create a
-  release and upload artefacts.
+- GitHub Actions is free for public repos, and the default `GITHUB_TOKEN`
+  has everything the workflow needs to create a release and upload artefacts.
+- The updater signing secrets must exist, or every build stops at its first
+  step. See [Auto-updates](#auto-updates).
 
 ## Cutting a release
 
-1. **Bump the version — in all four places.** Semver: patch for fixes, minor
-   for features, major for breaking changes.
+`main` is protected, so the version bump goes through a PR like any other
+change. The tag is what publishes.
+
+1. **Bump the version on a `chore/release-vX.Y.Z` branch, in all four places.**
+   Semver: patch for fixes, minor for features, major for breaking changes.
 
    | File | Field | Why it matters |
    | --- | --- | --- |
@@ -24,35 +28,65 @@ to bump the version and push a tag.
 
    These drifted apart once already (`tauri.conf.json` at 0.3.0 while the other
    two sat at 0.2.3), which makes a build log disagree with the file it just
-   produced. Run `cargo check` in `client/src-tauri` afterwards so `Cargo.lock`
-   picks the bump up in the same commit.
-
-2. **Commit and tag.** The tag name must start with `v` (e.g. `v0.1.0`) —
-   that's what the release workflow watches for.
+   produced. Refresh both lockfiles in the same commit:
 
    ```sh
-   git commit -am "chore: release v0.1.0"
-   git tag v0.1.0
-   git push origin main --tags
+   cd client && npm install --package-lock-only --ignore-scripts
+   cd src-tauri && cargo check
    ```
 
-3. **Watch the workflow.** GitHub → Actions → "Release". It runs two jobs
-   in parallel:
-   - `Build Linux` on `ubuntu-22.04` (~8–12 min)
-   - `Build Windows` on `windows-latest` (~8–15 min)
+   Add the version's entry to `.orbit/docs/changelog.md` in the same PR.
 
-   Total wall time usually 15 min. If either fails, see
-   [Troubleshooting](#troubleshooting) below.
+2. **Check the Tauri JS/Rust pairs agree.** `@tauri-apps/*` packages and their
+   Rust crates must share a major.minor (for example `@tauri-apps/api` ~2.13
+   with the `tauri` 2.13 crate), or `tauri build` refuses to start. PR CI does
+   not run that check, so a mismatch passes CI and only fails the release.
+   Check locally before merging; it fails fast at the version check:
 
-4. **Nothing — the release publishes itself.** When both jobs finish, the
-   release is live at GitHub → Releases, named after the tag, with the notes
-   pre-filled from the workflow and these assets attached:
+   ```sh
+   cd client && npx tauri build --bundles deb
+   ```
+
+3. **Write the notes, merge the PR, then tag `main` with an annotated tag.**
+   The tag message's first line is ignored; its **body becomes the release
+   notes** (`scripts/release-notes.sh` appends the Install section). The tag
+   name must start with `v`, which is what the workflow watches for.
+
+   ```sh
+   git switch main && git pull --ff-only
+   git tag -a v0.8.0 -F notes.md     # first line "chore: release v0.8.0", then the notes
+   git push origin v0.8.0
+   ```
+
+   **Get the notes right before pushing the tag.** Orbit posts each published
+   release and its notes to the project's Discord channel, and editing a
+   release afterwards never re-posts. Draft them from the changelog entry and
+   check the facts against the commits since the last tag. A tag with no body
+   falls back to the `feat`/`fix`/`perf` commit subjects.
+
+4. **Watch the workflow.** GitHub → Actions → "Release". A notes job runs
+   first, then four builds in parallel:
+   - `Build Linux` on `ubuntu-22.04` (AppImage + deb)
+   - `Build Windows` on `windows-latest` (NSIS installer)
+   - `Build macOS (Apple Silicon)` on `macos-latest` (dmg)
+   - `Build macOS (Intel)` on `macos-15-intel` (dmg)
+
+   Builds fail immediately if the updater signing secrets are missing (see
+   [Auto-updates](#auto-updates)). If a build fails, see
+   [Troubleshooting](#troubleshooting).
+
+5. **Nothing more: the release publishes itself.** When the builds finish, the
+   release is live at GitHub → Releases, titled with the bare tag, with these
+   assets:
 
    | Platform | File |
    | --- | --- |
-   | Windows | `Inkwell_X.Y.Z_x64-setup.exe` |
-   | Linux | `Inkwell_X.Y.Z_amd64.AppImage` |
-   | Linux | `Inkwell_X.Y.Z_amd64.deb` |
+   | Windows | `Inkwell_X.Y.Z_x64-setup.exe` (+ `.sig`) |
+   | Linux | `Inkwell_X.Y.Z_amd64.AppImage` (+ `.sig`) |
+   | Linux | `Inkwell_X.Y.Z_amd64.deb` (+ `.sig`) |
+   | macOS (Apple Silicon) | `Inkwell_X.Y.Z_aarch64.dmg` |
+   | macOS (Intel) | `Inkwell_X.Y.Z_x64.dmg` |
+   | Updater | `latest.json` |
 
    It used to stop at a draft awaiting a manual publish, and every release
    through v0.3.0 duly sat unpublished — the repo advertised six tags and no
@@ -60,29 +94,36 @@ to bump the version and push a tag.
    behaviour back for a particular release, flip `releaseDraft` in
    `.github/workflows/release.yml`.
 
-   Editing the notes afterwards is still fine; publishing just no longer
-   depends on someone remembering to.
+6. **Update the Arch package.** Bump `packaging/arch/PKGBUILD` to the new
+   AppImage in a PR, then push it to the AUR; see
+   [After each release](#after-each-release).
 
 ## What users will see
 
 - **Windows:** SmartScreen warns the app is "unrecognized." Click "More
   info" → "Run anyway." This goes away once we add Windows code signing
-  (deferred — see CLAUDE.md).
+  (deferred, see below).
+- **macOS:** the dmgs are ad-hoc signed and not notarized, so Gatekeeper
+  blocks the first launch. Control-click the app, choose Open, and confirm.
 - **Linux AppImage:** `chmod +x Inkwell_*.AppImage && ./Inkwell_*.AppImage`.
 - **Linux `.deb`:** `sudo apt install ./Inkwell_*.deb`. Pulls
   `libwebkit2gtk-4.1-0` + `libgtk-3-0` automatically.
 
-All three create a local SQLite DB on first launch:
+All of them create a local SQLite DB on first launch:
 
 - Linux: `~/.config/com.inkwell.app/inkwell.db`
 - Windows: `%APPDATA%\com.inkwell.app\inkwell.db`
+- macOS: `~/Library/Application Support/com.inkwell.app/inkwell.db`
 
 ## Troubleshooting
 
 **The workflow didn't start.**
 Check that the tag begins with `v`. Tags without the `v` prefix are ignored
-by the trigger. Re-tag: `git tag -d v0.1.0 && git tag v0.1.0 && git push
-origin v0.1.0 --force`.
+by the trigger.
+
+**A build fails at `tauri build` before compiling anything.**
+Usually a Tauri JS/Rust version mismatch (step 2). Align the npm package and
+crate to the same major.minor, merge that, and re-tag.
 
 **Linux build fails on a webkit package.**
 `ubuntu-22.04` is pinned in the workflow because Tauri v2 supports
@@ -95,70 +136,43 @@ The NSIS installer plugin downloads on first run. If a CI run fails
 partway, the Rust cache may contain corrupt state; bump the cache key by
 adding a comment to `release.yml` to force a fresh restore.
 
-**Release draft didn't get any assets.**
+**A release is missing assets.**
 Check the Actions log for the failing step — usually a Rust compile error
 in release mode (different profile than `cargo build`). Fix locally with
-`cd client/src-tauri && cargo build --release`.
+`cd client && npx tauri build` (never plain `cargo build --release`, which
+leaves the frontend out of the binary).
 
 **Want to retry without bumping the version.**
-Delete the tag locally and remotely, then recreate:
+Only if the release never published: once it has, Discord has announced it,
+so ship a patch version instead. Otherwise delete the tag locally and
+remotely, then recreate it:
 
 ```sh
 git tag -d v0.1.0
 git push origin --delete v0.1.0
-# make fixes, commit
-git tag v0.1.0 && git push origin v0.1.0
+# fix on a branch, merge, pull main
+git tag -a v0.1.0 -F notes.md && git push origin v0.1.0
 ```
 
-GitHub Actions will also delete the incomplete draft release when the new
-run finishes.
+## Auto-updates
 
-## Enabling auto-updates (later)
+Enabled. Windows and Linux builds check for signed updates in
+Settings → About & Legal, reading
+`releases/latest/download/latest.json`, so whichever release is marked
+**Latest** is what every installed copy is offered. macOS updates stay manual
+until Developer ID signing and notarization are enabled.
 
-Deferred until v0 ships. When you're ready:
+Release builds require two repository secrets, and the workflow refuses to
+build without them:
 
-1. Generate a signing key pair:
+- `TAURI_SIGNING_PRIVATE_KEY`, the private updater key
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, its password
 
-   ```sh
-   npx tauri signer generate -w ~/.tauri/inkwell.key
-   ```
-
-   Prompts for a password. Keep both files safe — losing them means users
-   can't receive any future updates.
-
-2. Add repo secrets in GitHub → Settings → Secrets and variables →
-   Actions:
-   - `TAURI_SIGNING_PRIVATE_KEY` — contents of `~/.tauri/inkwell.key`
-   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — the password you chose
-
-3. Add the `updater` plugin to `src-tauri/Cargo.toml`:
-
-   ```toml
-   tauri-plugin-updater = "2"
-   ```
-
-4. Register it in `src-tauri/src/lib.rs` alongside the SQL plugin.
-
-5. Add to `tauri.conf.json`:
-
-   ```json
-   "plugins": {
-     "updater": {
-       "active": true,
-       "endpoints": [
-         "https://github.com/YOUR_ORG/inkwell/releases/latest/download/latest.json"
-       ],
-       "dialog": true,
-       "pubkey": "PASTE_PUBLIC_KEY_FROM_inkwell.key.pub"
-     }
-   }
-   ```
-
-6. Install the JS plugin: `npm install @tauri-apps/plugin-updater` in
-   `client/`, then check for updates from the app shell on boot.
-
-The existing release workflow already picks up the secrets and signs
-builds automatically — no changes to `release.yml` needed.
+The matching public key is in `client/src-tauri/tauri.conf.json` under
+`plugins.updater.pubkey`. Losing the private key means installed copies can
+never receive another update, so keep it backed up outside GitHub. Local
+`npm run tauri:build` ends with "A public key has been found, but no private
+key": that's expected, and the binary is already built by then.
 
 ## Enabling Windows code signing (later)
 
@@ -227,8 +241,15 @@ paru -S inkwell-bin
 
 Once the GitHub workflow has published the new version:
 
-1. In the AUR repo clone, bump `pkgver` in `PKGBUILD` to the new version
-   (without the `v` prefix — e.g. `0.1.1`, not `v0.1.1`).
+1. In this repo, on a branch, bump `pkgver` and `_binver` in
+   `packaging/arch/PKGBUILD` to the new version (without the `v` prefix, e.g.
+   `0.8.0`), and set `sha256sums` to the published AppImage's digest:
+
+   ```sh
+   gh release download v0.8.0 -p '*.AppImage' -O - | sha256sum
+   ```
+
+   Open a PR for it, then copy the merged file into the AUR repo clone.
 2. Reset `pkgrel=1` (only bump `pkgrel` if repackaging the same upstream
    version).
 3. Refresh the AppImage checksum and `.SRCINFO`:
