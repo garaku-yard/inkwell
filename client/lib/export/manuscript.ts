@@ -286,8 +286,8 @@ export function renderManuscriptDocxBytes(project: FullProject, profile: Manuscr
     <w:style w:type="paragraph" w:styleId="Dedication"><w:name w:val="Dedication"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="240" w:after="240"/></w:pPr></w:style>
     <w:style w:type="paragraph" w:styleId="Epigraph"><w:name w:val="Epigraph"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="240"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>
     <w:style w:type="paragraph" w:styleId="ProseBody"><w:name w:val="Prose Body"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="720"/>${proseSpacing}</w:pPr></w:style>
-    <w:style w:type="paragraph" w:styleId="PoetryLine"><w:name w:val="Poetry Line"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="360" w:firstLine="-360"/>${poetrySpacing}</w:pPr></w:style>
-    <w:style w:type="paragraph" w:styleId="PoetryLineCentered"><w:name w:val="Centered Poetry Line"/><w:basedOn w:val="PoetryLine"/><w:pPr><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>${poetrySpacing}</w:pPr></w:style>
+    <w:style w:type="paragraph" w:styleId="PoetryLine"><w:name w:val="Poetry Line"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="360" w:hanging="360"/>${poetrySpacing}</w:pPr></w:style>
+    <w:style w:type="paragraph" w:styleId="PoetryLineCentered"><w:name w:val="Centered Poetry Line"/><w:basedOn w:val="PoetryLine"/><w:pPr><w:ind w:left="0" w:hanging="0"/><w:jc w:val="center"/>${poetrySpacing}</w:pPr></w:style>
     <w:style w:type="paragraph" w:styleId="ProsePoem"><w:name w:val="Prose Poem"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="360" w:lineRule="auto" w:after="180"/></w:pPr></w:style>
     <w:style w:type="paragraph" w:styleId="StanzaBreak"><w:name w:val="Stanza Break"/><w:basedOn w:val="PoetryLine"/><w:pPr><w:spacing w:after="240"/></w:pPr></w:style>
     <w:style w:type="paragraph" w:styleId="SceneBreak"><w:name w:val="Scene Break"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/>${proseSpacing}</w:pPr></w:style>
