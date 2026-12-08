@@ -135,7 +135,7 @@ server/internal/<name>/
   migrations/      — numbered SQL files (000001_init.up.sql, 000001_init.down.sql)
 server/cmd/<name>/
   main.go          — DI wiring: DB → repo → service(+publisher) → handler → gRPC server
-  Dockerfile
+server/Dockerfile  — add a `FROM runtime AS <name>` target (binary + migrations)
 server/proto/<name>/
   <name>.proto
 server/pkg/grpc/<name>/

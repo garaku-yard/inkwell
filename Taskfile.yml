@@ -66,6 +66,11 @@ tasks:
       - "{{.DOCKER_COMPOSE}} up -d"
       - task: docker:logs
 
+  docker:up:server:
+    desc: Build and start every backend container, skipping the web client image
+    cmds:
+      - "{{.DOCKER_COMPOSE}} up -d --build $({{.DOCKER_COMPOSE}} config --services | grep -vx client | tr '\\n' ' ')"
+
   docker:down:
     desc: Stop all Docker containers
     cmds:

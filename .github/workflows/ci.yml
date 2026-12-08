@@ -194,27 +194,18 @@ jobs:
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
   server-images:
-    name: Container — ${{ matrix.service }}
+    name: Container — server services
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      # Go image builds are memory-heavy; keep routine PR runs predictable.
-      max-parallel: 2
-      matrix:
-        service:
-          - identity
-          - scripts
-          - collab
-          - billing
-          - workspace
-          - aisettings
-          - notifications
-          - gateway
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build service image
-        run: docker build --file "server/cmd/${{ matrix.service }}/Dockerfile" --tag "inkwell-${{ matrix.service }}:ci" server
+      # One shared builder stage compiles every service; each later target
+      # reuses it from the BuildKit cache instead of recompiling.
+      - name: Build service images
+        run: |
+          for service in identity scripts collab billing workspace aisettings notifications gateway; do
+            docker build --file server/Dockerfile --target "$service" --tag "inkwell-$service:ci" server
+          done
 
   client-image:
     name: Container — web client
