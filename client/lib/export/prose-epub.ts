@@ -20,6 +20,7 @@ import { strToU8, zipSync, type Zippable } from "fflate"
 import type { FullProject, Scene, ProjectElement } from "@/services/project"
 import { inlineToHtml, plainInlineText } from "@/lib/editor/inline-content"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
+import { saveExport } from "@/lib/export/save-file"
 
 // ─── XML helpers ────────────────────────────────────────────────────
 
@@ -230,13 +231,6 @@ export function buildEpub(project: FullProject): Uint8Array {
  * mirrors the other prose exporters so multiple formats sit next to
  * each other on disk.
  */
-export function exportProseToEpub(project: FullProject): void {
-  const bytes = buildEpub(project)
-  const blob = new Blob([bytes as BlobPart], { type: "application/epub+zip" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${slugify(project.title)}.epub`
-  a.click()
-  URL.revokeObjectURL(url)
+export async function exportProseToEpub(project: FullProject): Promise<void> {
+  await saveExport(`${slugify(project.title)}.epub`, buildEpub(project), "application/epub+zip")
 }

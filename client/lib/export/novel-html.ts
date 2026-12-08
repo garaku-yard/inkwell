@@ -1,6 +1,7 @@
 import { inlineToHtml } from "@/lib/editor/inline-content"
 import { novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import type { FullProject, ProjectElement } from "@/services/project"
+import { saveExport } from "@/lib/export/save-file"
 
 export type NovelPagePreset = "a6" | "a7"
 
@@ -75,12 +76,7 @@ aside { padding: .6em .8em; border-left: 3px solid #777; background: #f5f5f5; } 
 </style></head><body><h1>${escape(project.title)}</h1>${body}</body></html>`
 }
 
-export function downloadNovelHtml(project: FullProject, preset: NovelPagePreset): void {
-  const blob = new Blob([renderNovelHtml(project, preset)], { type: "text/html;charset=utf-8" })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = `${project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novel"}-${preset}.html`
-  anchor.click()
-  URL.revokeObjectURL(url)
+export async function downloadNovelHtml(project: FullProject, preset: NovelPagePreset): Promise<void> {
+  const filename = `${project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novel"}-${preset}.html`
+  await saveExport(filename, renderNovelHtml(project, preset), "text/html;charset=utf-8")
 }

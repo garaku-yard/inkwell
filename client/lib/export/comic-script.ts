@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf"
 import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 
 import type { FullProject, ProjectElement } from "@/services/project"
+import { saveExport } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
 const PDF_HEIGHT = 792
@@ -34,15 +35,6 @@ function escapeXml(value: string): string {
 const writeUppercaseRuns = (content: string) => writeInlineRuns(readInlineRuns(content).map(run => ({ ...run, text: run.text.toUpperCase() })))
 const prefixRuns = (prefix: string, content: string) => writeInlineRuns([{ text: prefix }, ...readInlineRuns(content)])
 
-function downloadBytes(filename: string, bytes: Uint8Array, mime: string): void {
-  const blob = new Blob([bytes as BlobPart], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
 
 function buildComicScriptPdf(project: FullProject): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait" })
@@ -274,12 +266,12 @@ export function renderComicScriptDocxBytes(project: FullProject): Uint8Array {
   return zipSync(archive, { level: 6 })
 }
 
-export function exportComicScriptToPDF(project: FullProject): void {
-  downloadBytes(`${filenameStem(project.title)}.pdf`, renderComicScriptPdfBytes(project), "application/pdf")
+export async function exportComicScriptToPDF(project: FullProject): Promise<void> {
+  await saveExport(`${filenameStem(project.title)}.pdf`, renderComicScriptPdfBytes(project), "application/pdf")
 }
 
-export function exportComicScriptToDOCX(project: FullProject): void {
-  downloadBytes(
+export async function exportComicScriptToDOCX(project: FullProject): Promise<void> {
+  await saveExport(
     `${filenameStem(project.title)}.docx`,
     renderComicScriptDocxBytes(project),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

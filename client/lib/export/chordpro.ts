@@ -20,6 +20,7 @@
 import type { FullProject, ProjectElement } from "@/services/project"
 import { plainInlineText } from "@/lib/editor/inline-content"
 import { readDocumentMetadata } from "@/lib/editor/document-metadata"
+import { saveExport } from "@/lib/export/save-file"
 
 const sectionKind = (label: string) => /^(verse|chorus|bridge|pre[ -]?chorus|intro|outro|hook|refrain|solo|instrumental|tag)\b/i.exec(label)?.[1]?.toLowerCase().replace(/[ -]/g, "_")
 const directiveValue = (value: string) => value.replace(/[\r\n{}]/g, " ").trim()
@@ -181,13 +182,6 @@ export function projectToChordPro(project: FullProject): string {
 }
 
 /** Triggers a browser download of the project's ChordPro source. */
-export function exportProjectToChordPro(project: FullProject): void {
-  const cho = projectToChordPro(project)
-  const blob = new Blob([cho], { type: "text/plain;charset=utf-8" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "song"}.cho`
-  a.click()
-  URL.revokeObjectURL(url)
+export async function exportProjectToChordPro(project: FullProject): Promise<void> {
+  await saveExport(`${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "song"}.cho`, projectToChordPro(project), "text/plain;charset=utf-8")
 }

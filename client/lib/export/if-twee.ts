@@ -14,6 +14,7 @@ import {
   compileElementToSugarCube,
   parsePassageMetadata,
 } from "@/lib/interactive-fiction/runtime"
+import { saveExport } from "@/lib/export/save-file"
 
 /** Twee 3 tags cannot contain whitespace. Normalize author labels into
  *  portable single-token tags for external compilers. */
@@ -115,13 +116,6 @@ export function projectToTwee(project: FullProject): string {
  * mirrors the existing screenplay-fdx exporter's slug rule so two
  * exports of the same project sit next to each other on disk.
  */
-export function exportProjectToTwee(project: FullProject): void {
-  const twee = projectToTwee(project)
-  const blob = new Blob([twee], { type: "text/plain;charset=utf-8" })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.twee`
-  a.click()
-  URL.revokeObjectURL(url)
+export async function exportProjectToTwee(project: FullProject): Promise<void> {
+  await saveExport(`${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.twee`, projectToTwee(project), "text/plain;charset=utf-8")
 }
