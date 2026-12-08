@@ -74,7 +74,7 @@ const NEXT_ELEMENT_AFTER_ENTER: Record<
   END_ACT: "ACTION",
   LYRICS: "LYRICS",
   SEQUENCE: "ACTION",
-  DUAL_DIALOG: "DUAL_DIALOG",
+  DUAL_DIALOG: "DIALOG",
 }
 
 /** Tab inside one of these element types inserts a new sibling of the

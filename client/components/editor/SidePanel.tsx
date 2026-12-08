@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator"
 import { CommentPanel } from "./CommentPanel"
 import { PresencePips } from "./shared/PresencePips"
 import type { Peer } from "@/lib/realtime/protocol"
+import { CUE_TYPES } from "@/lib/screenplay/speech"
 
 type ActiveScriptItem = (Scene & { isScene: true; comments?: Comment[] }) | (ProjectElement & { isScene: false; comments?: Comment[] })
 
@@ -246,7 +247,7 @@ export const SidePanel = React.memo(
                                 while (i < scene.elements.length) {
                                   const currentElement = scene.elements[i]
 
-                                  if (currentElement.element_type === "CHARACTER") {
+                                  if (CUE_TYPES.has(currentElement.element_type)) {
                                     const group = [currentElement]
                                     let j = i + 1
                                     if (

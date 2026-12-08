@@ -411,3 +411,12 @@ html.readable-text :where(code, pre, .font-mono, .cm-editor) {
     animation: none;
   }
 }
+
+/* Screenplay: an automatic (CONT'D) after a cue. It is drawn, never typed,
+   so it stays out of the cue's text and out of exports' stored content. */
+[data-screenplay-text][data-continued]::after {
+  content: " (CONT'D)";
+  opacity: 0.55;
+  user-select: none;
+  pointer-events: none;
+}

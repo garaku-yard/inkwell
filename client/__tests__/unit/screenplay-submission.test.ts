@@ -23,6 +23,37 @@ function fixture(): FullProject {
   }
 }
 
+/** A scene with the given [type, content] elements, in order. */
+function sceneOf(items: Array<[string, string]>): FullProject {
+  const project = fixture()
+  project.scenes![0].elements = items.map(([type, content], line) => ({
+    id: `x${line}`, project_id: "p", scene_id: "s", element_type: type, content, line_number: line,
+    formatting: {}, created_at: "", updated_at: "",
+  }))
+  return project
+}
+
+/** Each text-show operator's baseline y, keyed by its text, from an uncompressed jsPDF. */
+function textRows(pdf: Uint8Array): Map<string, number[]> {
+  const source = new TextDecoder("latin1").decode(pdf)
+  const rows = new Map<string, number[]>()
+  for (const match of source.matchAll(/[\d.]+ ([\d.]+) Td\s*\(((?:\\.|[^\\)])*)\) Tj/g)) {
+    const text = match[2].replace(/\\(.)/g, "$1")
+    rows.set(text, [...(rows.get(text) ?? []), Number(match[1])])
+  }
+  return rows
+}
+
+const DUAL_SCENE: Array<[string, string]> = [
+  ["ACTION", "They both stand."],
+  ["CHARACTER", "MARA"],
+  ["DIALOG", "We leave tonight."],
+  ["DUAL_DIALOG", "JON"],
+  ["PARENTHETICAL", "overlapping"],
+  ["DIALOG", "We stay."],
+  ["ACTION", "Silence."],
+]
+
 describe("screenplay submission exports", () => {
   it("keeps typed paragraphs and inline emphasis through FDX import", () => {
     const fdx = buildScreenplayFdx(fixture())
@@ -89,5 +120,74 @@ describe("screenplay submission exports", () => {
     const pdf = renderScreenplayPdfBytes(fixture(), { anonymous: true, byline: "Private Name", contact: "private@example.test" })
     if (process.env.INKWELL_SCREENPLAY_QA_PDF) writeFileSync(process.env.INKWELL_SCREENPLAY_QA_PDF, pdf)
     expect(new TextDecoder().decode(pdf.slice(0, 4))).toBe("%PDF")
+  })
+
+  it("writes dual dialogue as Final Draft's DualDialogue and reads it back", () => {
+    const fdx = buildScreenplayFdx(sceneOf(DUAL_SCENE))
+    expect(fdx).toMatch(/<Paragraph>\s*<DualDialogue>[\s\S]*MARA[\s\S]*JON[\s\S]*<\/DualDialogue>\s*<\/Paragraph>/)
+    expect(fdx).not.toContain('InkwellType="DUAL_DIALOG"')
+    const parsed = parseFdx(fdx)
+    expect(parsed.warnings).toEqual([])
+    expect(parsed.scenes[0].elements.map(item => item.type)).toEqual(DUAL_SCENE.map(([type]) => type))
+  })
+
+  it("imports Final Draft dual dialogue without repeating its words as action", () => {
+    const fdx = `<?xml version="1.0"?><FinalDraft DocumentType="Script" Version="5"><Content>
+      <Paragraph Type="Scene Heading"><Text>INT. ROOM - DAY</Text></Paragraph>
+      <Paragraph><DualDialogue>
+        <Paragraph Type="Character"><Text>MARA</Text></Paragraph>
+        <Paragraph Type="Dialogue"><Text>Left.</Text></Paragraph>
+        <Paragraph Type="Character"><Text>JON</Text></Paragraph>
+        <Paragraph Type="Dialogue"><Text>Right.</Text></Paragraph>
+      </DualDialogue></Paragraph>
+    </Content></FinalDraft>`
+    const parsed = parseFdx(fdx)
+    expect(parsed.scenes[0].elements).toEqual([
+      { type: "CHARACTER", content: "MARA" },
+      { type: "DIALOG", content: "Left." },
+      { type: "DUAL_DIALOG", content: "JON" },
+      { type: "DIALOG", content: "Right." },
+    ])
+  })
+
+  it("keeps lyrics, sequences and unknown types through FDX instead of dropping them", () => {
+    const fdx = buildScreenplayFdx(sceneOf([
+      ["CHARACTER", "MARA"], ["LYRICS", "Row, row, row"], ["SEQUENCE", "MONTAGE - PACKING"],
+      ["TEXT", "Plain text"], ["NOTE", "private note"], ["MYSTERY", "Still here"],
+    ]))
+    expect(fdx).toContain('<Paragraph Type="Dialogue" InkwellType="LYRICS">')
+    expect(fdx).toContain('<Paragraph Type="Action" InkwellType="SEQUENCE">')
+    expect(fdx).toContain("Still here")
+    expect(fdx).not.toContain("private note")
+    const parsed = parseFdx(fdx)
+    expect(parsed.scenes[0].elements.map(item => item.type)).toEqual(["CHARACTER", "LYRICS", "SEQUENCE", "TEXT", "ACTION"])
+  })
+
+  it("prints the two speeches of a dual pair side by side", () => {
+    const rows = textRows(renderScreenplayPdfBytes(sceneOf(DUAL_SCENE)))
+    expect(rows.get("MARA")).toHaveLength(1)
+    expect(rows.get("JON")).toEqual(rows.get("MARA"))
+    expect(rows.get("We leave tonight.")).toEqual(rows.get("(overlapping)"))
+    expect(rows.get("We stay.")![0]).toBeLessThan(rows.get("MARA")![0])
+  })
+
+  it("prints an automatic (CONT'D) when the same speaker continues after action", () => {
+    const rows = textRows(renderScreenplayPdfBytes(sceneOf([
+      ["CHARACTER", "MARA"], ["DIALOG", "Wait."], ["ACTION", "She turns."],
+      ["CHARACTER", "MARA"], ["DIALOG", "Go."],
+    ])))
+    expect(rows.get("MARA")).toHaveLength(1)
+    expect(rows.get("MARA (CONT'D)")).toHaveLength(1)
+  })
+
+  it("prints lyrics, sequences and unknown types instead of dropping them", () => {
+    const rows = textRows(renderScreenplayPdfBytes(sceneOf([
+      ["CHARACTER", "MARA"], ["LYRICS", "Row, row, row"], ["SEQUENCE", "MONTAGE - PACKING"],
+      ["NOTE", "private note"], ["MYSTERY", "Still here"],
+    ])))
+    expect(rows.has("Row, row, row")).toBe(true)
+    expect(rows.has("MONTAGE - PACKING")).toBe(true)
+    expect(rows.has("Still here")).toBe(true)
+    expect(rows.has("private note")).toBe(false)
   })
 })

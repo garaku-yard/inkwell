@@ -1,6 +1,8 @@
 import type { FullProject } from "@/services/project"
 import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
+import { groupSpeeches } from "@/lib/screenplay/speech"
+import type { ProjectElement } from "@/services/project"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -14,7 +16,15 @@ const FDX_TYPE: Record<string, string> = {
   SHOT:          "Shot",
   NEW_ACT:       "Act Break",
   END_ACT:       "Act Break",
+  DUAL_DIALOG:   "Character",
+  LYRICS:        "Dialogue",
+  SEQUENCE:      "Action",
 }
+
+/** Types Final Draft reads natively. Every other Inkwell type is written as
+ *  its closest Final Draft paragraph plus an InkwellType attribute, so the
+ *  words survive in Final Draft and the exact type comes back on import. */
+const NATIVE = new Set(["ACTION", "CHARACTER", "PARENTHETICAL", "DIALOG", "DIALOGUE", "TRANSITION", "SHOT", "NEW_ACT"])
 
 function escapeXml(str: string): string {
   return str
@@ -39,6 +49,29 @@ function fdxRuns(content: string): string {
   }).join("")
 }
 
+/** One element as FDX paragraph lines, or none for notes, outline beats and
+ *  empty elements. Inside a DualDialogue the second Character is identified by
+ *  its position, so it needs no InkwellType. */
+function fdxParagraph(el: ProjectElement, indent: string, inDual: boolean): string[] {
+  const content = el.content?.trim()
+  if (!content) return []
+  // Notes and outline beats are the writer's own; they never leave Inkwell.
+  if (el.element_type === "NOTE" || el.element_type === "OUTLINE") return []
+
+  const fdxType = FDX_TYPE[el.element_type] ?? "Action"
+  const keepType = !NATIVE.has(el.element_type) && !(inDual && el.element_type === "DUAL_DIALOG")
+  const text =
+    el.element_type === "PARENTHETICAL"
+      ? `(${content.replace(/^\(|\)$/g, "")})`
+      : content
+
+  return [
+    `${indent}<Paragraph Type="${fdxType}"${keepType ? ` InkwellType="${escapeXml(el.element_type)}"` : ""}>`,
+    `${indent}  ${fdxRuns(text)}`,
+    `${indent}</Paragraph>`,
+  ]
+}
+
 export function buildScreenplayFdx(project: FullProject): string {
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
 
@@ -56,26 +89,15 @@ export function buildScreenplayFdx(project: FullProject): string {
       (a, b) => a.line_number - b.line_number,
     )
 
-    for (const el of elements) {
-      const content = el.content?.trim()
-      if (!content) continue
-
-      // Skip purely editorial types
-      if (el.element_type === "NOTE" || el.element_type === "OUTLINE") continue
-
-      const fdxType = FDX_TYPE[el.element_type]
-      if (!fdxType) continue
-
-      const text =
-        el.element_type === "PARENTHETICAL"
-          ? `(${content.replace(/^\(|\)$/g, "")})`
-          : content
-
-      paragraphs.push(
-        `    <Paragraph Type="${fdxType}"${el.element_type === "END_ACT" ? ' InkwellType="END_ACT"' : ""}>`,
-        `      ${fdxRuns(text)}`,
-        `    </Paragraph>`,
-      )
+    for (const run of groupSpeeches(elements)) {
+      if (run.kind === "dual") {
+        // Final Draft nests both speeches in one typeless paragraph; the
+        // second Character inside starts the right-hand column.
+        const inner = [...run.left, ...run.right].flatMap(el => fdxParagraph(el, "        ", true))
+        paragraphs.push(`    <Paragraph>`, `      <DualDialogue>`, ...inner, `      </DualDialogue>`, `    </Paragraph>`)
+        continue
+      }
+      paragraphs.push(...fdxParagraph(run.element, "    ", false))
     }
   }
 
