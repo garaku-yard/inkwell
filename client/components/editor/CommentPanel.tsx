@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { Scene, ProjectElement, Comment } from "@/services/project"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
+import { inlineLabelText } from "@/lib/editor/inline-content"
 
 type ActiveScriptItem = (Scene & { isScene: true }) | (ProjectElement & { isScene: false })
 
@@ -74,7 +75,7 @@ export const CommentPanel = React.memo(
               <div className="mb-4 text-sm text-muted-foreground truncate">
                 Comments for:{" "}
                 <span className="font-medium text-foreground">
-                  {activeElement.isScene ? activeElement.scene_heading : activeElement.content.substring(0, 50) + "..."}
+                  {activeElement.isScene ? inlineLabelText(activeElement.scene_heading) : inlineLabelText(activeElement.content).substring(0, 50) + "..."}
                 </span>
               </div>
               <ScrollArea className="flex-1 pr-4 -mr-4">

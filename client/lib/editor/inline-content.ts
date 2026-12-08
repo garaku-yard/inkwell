@@ -91,6 +91,13 @@ export function plainInlineText(content: string): string {
   return readInlineRuns(content).map((run) => run.text).join("")
 }
 
+/** Plain text for labels (scene lists, comment targets, presence) whatever
+ * the stored shape: editor HTML (Screenplay), inline runs JSON, or plain. */
+export function inlineLabelText(content: string): string {
+  if (!/<[a-z][^>]*>/i.test(content)) return plainInlineText(content)
+  return plainInlineText(editorHtmlToInline(content))
+}
+
 /** Apply or clear color over UTF-16 offsets in the visible text. */
 export function colorInlineRange(content: string, start: number, end: number, color: string | null): string | null {
   const safe = color === null ? undefined : safeInlineColor(color)

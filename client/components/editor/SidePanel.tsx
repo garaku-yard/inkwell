@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Film, Hash, MessageCircle } from "lucide-react"
 import type { FullProject, Scene, ProjectElement, Comment } from "@/services/project"
 import { SCRIPT_ELEMENT_CONFIG } from "@/lib/helpers/screenplay-config"
+import { inlineLabelText } from "@/lib/editor/inline-content"
 import { Separator } from "@/components/ui/separator"
 import { CommentPanel } from "./CommentPanel"
 import { PresencePips } from "./shared/PresencePips"
@@ -142,8 +143,8 @@ export const SidePanel = React.memo(
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
                           <h4 className="font-medium text-sm leading-tight group-hover:text-primary transition-colors">
-                            {scene.scene_heading?.trim()
-                              ? scene.scene_heading.toUpperCase()
+                            {inlineLabelText(scene.scene_heading ?? "").trim()
+                              ? inlineLabelText(scene.scene_heading).toUpperCase()
                               : "UNTITLED SCENE"}
                           </h4>
                           <p className="text-xs text-muted-foreground mt-1">Scene {index + 1}</p>
@@ -217,8 +218,8 @@ export const SidePanel = React.memo(
                                 {sceneIndex + 1}
                               </div>
                               <span className="text-sm font-medium group-hover:text-primary transition-colors truncate">
-                                {scene.scene_heading?.trim()
-                                  ? scene.scene_heading.toUpperCase()
+                                {inlineLabelText(scene.scene_heading ?? "").trim()
+                                  ? inlineLabelText(scene.scene_heading).toUpperCase()
                                   : "UNTITLED SCENE"}
                               </span>
                             </div>
@@ -287,7 +288,7 @@ export const SidePanel = React.memo(
                                               <span className="font-medium">{el.element_type.substring(0, 3)}</span>
                                             </div>
                                             <span className="text-muted-foreground group-hover:text-foreground transition-colors truncate flex-1">
-                                              {el.content}
+                                              {inlineLabelText(el.content)}
                                             </span>
                                             {getCommentCount(el.id) > 0 && (
                                               <Badge variant="secondary" className="text-xs flex items-center gap-1 ml-1">
@@ -317,7 +318,7 @@ export const SidePanel = React.memo(
                                           </span>
                                         </div>
                                         <span className="text-muted-foreground group-hover:text-foreground transition-colors truncate flex-1">
-                                          {item.element.content}
+                                          {inlineLabelText(item.element.content)}
                                         </span>
                                         {getCommentCount(item.element.id) > 0 && (
                                           <Badge variant="secondary" className="text-xs flex items-center gap-1 ml-1">
