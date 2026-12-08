@@ -113,6 +113,11 @@ describe("manuscript exports", () => {
     const entries = unzipSync(docx)
     expect(strFromU8(entries["word/document.xml"])).toContain("<w:titlePg/>")
     expect(strFromU8(entries["word/header1.xml"])).toContain("Author / Poem")
+    // Word ignores a negative firstLine (LibreOffice accepts it), which left
+    // wrapped poem lines flush instead of hanging. OOXML spells it w:hanging.
+    const styles = strFromU8(entries["word/styles.xml"])
+    expect(styles).toMatch(/w:styleId="PoetryLine".*?<w:ind w:left="360" w:hanging="360"\/>/)
+    expect(styles).not.toMatch(/w:(firstLine|hanging|left|right)="-/)
     expect(pdf.length).toBeGreaterThan(5_000)
   })
 
