@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { plainInlineText, readInlineRuns } from "@/lib/editor/inline-content"
+import { INLINE_KIND, inlineLabelText, plainInlineText, readInlineRuns } from "@/lib/editor/inline-content"
 import type { FullProject } from "@/services/project"
 
 const h = vi.hoisted(() => ({ getFull: vi.fn(), updateElement: vi.fn(), updateHeading: vi.fn(), listNotes: vi.fn(), readNote: vi.fn(), writeNote: vi.fn() }))
@@ -39,5 +39,16 @@ describe("text color MCP tool", () => {
     h.getFull.mockResolvedValue({ ...project, category: "vault" })
     expect(await setTextColor.run({ filename: "one.md", start: 4, end: 7, color: "#336699" }, ctx)).toContain("Updated text color")
     expect(h.writeNote).toHaveBeenCalledWith("p", "one.md", 'The <span style="color:#336699">red</span> door')
+  })
+})
+
+describe("inlineLabelText", () => {
+  it("strips Screenplay editor HTML to its text", () => {
+    expect(inlineLabelText('<span data-inkwell-color="#4f5bb3" style="color:#4f5bb3">INT. COLOR - DAY</span>')).toBe("INT. COLOR - DAY")
+  })
+
+  it("reads inline runs JSON and leaves plain text alone", () => {
+    expect(inlineLabelText(JSON.stringify({ kind: INLINE_KIND, version: 1, runs: [{ text: "Red", color: "#b42318" }, { text: " plain" }] }))).toBe("Red plain")
+    expect(inlineLabelText("a < b and 3 > 2")).toBe("a < b and 3 > 2")
   })
 })

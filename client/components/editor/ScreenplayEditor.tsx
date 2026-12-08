@@ -9,6 +9,7 @@ import { type RailEntry } from "./shared/EditorToolRail"
 import { PagedSheets, type SheetMetrics } from "./shared/PagedSheets"
 import { useEditorRealtime } from "./shared/useEditorRealtime"
 import { paginate } from "@/lib/editor/paginate"
+import { inlineLabelText } from "@/lib/editor/inline-content"
 import { SidePanel } from "./SidePanel"
 import { EditableElement } from "./EditableElement"
 import { parseFdx } from "@/lib/import/screenplay-fdx"
@@ -159,7 +160,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     setScenes,
     surfaceRef: writeSurfaceRef,
     focusId: activeScene?.id,
-    focusLabel: activeScene?.scene_heading || "Untitled",
+    focusLabel: inlineLabelText(activeScene?.scene_heading ?? "") || "Untitled",
   })
   const { handleContentChange, refreshDocument } = useEditorDocument({
     projectId: project.id,
