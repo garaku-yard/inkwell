@@ -115,7 +115,8 @@ services:
   api-gateway:
     build:
       context: ../..
-      dockerfile: cmd/gateway/Dockerfile
+      dockerfile: Dockerfile
+      target: gateway
     ports:
       - "8080:8080"
     environment:
@@ -142,7 +143,8 @@ services:
   identity-service:
     build:
       context: ../..
-      dockerfile: cmd/identity/Dockerfile
+      dockerfile: Dockerfile
+      target: identity
     ports:
       - "50051:50051"
     environment:
@@ -168,8 +170,9 @@ services:
 
   scripts-service:
     build:
-      context: .
-      dockerfile: cmd/scripts/Dockerfile
+      context: ../..
+      dockerfile: Dockerfile
+      target: scripts
     ports:
       - "50052:50052"
     environment:
@@ -197,8 +200,9 @@ services:
 
   collab-service:
     build:
-      context: .
-      dockerfile: cmd/collab/Dockerfile
+      context: ../..
+      dockerfile: Dockerfile
+      target: collab
     ports:
       - "50053:50053"
     environment:
@@ -229,8 +233,9 @@ services:
 
   billing-service:
     build:
-      context: .
-      dockerfile: cmd/billing/Dockerfile
+      context: ../..
+      dockerfile: Dockerfile
+      target: billing
     ports:
       - "50054:50054"
     environment:
