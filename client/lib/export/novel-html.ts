@@ -1,7 +1,7 @@
 import { inlineToHtml } from "@/lib/editor/inline-content"
 import { novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import type { FullProject, ProjectElement } from "@/services/project"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 export type NovelPagePreset = "a6" | "a7"
 
@@ -76,7 +76,7 @@ aside { padding: .6em .8em; border-left: 3px solid #777; background: #f5f5f5; } 
 </style></head><body><h1>${escape(project.title)}</h1>${body}</body></html>`
 }
 
-export async function downloadNovelHtml(project: FullProject, preset: NovelPagePreset): Promise<void> {
+export function downloadNovelHtml(project: FullProject, preset: NovelPagePreset): Promise<SaveResult> {
   const filename = `${project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "novel"}-${preset}.html`
-  await saveExport(filename, renderNovelHtml(project, preset), "text/html;charset=utf-8")
+  return saveExport(filename, renderNovelHtml(project, preset), "text/html;charset=utf-8")
 }

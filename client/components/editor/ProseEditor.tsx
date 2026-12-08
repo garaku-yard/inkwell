@@ -723,7 +723,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
       extension: format, projectTitle: projectData.title,
       run: async () => {
         const { downloadManuscript } = await import("@/lib/export/manuscript")
-        downloadManuscript({ ...projectData, scenes }, "prose", format, { ...options, coverImage: projectData.category === "novel" ? coverImage : "", coverAspectRatio })
+        return downloadManuscript({ ...projectData, scenes }, "prose", format, { ...options, coverImage: projectData.category === "novel" ? coverImage : "", coverAspectRatio })
       },
     })
   }
@@ -811,7 +811,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
                 extension: "html", projectTitle: projectData.title,
                 run: async () => {
                   const { downloadNovelHtml } = await import("@/lib/export/novel-html")
-                  downloadNovelHtml({ ...projectData, scenes }, preset)
+                  return downloadNovelHtml({ ...projectData, scenes }, preset)
                 },
               }),
             })) : []),
@@ -839,7 +839,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
                 run: async () => {
                   // fflate is heavy — load it only when the user exports.
                   const { exportProseToEpub } = await import("@/lib/export/prose-epub")
-                  await exportProseToEpub({ ...projectData, scenes })
+                  return exportProseToEpub({ ...projectData, scenes })
                 },
               }),
             },

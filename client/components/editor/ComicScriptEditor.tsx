@@ -461,7 +461,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
                 projectTitle: projectData.title,
                 run: async () => {
                   const { exportComicScriptToPDF } = await import("@/lib/export/comic-script")
-                  exportComicScriptToPDF({ ...projectData, scenes: pages })
+                  return exportComicScriptToPDF({ ...projectData, scenes: pages })
                 },
               }),
             },
@@ -472,7 +472,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
                 projectTitle: projectData.title,
                 run: async () => {
                   const { exportComicScriptToDOCX } = await import("@/lib/export/comic-script")
-                  exportComicScriptToDOCX({ ...projectData, scenes: pages })
+                  return exportComicScriptToDOCX({ ...projectData, scenes: pages })
                 },
               }),
             },

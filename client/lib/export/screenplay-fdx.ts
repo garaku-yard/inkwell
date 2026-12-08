@@ -1,6 +1,6 @@
 import type { FullProject } from "@/services/project"
 import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
-import { saveExport } from "@/lib/export/save-file"
+import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 // Maps our element types to Final Draft paragraph types
 const FDX_TYPE: Record<string, string> = {
@@ -100,6 +100,6 @@ export function buildScreenplayFdx(project: FullProject): string {
   ].join("\n")
 }
 
-export async function exportScreenplayToFDX(project: FullProject): Promise<void> {
-  await saveExport(`${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.fdx`, buildScreenplayFdx(project), "application/xml")
+export function exportScreenplayToFDX(project: FullProject): Promise<SaveResult> {
+  return saveExport(`${project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "screenplay"}.fdx`, buildScreenplayFdx(project), "application/xml")
 }

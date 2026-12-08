@@ -471,7 +471,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     extension: "pdf", projectTitle: project.title,
     run: async () => {
       const { exportScreenplayToPDF } = await import("@/lib/export/screenplay-pdf")
-      exportScreenplayToPDF(project, options)
+      return exportScreenplayToPDF(project, options)
     },
   })
 
