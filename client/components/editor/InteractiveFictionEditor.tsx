@@ -1346,8 +1346,12 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
             ref={writeSurfaceRef}
             className="relative flex flex-1 overflow-hidden"
             onFocus={(e) => {
-              const id = (e.target as HTMLElement)?.id
-              if (id?.startsWith("el-")) setFocusedElementId(id.slice(3))
+              // Structured blocks (trigger, conditional, set variable) focus an
+              // inner field, so resolve the enclosing block. Focusing the
+              // passage heading targets the passage itself.
+              const block = (e.target as HTMLElement).closest?.('[id^="el-"], [id^="head-"]')
+              if (!block) return
+              setFocusedElementId(block.id.startsWith("el-") ? block.id.slice(3) : null)
             }}
           >
             <PagedSheets
