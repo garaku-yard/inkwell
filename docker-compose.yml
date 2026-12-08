@@ -153,7 +153,8 @@ services:
   identity-service:
     build:
       context: ./server
-      dockerfile: cmd/identity/Dockerfile
+      dockerfile: Dockerfile
+      target: identity
     container_name: inkwell-identity-service
     restart: unless-stopped
     ports:
@@ -181,7 +182,8 @@ services:
   scripts-service:
     build:
       context: ./server
-      dockerfile: cmd/scripts/Dockerfile
+      dockerfile: Dockerfile
+      target: scripts
     container_name: inkwell-scripts-service
     restart: unless-stopped
     ports:
@@ -214,7 +216,8 @@ services:
   collab-service:
     build:
       context: ./server
-      dockerfile: cmd/collab/Dockerfile
+      dockerfile: Dockerfile
+      target: collab
     container_name: inkwell-collab-service
     restart: unless-stopped
     ports:
@@ -246,7 +249,8 @@ services:
   billing-service:
     build:
       context: ./server
-      dockerfile: cmd/billing/Dockerfile
+      dockerfile: Dockerfile
+      target: billing
     container_name: inkwell-billing-service
     restart: unless-stopped
     ports:
@@ -344,7 +348,8 @@ services:
   workspace-service:
     build:
       context: ./server
-      dockerfile: cmd/workspace/Dockerfile
+      dockerfile: Dockerfile
+      target: workspace
     container_name: inkwell-workspace-service
     restart: unless-stopped
     ports:
@@ -367,7 +372,8 @@ services:
   aisettings-service:
     build:
       context: ./server
-      dockerfile: cmd/aisettings/Dockerfile
+      dockerfile: Dockerfile
+      target: aisettings
     container_name: inkwell-aisettings-service
     restart: unless-stopped
     ports:
@@ -391,7 +397,8 @@ services:
   notifications-service:
     build:
       context: ./server
-      dockerfile: cmd/notifications/Dockerfile
+      dockerfile: Dockerfile
+      target: notifications
     container_name: inkwell-notifications-service
     restart: unless-stopped
     ports:
@@ -433,7 +440,8 @@ services:
   api-gateway:
     build:
       context: ./server
-      dockerfile: cmd/gateway/Dockerfile
+      dockerfile: Dockerfile
+      target: gateway
     container_name: inkwell-api-gateway
     restart: unless-stopped
     ports:

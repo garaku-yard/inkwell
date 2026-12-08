@@ -1,0 +1,11 @@
+# Only Go sources, go.mod/go.sum and migrations reach the builder.
+Dockerfile
+.dockerignore
+Makefile
+bin/
+deploy/
+docs/
+scripts/
+**/*.md
+**/*_test.go
+integration/
