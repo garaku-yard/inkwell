@@ -75,9 +75,12 @@ change. The tag is what publishes.
    [Auto-updates](#auto-updates)). If a build fails, see
    [Troubleshooting](#troubleshooting).
 
-5. **Nothing more: the release publishes itself.** When the builds finish, the
-   release is live at GitHub → Releases, titled with the bare tag, with these
-   assets:
+5. **Nothing more: the release publishes itself.** It goes public as soon as
+   the **first** build finishes and creates it, and Discord is notified then.
+   The other builds attach their files as they finish, so for a while some
+   platforms have no installer. The release is complete only when every build
+   job is green. When they have all finished, the release at GitHub → Releases
+   is titled with the bare tag and has these assets:
 
    | Platform | File |
    | --- | --- |
