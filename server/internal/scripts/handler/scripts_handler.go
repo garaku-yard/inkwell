@@ -131,7 +131,7 @@ func (h *ScriptsHandler) UpdateProject(ctx context.Context, req *scriptspb.Updat
 		return nil, status.Errorf(codes.InvalidArgument, "invalid user_id: %v", err)
 	}
 
-	project, err := h.service.UpdateProject(ctx, projectID, userID, req.Title, req.Description, req.Status, req.TtrpgStatSchemasJson)
+	project, err := h.service.UpdateProject(ctx, projectID, userID, req.Title, req.Description, req.Status, req.TtrpgStatSchemasJson, req.MetadataJson)
 	if err != nil {
 		return nil, handleServiceError(err)
 	}
@@ -720,6 +720,7 @@ func convertProjectToProto(project *domain.Project) *scriptspb.Project {
 		Title:                project.Title,
 		Description:          project.Description,
 		TtrpgStatSchemasJson: project.TtrpgStatSchemasJSON,
+		MetadataJson:         project.MetadataJSON,
 		OwnerId:              project.OwnerID.String(),
 		Category:             project.Category,
 		Status:               project.Status,

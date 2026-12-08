@@ -182,6 +182,7 @@ type Project struct {
 	DeletedAt            *common.Timestamp      `protobuf:"bytes,10,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`                                      // tombstone for sync (nil = live)
 	OrgId                string                 `protobuf:"bytes,11,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`                                                  // owning organization (empty = personal project owned by owner_id)
 	TtrpgStatSchemasJson string                 `protobuf:"bytes,12,opt,name=ttrpg_stat_schemas_json,json=ttrpgStatSchemasJson,proto3" json:"ttrpg_stat_schemas_json,omitempty"` // project-owned stat block shapes; [] for other formats
+	MetadataJson         string                 `protobuf:"bytes,13,opt,name=metadata_json,json=metadataJson,proto3" json:"metadata_json,omitempty"`                             // project-level document metadata (e.g. a screenplay title page); {} when unset
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -296,6 +297,13 @@ func (x *Project) GetOrgId() string {
 func (x *Project) GetTtrpgStatSchemasJson() string {
 	if x != nil {
 		return x.TtrpgStatSchemasJson
+	}
+	return ""
+}
+
+func (x *Project) GetMetadataJson() string {
+	if x != nil {
+		return x.MetadataJson
 	}
 	return ""
 }
@@ -1805,6 +1813,7 @@ type UpdateProjectRequest struct {
 	Description          *string                `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Status               *string                `protobuf:"bytes,5,opt,name=status,proto3,oneof" json:"status,omitempty"`
 	TtrpgStatSchemasJson *string                `protobuf:"bytes,6,opt,name=ttrpg_stat_schemas_json,json=ttrpgStatSchemasJson,proto3,oneof" json:"ttrpg_stat_schemas_json,omitempty"`
+	MetadataJson         *string                `protobuf:"bytes,7,opt,name=metadata_json,json=metadataJson,proto3,oneof" json:"metadata_json,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1877,6 +1886,13 @@ func (x *UpdateProjectRequest) GetStatus() string {
 func (x *UpdateProjectRequest) GetTtrpgStatSchemasJson() string {
 	if x != nil && x.TtrpgStatSchemasJson != nil {
 		return *x.TtrpgStatSchemasJson
+	}
+	return ""
+}
+
+func (x *UpdateProjectRequest) GetMetadataJson() string {
+	if x != nil && x.MetadataJson != nil {
+		return *x.MetadataJson
 	}
 	return ""
 }
@@ -7748,7 +7764,7 @@ var File_scripts_scripts_proto protoreflect.FileDescriptor
 
 const file_scripts_scripts_proto_rawDesc = "" +
 	"\n" +
-	"\x15scripts/scripts.proto\x12\ascripts\x1a\x12common/types.proto\"\xa3\x03\n" +
+	"\x15scripts/scripts.proto\x12\ascripts\x1a\x12common/types.proto\"\xc8\x03\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -7766,7 +7782,8 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"deleted_at\x18\n" +
 	" \x01(\v2\x11.common.TimestampR\tdeletedAt\x12\x15\n" +
 	"\x06org_id\x18\v \x01(\tR\x05orgId\x125\n" +
-	"\x17ttrpg_stat_schemas_json\x18\f \x01(\tR\x14ttrpgStatSchemasJson\"\xd4\x02\n" +
+	"\x17ttrpg_stat_schemas_json\x18\f \x01(\tR\x14ttrpgStatSchemasJson\x12#\n" +
+	"\rmetadata_json\x18\r \x01(\tR\fmetadataJson\"\xd4\x02\n" +
 	"\x05Scene\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -7965,7 +7982,7 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"\vcaller_role\x18\x03 \x01(\x0e2\x13.scripts.CallerRoleR\n" +
 	"callerRole\"@\n" +
 	"\x12GetProjectResponse\x12*\n" +
-	"\aproject\x18\x01 \x01(\v2\x10.scripts.ProjectR\aproject\"\xaa\x02\n" +
+	"\aproject\x18\x01 \x01(\v2\x10.scripts.ProjectR\aproject\"\xe6\x02\n" +
 	"\x14UpdateProjectRequest\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x17\n" +
@@ -7973,11 +7990,13 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"\x05title\x18\x03 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n" +
 	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x1b\n" +
 	"\x06status\x18\x05 \x01(\tH\x02R\x06status\x88\x01\x01\x12:\n" +
-	"\x17ttrpg_stat_schemas_json\x18\x06 \x01(\tH\x03R\x14ttrpgStatSchemasJson\x88\x01\x01B\b\n" +
+	"\x17ttrpg_stat_schemas_json\x18\x06 \x01(\tH\x03R\x14ttrpgStatSchemasJson\x88\x01\x01\x12(\n" +
+	"\rmetadata_json\x18\a \x01(\tH\x04R\fmetadataJson\x88\x01\x01B\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\t\n" +
 	"\a_statusB\x1a\n" +
-	"\x18_ttrpg_stat_schemas_json\"C\n" +
+	"\x18_ttrpg_stat_schemas_jsonB\x10\n" +
+	"\x0e_metadata_json\"C\n" +
 	"\x15UpdateProjectResponse\x12*\n" +
 	"\aproject\x18\x01 \x01(\v2\x10.scripts.ProjectR\aproject\"R\n" +
 	"\x18ToggleProjectStarRequest\x12\x1d\n" +

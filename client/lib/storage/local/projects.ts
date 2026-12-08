@@ -119,6 +119,10 @@ export const projects: ProjectStorage = {
       sets.push("ttrpg_stat_schemas_json = ?")
       args.push(JSON.stringify(patch.ttrpg_stat_schemas))
     }
+    if (patch.metadata !== undefined) {
+      sets.push("metadata_json = ?")
+      args.push(JSON.stringify(patch.metadata))
+    }
     sets.push("updated_at = ?")
     args.push(ts)
     args.push(projectId)

@@ -20,6 +20,7 @@ message Project {
   common.Timestamp deleted_at = 10; // tombstone for sync (nil = live)
   string org_id = 11; // owning organization (empty = personal project owned by owner_id)
   string ttrpg_stat_schemas_json = 12; // project-owned stat block shapes; [] for other formats
+  string metadata_json = 13; // project-level document metadata (e.g. a screenplay title page); {} when unset
 }
 
 // Note: Screenplay is now represented by Project entity
@@ -217,6 +218,7 @@ message UpdateProjectRequest {
   optional string description = 4;
   optional string status = 5;
   optional string ttrpg_stat_schemas_json = 6;
+  optional string metadata_json = 7;
 }
 
 message UpdateProjectResponse {

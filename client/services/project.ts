@@ -5,6 +5,7 @@
  */
 import { getStorage } from "@/lib/storage"
 import type { StatSchema } from "@/lib/ttrpg/stat-schemas"
+import type { ProjectMetadata } from "@/lib/project-metadata"
 import { type CollaboratorRole, CollaboratorRoles } from "@/models/constants/collaboratorRoles"
 
 export type ProjectCategory =
@@ -30,6 +31,8 @@ export interface Project {
   status: string
   is_starred: boolean
   ttrpg_stat_schemas?: StatSchema[]
+  /** Project-level document metadata, such as a screenplay title page. */
+  metadata?: ProjectMetadata
   collaborator_count?: number
   /** Owning organization; absent for personal projects. */
   org_id?: string
@@ -51,6 +54,7 @@ export interface UpdateProjectRequest {
   description?: string
   status?: string
   ttrpg_stat_schemas?: StatSchema[]
+  metadata?: ProjectMetadata
 }
 
 export interface ProjectElement {

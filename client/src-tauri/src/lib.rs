@@ -149,6 +149,12 @@ fn sql_migrations() -> Vec<Migration> {
       sql: include_str!("../migrations/0022_local_comment_sync.sql"),
       kind: MigrationKind::Up,
     },
+    Migration {
+      version: 23,
+      description: "project-level document metadata",
+      sql: include_str!("../migrations/0023_project_metadata.sql"),
+      kind: MigrationKind::Up,
+    },
   ]
 }
 

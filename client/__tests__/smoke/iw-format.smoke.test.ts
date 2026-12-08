@@ -80,6 +80,14 @@ describe("iw format", () => {
     expect(parsed).toEqual(built)
   })
 
+  it("carries project metadata such as a title page, and omits it when empty", () => {
+    const empty = { project, characters: [], locations: [], beats: [], lanes: [], connections: [], outlineItems: [], drawings: [], exportedAt: "" }
+    expect(buildIwFile(empty).project.metadata).toBeUndefined()
+    const metadata = { titlePage: { authors: "Ada Brook" }, future: { kept: true } }
+    const parsed = parseIw(serializeIw(buildIwFile({ ...empty, project: { ...project, metadata } })))
+    expect(parsed.project.metadata).toEqual(metadata)
+  })
+
   it("rejects a file that isn't an Inkwell project", () => {
     expect(() => parseIw(JSON.stringify({ hello: "world" }))).toThrow(/Inkwell project/)
     expect(() => parseIw("not json")).toThrow(/valid JSON/)
