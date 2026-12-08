@@ -5,6 +5,7 @@ import { renderScreenplayPdfBytes } from "@/lib/export/screenplay-pdf"
 import { parseFdx } from "@/lib/import/screenplay-fdx"
 import { editorHtmlToInline, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 import type { FullProject, ProjectElement } from "@/services/project"
+import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 
 function fixture(): FullProject {
   const element = (type: string, content: string, line: number): ProjectElement => ({
@@ -232,6 +233,40 @@ describe("screenplay submission exports", () => {
     const parsed = parseFdx(fdx)
     expect(parsed.title).toBe("Elsewhere")
     expect(parsed.titlePage).toEqual({})
+  })
+
+  /** Three scenes; the first two locked as 1 and 2, the third added later. */
+  function numbered(show: boolean): FullProject {
+    const project = fixture()
+    const base = project.scenes![0]
+    project.metadata = show ? { screenplay: { sceneNumbers: true } } : {}
+    project.scenes = [
+      { ...base, id: "a", scene_heading: "INT. STATION - NIGHT", order_index: 0, content: writeDocumentMetadata("", { sceneNumber: "1" }), elements: [] },
+      { ...base, id: "b", scene_heading: "EXT. PLATFORM - NIGHT", order_index: 1, content: "", elements: [] },
+      { ...base, id: "c", scene_heading: "INT. TRAIN - NIGHT", order_index: 2, content: writeDocumentMetadata("", { sceneNumber: "2" }), elements: [] },
+    ]
+    return project
+  }
+
+  it("prints scene numbers in both margins when they are on", () => {
+    const rows = textRows(renderScreenplayPdfBytes(numbered(true)))
+    expect(rows.get("1")).toHaveLength(2)
+    expect(rows.get("1A")).toHaveLength(2)
+    expect(rows.get("2")).toHaveLength(2)
+    // Both copies sit level with their heading.
+    expect(new Set(rows.get("1A"))).toEqual(new Set(rows.get("EXT. PLATFORM - NIGHT")))
+  })
+
+  it("prints no scene numbers when they are off", () => {
+    const rows = textRows(renderScreenplayPdfBytes(numbered(false)))
+    expect(rows.has("1A")).toBe(false)
+  })
+
+  it("writes Final Draft scene numbers and reads them back", () => {
+    const fdx = buildScreenplayFdx(numbered(true))
+    expect(fdx).toContain('<Paragraph Number="1A" Type="Scene Heading">')
+    expect(parseFdx(fdx).scenes.map(scene => scene.number)).toEqual(["1", "1A", "2"])
+    expect(buildScreenplayFdx(numbered(false))).not.toMatch(/<Paragraph Number=/)
   })
 })
 

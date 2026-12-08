@@ -16,6 +16,8 @@ import {
   type Project,
 } from "@/services/project"
 import { withTitlePage } from "@/lib/project-metadata"
+import { withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
+import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import type { ParsedFdx } from "./screenplay-fdx"
 
 /**
@@ -34,8 +36,12 @@ export async function importFdxAsProject(
     owner_id: userId,
     category: "screenplay",
   })
-  if (Object.keys(parsed.titlePage).length) {
-    await updateProject(project.id, userId, { metadata: withTitlePage(project.metadata, parsed.titlePage) })
+  // A numbered script keeps its numbers: turn them on and lock each scene's.
+  const numbered = parsed.scenes.some(scene => scene.number)
+  if (Object.keys(parsed.titlePage).length || numbered) {
+    let metadata = withTitlePage(project.metadata, parsed.titlePage)
+    if (numbered) metadata = withScreenplaySettings(metadata, { sceneNumbers: true })
+    await updateProject(project.id, userId, { metadata })
   }
 
   for (let sceneIdx = 0; sceneIdx < parsed.scenes.length; sceneIdx++) {
@@ -43,6 +49,7 @@ export async function importFdxAsProject(
     const created = await createScene(project.id, userId, {
       scene_heading: scene.heading,
       order_index: sceneIdx,
+      ...(scene.number ? { content: writeDocumentMetadata("", { sceneNumber: scene.number }) } : {}),
     })
 
     for (let elIdx = 0; elIdx < scene.elements.length; elIdx++) {

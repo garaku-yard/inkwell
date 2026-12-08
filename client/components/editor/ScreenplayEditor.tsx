@@ -16,6 +16,7 @@ import { parseFdx } from "@/lib/import/screenplay-fdx"
 import { importIntoProject } from "@/lib/import/import-into-project"
 import {
   updateProject,
+  updateSceneContent,
   type FullProject,
   type Scene,
   type ProjectElement,
@@ -38,6 +39,9 @@ import { ScreenplayExportDialog } from "./screenplay/ScreenplayExportDialog"
 import { continuedCueIds, groupSpeeches } from "@/lib/screenplay/speech"
 import { readTitlePage, withTitlePage, type TitlePage } from "@/lib/project-metadata"
 import { TitlePageDialog } from "./screenplay/TitlePageDialog"
+import { SceneNumbersMenu } from "./screenplay/SceneNumbersMenu"
+import { lockedSceneNumber, readScreenplaySettings, sceneNumbers, withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
+import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
 
 type ScriptItem = { type: "SCENE_HEADING"; data: Scene } | { type: "ELEMENT"; data: ProjectElement }
@@ -209,6 +213,15 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   }, [])
 
   const allScenes = useMemo(() => project?.scenes || [], [project.scenes])
+
+  // Scene numbers: shown per the project setting; locked numbers live in each
+  // scene's metadata (see lib/screenplay/scene-numbers.ts).
+  const showSceneNumbers = readScreenplaySettings(project.metadata).sceneNumbers === true
+  const numbersLocked = useMemo(() => allScenes.some((scene) => lockedSceneNumber(scene.content)), [allScenes])
+  const displayedNumbers = useMemo(
+    () => (showSceneNumbers ? sceneNumbers(allScenes, (scene) => lockedSceneNumber(scene.content)) : null),
+    [allScenes, showSceneNumbers],
+  )
   const totalScenes = allScenes.length
   const totalElements = useMemo(
     () => allScenes.reduce((acc, scene) => acc + (scene.elements?.length || 0), 0),
@@ -491,6 +504,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
           currentSceneId={currentSceneId}
           unresolvedCommentsCount={unresolvedCountByElement.get(data.id) ?? 0}
           continued={continuedIds.has(data.id)}
+          sceneNumber={"scene_heading" in data ? displayedNumbers?.get(data.id) : undefined}
           inDualColumn={inDualColumn}
         />
     ),
@@ -506,6 +520,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       allScenes,
       unresolvedCountByElement,
       continuedIds,
+      displayedNumbers,
     ],
   )
 
@@ -528,6 +543,60 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     const saved = await updateProject(project.id, user.id, { metadata })
     setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
   }
+
+  const setSceneNumbersShown = async (shown: boolean) => {
+    if (!user?.id) return
+    const metadata = withScreenplaySettings(project.metadata, { sceneNumbers: shown })
+    try {
+      const saved = await updateProject(project.id, user.id, { metadata })
+      setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
+    } catch {
+      toast({ title: "Couldn't change scene numbers", description: "Your script is unchanged. Try again.", variant: "destructive" })
+    }
+  }
+
+  /** Stores the given number (or clears it) on each listed scene. */
+  const writeSceneNumbers = useCallback(async (changes: Array<{ scene: Scene; number: string | undefined }>) => {
+    if (!user?.id || changes.length === 0) return
+    const written = new Map<string, string>()
+    for (const { scene, number } of changes) {
+      const content = writeDocumentMetadata(scene.content ?? "", { sceneNumber: number })
+      await updateSceneContent(scene.id, user.id, content)
+      written.set(scene.id, content)
+    }
+    setProject((prev) => ({
+      ...prev,
+      scenes: prev.scenes?.map((scene) => (written.has(scene.id) ? { ...scene, content: written.get(scene.id)! } : scene)),
+    }))
+  }, [user?.id, setProject])
+
+  const lockSceneNumbers = () => {
+    const numbers = sceneNumbers(allScenes, (scene) => lockedSceneNumber(scene.content))
+    void writeSceneNumbers(allScenes.map((scene) => ({ scene, number: numbers.get(scene.id) })))
+      .then(() => toast({ title: "Scene numbers locked", description: "New scenes will take letters, like 12A." }))
+      .catch(() => toast({ title: "Couldn't lock every scene number", description: "Try locking again.", variant: "destructive" }))
+  }
+
+  const unlockSceneNumbers = () => {
+    void writeSceneNumbers(allScenes.filter((scene) => lockedSceneNumber(scene.content)).map((scene) => ({ scene, number: undefined })))
+      .then(() => toast({ title: "Scene numbers unlocked", description: "Scenes are numbered in order again." }))
+      .catch(() => toast({ title: "Couldn't unlock every scene number", description: "Try unlocking again.", variant: "destructive" }))
+  }
+
+  // While numbers are locked, a scene added later keeps the number it first
+  // gets (12A), so a second insert can't rename it to 12B.
+  const lockingNewScenes = useRef(false)
+  useEffect(() => {
+    if (!numbersLocked || lockingNewScenes.current) return
+    const unlocked = allScenes.filter((scene) => !lockedSceneNumber(scene.content))
+    if (unlocked.length === 0) return
+    const numbers = sceneNumbers(allScenes, (scene) => lockedSceneNumber(scene.content))
+    lockingNewScenes.current = true
+    void writeSceneNumbers(unlocked.map((scene) => ({ scene, number: numbers.get(scene.id) })))
+      .catch(() => {})
+      .finally(() => { lockingNewScenes.current = false })
+  }, [allScenes, numbersLocked, writeSceneNumbers])
+
   const exportSubmission = (options: ScreenplaySubmissionOptions) => void runExport({
     extension: "pdf", projectTitle: project.title,
     run: async () => {
@@ -572,6 +641,13 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
         leading={<>
           <InlineFormattingToolbar />
           <TitlePageDialog title={project.title} metadata={project.metadata} onSave={saveTitlePage} />
+          <SceneNumbersMenu
+            shown={showSceneNumbers}
+            locked={numbersLocked}
+            onShowChange={(shown) => void setSceneNumbersShown(shown)}
+            onLock={lockSceneNumbers}
+            onUnlock={unlockSceneNumbers}
+          />
         </>}
         importItems={[
           {

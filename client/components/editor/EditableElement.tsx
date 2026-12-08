@@ -34,6 +34,8 @@ interface EditableElementProps {
   continued?: boolean
   /** Laid out in one column of a dual-dialogue pair. */
   inDualColumn?: boolean
+  /** A scene heading's number, shown in both margins when scene numbers are on. */
+  sceneNumber?: string
 }
 
 export const EditableElement = React.memo(
@@ -53,6 +55,7 @@ export const EditableElement = React.memo(
       unresolvedCommentsCount = 0,
       continued = false,
       inDualColumn = false,
+      sceneNumber,
     } = props
     const isScene = "scene_heading" in element
     const type = isScene ? "SCENE_HEADING" : (element.element_type as ToolbarScriptElementType | "SCENE_HEADING")
@@ -172,6 +175,12 @@ export const EditableElement = React.memo(
             "min-h-[1.5em]",
           )}
         />
+        {isScene && sceneNumber && (
+          <>
+            <span aria-hidden className="pointer-events-none absolute top-1 -left-[0.6in] w-[0.45in] select-none text-right font-bold text-muted-foreground">{sceneNumber}</span>
+            <span aria-hidden className="pointer-events-none absolute top-1 -right-[0.6in] w-[0.45in] select-none font-bold text-muted-foreground">{sceneNumber}</span>
+          </>
+        )}
         {isScene && (
           <SceneHeadingAutocomplete
             elementRef={ref}
