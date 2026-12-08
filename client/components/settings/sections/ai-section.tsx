@@ -385,7 +385,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         <Plug className="h-5 w-5 text-muted-foreground" />
       </div>
       <div className="text-sm text-muted-foreground">
-        No providers configured yet. Add one to enable the AI chat panel.
+        No providers configured yet. Add one to start writing with Inky.
       </div>
       <Button variant="outline" onClick={onAdd}>
         <Plus className="mr-2 h-4 w-4" />
