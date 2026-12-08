@@ -87,14 +87,14 @@ AppImage and checks it against the sha256 pinned in the PKGBUILD:
 
 ```sh
 git clone https://github.com/garaku-yard/inkwell.git
-mkdir -p ~/build/inkwell-bin
-cp inkwell/packaging/arch/PKGBUILD ~/build/inkwell-bin/
-cd ~/build/inkwell-bin
+mkdir -p ~/build/inkwell-yard-bin
+cp inkwell/packaging/arch/PKGBUILD ~/build/inkwell-yard-bin/
+cd ~/build/inkwell-yard-bin
 makepkg -si
 ```
 
-Inkwell is not on the AUR. The `inkwell-bin` package there is a different
-editor from another author.
+Inkwell is not on the AUR yet; it will be published as `inkwell-yard-bin`.
+The `inkwell-bin` package there is a different editor from another author.
 
 ### Windows / other Linux
 
@@ -209,7 +209,7 @@ server/
   internal/               service layers (domain/repo/service/handler)
   pkg/                    shared Go packages (events, outbox, redis, quota…)
   proto/                  gRPC contracts — source of truth
-packaging/arch/           AUR PKGBUILD for `inkwell-bin`
+packaging/arch/           AUR PKGBUILD for `inkwell-yard-bin`
 .github/workflows/        CI + release pipelines
 ```
 

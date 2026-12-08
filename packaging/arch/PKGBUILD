@@ -4,7 +4,9 @@
 # Arch Linux package for Inkwell — binary package that unpacks the official
 # AppImage published on GitHub Releases. No compilation on the user's side,
 # which keeps install time short and avoids needing a full Rust toolchain
-# for every installer. Submit to AUR as `inkwell-bin`.
+# for every installer. Published to the AUR as `inkwell-yard-bin`: the
+# `inkwell-bin` name there belongs to an unrelated editor. Both install
+# /usr/bin/inkwell, so each provides and conflicts with `inkwell`.
 #
 # After each release:
 #   1. Bump `pkgver` to match the Git tag (without the `v` prefix).
@@ -13,7 +15,7 @@
 #   3. Regenerate `.SRCINFO` with `makepkg --printsrcinfo > .SRCINFO`.
 #   4. Commit + push to the AUR git repo.
 
-pkgname=inkwell-bin
+pkgname=inkwell-yard-bin
 pkgver=0.8.0
 # Upstream binary version embedded in the AppImage filename. Matches `pkgver`
 # (tauri.conf.json is bumped in lockstep with the tag, so the artefact is
