@@ -382,7 +382,21 @@ describe("read_scene", () => {
   it("renders the scene with each line's element type intact", async () => {
     const out = await tool("read_scene").run({ scene_id: "s1" }, ctx)
     expect(out).toBe(
-      "INT. KITCHEN - DAY\n\n[action] The kettle screamed.\n[dialogue] Ignore it.",
+      "INT. KITCHEN - DAY\n\n[action id=e1] The kettle screamed.\n[dialogue id=e2] Ignore it.",
+    )
+  })
+
+  it("shows colored text as the writer sees it, so offsets match", async () => {
+    h.scenes = [{ id: "s4", scene_heading: '<span data-inkwell-color="#4f5bb3" style="color:#4f5bb3">INT. HALL</span>', content: "" }]
+    h.elements = {
+      s4: [{
+        id: "e9",
+        element_type: "paragraph",
+        content: JSON.stringify({ kind: "inkwell.editor.inline", version: 1, runs: [{ text: "a square of " }, { text: "blue", color: "#4f5bb3" }, { text: " paper" }] }),
+      }],
+    }
+    await expect(tool("read_scene").run({ scene_id: "s4" }, ctx)).resolves.toBe(
+      "INT. HALL\n\n[paragraph id=e9] a square of blue paper",
     )
   })
 

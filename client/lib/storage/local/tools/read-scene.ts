@@ -5,6 +5,7 @@ import { parseStatInstance, statInstanceToText } from "@/lib/ttrpg/stat-schemas"
 import { parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
 import { sharedToolSpec } from "@/lib/ai/tool-contracts.generated"
 import { LOCAL_USER_ID } from "../shared"
+import { inlineLabelText } from "@/lib/editor/inline-content"
 import type { ToolArgs, ToolEntry } from "./types"
 
 function sceneIdOf(args: ToolArgs): string {
@@ -39,7 +40,7 @@ export const readScene: ToolEntry = {
       )
     }
 
-    const heading = scene.scene_heading || "(untitled scene)"
+    const heading = inlineLabelText(scene.scene_heading ?? "") || "(untitled scene)"
     const parts = await elements.listForScene(scene.id, LOCAL_USER_ID)
     const project = await projects.getById(ctx.projectId, LOCAL_USER_ID)
     const body =
@@ -54,7 +55,9 @@ export const readScene: ToolEntry = {
           }
           const block = parseTtrpgBlock(el.element_type, el.content)
           if (block) return `[${el.element_type} id=${el.id}] ${ttrpgBlockToText(block)}`
-          return `[${el.element_type}] ${el.content}`
+          // Ids let a model target one element (set_text_color, rewrites); the
+          // plain text keeps its offsets equal to what the writer sees.
+          return `[${el.element_type} id=${el.id}] ${inlineLabelText(el.content)}`
         }).join("\n")
         : scene.content.trim()
 

@@ -23,7 +23,7 @@ export const SHARED_TOOL_CONTRACTS: Record<string, ToolSpec> = {
   },
   "read_scene": {
     "name": "read_scene",
-    "description": "Read one scene of the project this conversation is open on, in full. Each line is prefixed with its element type — [paragraph], [dialogue], [action], [character] and so on — so you can see the shape of the writing and not only its words. Scene ids come from list_scenes.",
+    "description": "Read one scene of the project this conversation is open on, in full. Each line is prefixed with its element type and id — [paragraph id=…], [dialogue id=…], [action id=…] and so on — so you can see the shape of the writing and target one element with tools such as set_text_color. Text is shown as the writer sees it, without formatting markup, so character offsets match. Scene ids come from list_scenes.",
     "parameters": {
       "type": "object",
       "properties": {
