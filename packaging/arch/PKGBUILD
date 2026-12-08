@@ -14,11 +14,11 @@
 #   4. Commit + push to the AUR git repo.
 
 pkgname=inkwell-bin
-pkgver=0.7.0
+pkgver=0.8.0
 # Upstream binary version embedded in the AppImage filename. Matches `pkgver`
-# again as of v0.7.0 (tauri.conf.json was bumped in lockstep with the tag, so
-# the artefact is named `Inkwell_0.7.0_amd64.AppImage`).
-_binver=0.7.0
+# (tauri.conf.json is bumped in lockstep with the tag, so the artefact is
+# named `Inkwell_0.8.0_amd64.AppImage`).
+_binver=0.8.0
 pkgrel=1
 pkgdesc="A local-first, collaborative writing platform for screenwriters, novelists, poets, and more"
 arch=('x86_64')
@@ -30,7 +30,7 @@ conflicts=('inkwell')
 options=('!strip' '!emptydirs')
 
 source=("${pkgname}-${pkgver}.AppImage::https://github.com/garaku-yard/inkwell/releases/download/v${pkgver}/Inkwell_${_binver}_amd64.AppImage")
-sha256sums=('d79a947222bbd981605468acfc3136fca50c6064e7b03a43284a75abccd1ce70')
+sha256sums=('114a07e254c2674b26ea9f68fc65009273dc4533a3e8583238f54f8e89865a93')
 noextract=("${pkgname}-${pkgver}.AppImage")
 
 prepare() {
