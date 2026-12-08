@@ -140,14 +140,26 @@ export const SCRIPT_ELEMENT_CONFIG = {
     editorClasses: "w-full block uppercase font-semibold text-cyan-700 dark:text-cyan-400",
     comingSoon: true,
   },
+  // The second speaker's cue in dual dialogue: it opens a column beside the
+  // speech just before it (see lib/screenplay/speech.ts).
   DUAL_DIALOG: {
     tooltip: "Dual",
     icon: Columns,
     toolbarColor: "hover:bg-violet-50 hover:text-violet-700 dark:hover:bg-violet-900/30 dark:hover:text-violet-400",
     badgeColor: "bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800",
-    editorClasses: "ml-[0.5in] mr-[0.5in] max-w-[calc(100%-1in)]",
-    comingSoon: true,
+    editorClasses: "text-center uppercase max-w-full mx-auto",
   },
 } as const
+
+/** Element classes inside one column of a dual-dialogue pair, where the
+ *  single-column dialogue margins would leave almost no room. */
+export const DUAL_COLUMN_CLASSES: Record<string, string> = {
+  CHARACTER: "text-center uppercase",
+  DUAL_DIALOG: "text-center uppercase",
+  PARENTHETICAL: "mx-[0.3in] text-sm text-gray-500",
+  DIALOG: "w-full",
+  DIALOGUE: "w-full",
+  LYRICS: "w-full italic",
+}
 
 export type ToolbarScriptElementType = keyof Omit<typeof SCRIPT_ELEMENT_CONFIG, "SCENE_HEADING">

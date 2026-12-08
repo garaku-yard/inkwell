@@ -1,8 +1,9 @@
 import { jsPDF } from "jspdf"
-import type { FullProject } from "@/services/project"
+import type { FullProject, ProjectElement } from "@/services/project"
 import { editorHtmlToInline, readInlineRuns } from "@/lib/editor/inline-content"
 import { coloredText, drawColoredRow, trimColored, wrapColored, type ColoredText } from "./pdf-color"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
+import { continuedCueIds, groupSpeeches, parseCue } from "@/lib/screenplay/speech"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -33,6 +34,17 @@ const MAX_W = {
   parenthetical: 192, // 2.67"
   dialogue:      252, // 3.5"
   transition:    TEXT_W,
+}
+
+// Dual dialogue: two columns across the text block, each with its own cue,
+// parenthetical and dialogue positions (offsets from the column's left edge).
+const DUAL = {
+  columns: [24, 240],
+  character: 54,
+  parenthetical: 18,
+  parentheticalWidth: 144,
+  dialogue: 0,
+  dialogueWidth: 180, // 2.5"
 }
 
 /** A block's printable text with its authored colours, trimmed. */
@@ -90,28 +102,133 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     uppercase = false,
     rightAlign = false,
     source?: RowSource,
+    italic = false,
   ) {
-    doc.setFont("Courier", bold ? "bold" : "normal")
+    doc.setFont("Courier", bold ? "bold" : italic ? "italic" : "normal")
     for (const line of lines) {
       const out = uppercase ? line.toUpperCase() : line
       ensureSpace(LINE_H)
-      let start = 0
-      if (source) {
-        const found = source.block.text.indexOf(line, source.cursor)
-        start = found < 0 ? source.cursor : found
-        source.cursor = start + line.length
-      }
-      if (source?.block.marks.length) {
-        const left = rightAlign ? MARGIN_LEFT + TEXT_W - doc.getTextWidth(out) : MARGIN_LEFT + x
-        drawColoredRow(doc, out, start, source.block.marks, left, y)
-      } else if (rightAlign) {
-        doc.text(out, MARGIN_LEFT + TEXT_W, y, { align: "right" })
-      } else {
-        doc.text(out, MARGIN_LEFT + x, y)
-      }
+      drawRow(out, line, x, y, rightAlign, source)
       y += LINE_H
     }
     doc.setFont("Courier", "normal")
+  }
+
+  /** Draws one row at an absolute baseline, in the block's colours. */
+  function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
+    let start = 0
+    if (source) {
+      const found = source.block.text.indexOf(line, source.cursor)
+      start = found < 0 ? source.cursor : found
+      source.cursor = start + line.length
+    }
+    if (source?.block.marks.length) {
+      const left = rightAlign ? MARGIN_LEFT + TEXT_W - doc.getTextWidth(out) : MARGIN_LEFT + x
+      drawColoredRow(doc, out, start, source.block.marks, left, atY)
+    } else if (rightAlign) {
+      doc.text(out, MARGIN_LEFT + TEXT_W, atY, { align: "right" })
+    } else {
+      doc.text(out, MARGIN_LEFT + x, atY)
+    }
+  }
+
+  /** A parenthetical bracketed exactly once, whether or not the writer typed the brackets. */
+  function parenthetical(block: ColoredText): ColoredText {
+    const opens = block.text.startsWith("(")
+    const inner: ColoredText = {
+      text: block.text.slice(opens ? 1 : 0, block.text.endsWith(")") ? -1 : undefined),
+      marks: block.marks.map(mark => ({ ...mark, start: mark.start - (opens ? 1 : 0), end: mark.end - (opens ? 1 : 0) })),
+    }
+    return wrapColored(inner, "(", ")")
+  }
+
+  /** A cue's printed text, with an automatic (CONT'D) when the speaker continues. */
+  function cueText(block: ColoredText, continued: boolean): ColoredText {
+    return continued ? { text: `${block.text} (CONT'D)`, marks: block.marks } : block
+  }
+
+  /** Dialogue or lyrics, split across pages with (MORE) and a continued cue. */
+  function writeSpeechLines(block: ColoredText, italic: boolean) {
+    const lines = wrapText(doc, block.text, MAX_W.dialogue)
+    const source = rowSource(block)
+    for (let index = 0; index < lines.length; index++) {
+      const hasMore = index < lines.length - 1
+      if (y + LINE_H * (hasMore ? 2 : 1) > PAGE_H - MARGIN_BOTTOM) {
+        if (index > 0) {
+          doc.text("(MORE)", MARGIN_LEFT + COL.dialogue + MAX_W.dialogue, y, { align: "right" })
+          doc.addPage()
+          page++
+          pageNumber(doc, page)
+          y = MARGIN_TOP
+          if (characterCue) writeBlock([`${characterCue} (CONT'D)`], COL.character)
+        } else ensureSpace(LINE_H * 2)
+      }
+      writeBlock([lines[index]], COL.dialogue, false, false, false, source, italic)
+    }
+  }
+
+  /** One column of a dual-dialogue pair as positioned rows, top to bottom. */
+  function dualColumn(elements: ProjectElement[], column: number, continued: Set<string>) {
+    const left = DUAL.columns[column]
+    const rows: Array<{ out: string; line: string; x: number; source: RowSource; style: "normal" | "italic" }> = []
+    elements.forEach((element, index) => {
+      let block = screenplayText(element.content || "")
+      if (!block.text) return
+      let x = left + DUAL.dialogue
+      let width = DUAL.dialogueWidth
+      let uppercase = false
+      let style: "normal" | "italic" = "normal"
+      if (index === 0) {
+        block = cueText(block, continued.has(element.id))
+        x = left + DUAL.character
+        width = DUAL.dialogueWidth - DUAL.character
+        uppercase = true
+      } else if (element.element_type === "PARENTHETICAL") {
+        block = parenthetical(block)
+        x = left + DUAL.parenthetical
+        width = DUAL.parentheticalWidth
+      } else if (element.element_type === "LYRICS") {
+        style = "italic"
+      }
+      const source = rowSource(block)
+      for (const line of wrapText(doc, block.text, width)) {
+        rows.push({ out: uppercase ? line.toUpperCase() : line, line, x, source, style })
+      }
+    })
+    return rows
+  }
+
+  /** Two speeches side by side, kept together on one page when they fit. */
+  function writeDual(leftSpeech: ProjectElement[], rightSpeech: ProjectElement[], continued: Set<string>) {
+    const columns = [dualColumn(leftSpeech, 0, continued), dualColumn(rightSpeech, 1, continued)]
+    const height = Math.max(columns[0].length, columns[1].length) * LINE_H
+    y += LINE_H // blank line before the cues
+    if (height > PAGE_H - MARGIN_TOP - MARGIN_BOTTOM) {
+      // Taller than a page: print the speeches one after the other instead.
+      columns.forEach((rows, column) => {
+        for (const row of rows) {
+          ensureSpace(LINE_H)
+          doc.setFont("Courier", row.style)
+          drawRow(row.out, row.line, row.x - DUAL.columns[column], y, false, row.source)
+          y += LINE_H
+        }
+        y += LINE_H
+      })
+      doc.setFont("Courier", "normal")
+      characterCue = ""
+      return
+    }
+    ensureSpace(height)
+    const top = y
+    for (const rows of columns) {
+      rows.forEach((row, index) => {
+        doc.setFont("Courier", row.style)
+        drawRow(row.out, row.line, row.x, top + index * LINE_H, false, row.source)
+      })
+    }
+    doc.setFont("Courier", "normal")
+    y = top + height
+    characterCue = ""
   }
 
   // Title page
@@ -139,6 +256,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     const elements = [...(scene.elements ?? [])].sort(
       (a, b) => a.line_number - b.line_number,
     )
+    const continued = continuedCueIds(elements, element => screenplayText(element.content || "").text)
 
     // Scene heading
     ensureSpace(LINE_H * 2)
@@ -146,7 +264,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     const heading = screenplayText(scene.scene_heading || "SCENE")
     writeBlock(wrapText(doc, heading.text, MAX_W.scene), COL.scene, true, true, false, rowSource(heading))
 
-    for (const el of elements) {
+    for (const run of groupSpeeches(elements)) {
+      if (run.kind === "dual") {
+        writeDual(run.left, run.right, continued)
+        continue
+      }
+      const el = run.element
       const block = screenplayText(el.content || "")
       const content = block.text
       if (!content) continue
@@ -160,46 +283,30 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           writeBlock(lines, COL.action, false, false, false, rowSource(block))
           break
         }
-        case "CHARACTER": {
+        case "CHARACTER":
+        case "DUAL_DIALOG": {
           y += LINE_H // blank line before character cue
-          characterCue = content.toUpperCase()
+          const cue = parseCue(content)
+          characterCue = cue.name
           // Keep the cue with at least the first line of its dialogue.
           ensureSpace(LINE_H * 3)
-          writeBlock(wrapText(doc, content, MAX_W.character), COL.character, false, true, false, rowSource(block))
+          const printed = cueText(block, continued.has(el.id))
+          writeBlock(wrapText(doc, printed.text, MAX_W.character), COL.character, false, true, false, rowSource(printed))
           break
         }
         case "PARENTHETICAL": {
-          // Bracket it exactly once, whether or not the writer typed the brackets.
-          const opens = content.startsWith("(")
-          const inner: ColoredText = {
-            text: content.slice(opens ? 1 : 0, content.endsWith(")") ? -1 : undefined),
-            marks: block.marks.map(mark => ({ ...mark, start: mark.start - (opens ? 1 : 0), end: mark.end - (opens ? 1 : 0) })),
-          }
-          const wrapped = wrapColored(inner, "(", ")")
+          const wrapped = parenthetical(block)
           ensureSpace(LINE_H)
           writeBlock(wrapText(doc, wrapped.text, MAX_W.parenthetical), COL.parenthetical, false, false, false, rowSource(wrapped))
           break
         }
         case "DIALOG":
-        case "DIALOGUE": {
-          const lines = wrapText(doc, content, MAX_W.dialogue)
-          const source = rowSource(block)
-          for (let index = 0; index < lines.length; index++) {
-            const hasMore = index < lines.length - 1
-            if (y + LINE_H * (hasMore ? 2 : 1) > PAGE_H - MARGIN_BOTTOM) {
-              if (index > 0) {
-                doc.text("(MORE)", MARGIN_LEFT + COL.dialogue + MAX_W.dialogue, y, { align: "right" })
-                doc.addPage()
-                page++
-                pageNumber(doc, page)
-                y = MARGIN_TOP
-                if (characterCue) writeBlock([`${characterCue} (CONT'D)`], COL.character)
-              } else ensureSpace(LINE_H * 2)
-            }
-            writeBlock([lines[index]], COL.dialogue, false, false, false, source)
-          }
+        case "DIALOGUE":
+          writeSpeechLines(block, false)
           break
-        }
+        case "LYRICS":
+          writeSpeechLines(block, true)
+          break
         case "TRANSITION": {
           y += LINE_H
           ensureSpace(LINE_H)
@@ -207,7 +314,9 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           y += LINE_H
           break
         }
-        case "SHOT": {
+        case "SHOT":
+        case "SEQUENCE": {
+          y += Math.round(LINE_H * 0.5)
           ensureSpace(LINE_H)
           writeBlock(wrapText(doc, content, MAX_W.action), COL.action, false, true, false, rowSource(block))
           break
@@ -224,10 +333,15 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
         }
         case "NOTE":
         case "OUTLINE":
-          // Skip production notes and outline markers
+          // Notes and outline beats are the writer's own; they never print.
           break
-        default:
-          break
+        default: {
+          // A type this exporter doesn't know still prints, as action.
+          y += Math.round(LINE_H * 0.5)
+          const lines = wrapText(doc, content, MAX_W.action)
+          ensureSpace(lines.length * LINE_H)
+          writeBlock(lines, COL.action, false, false, false, rowSource(block))
+        }
       }
     }
   }

@@ -4,19 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react"
 import { cn } from "@/lib/utils"
 import { User } from "lucide-react"
 import type { Scene } from "@/services/project"
-
-// Extensions to strip from character names for normalization
-const CHARACTER_EXTENSIONS = [
-  "(V.O.)",
-  "(O.S.)",
-  "(O.C.)",
-  "(CONT'D)",
-  "(CONT)",
-  "(PRE-LAP)",
-  "(PRELAP)",
-  "(FILTER)",
-  "(SUBTITLE)",
-]
+import { CUE_TYPES, parseCue } from "@/lib/screenplay/speech"
 
 interface CharacterInfo {
   name: string
@@ -34,24 +22,9 @@ interface CharacterAutocompleteProps {
   currentSceneId: string
 }
 
-/**
- * Normalize a character name by:
- * - Converting to uppercase
- * - Trimming whitespace
- * - Removing extensions like (V.O.), (O.S.), etc.
- */
-function normalizeCharacterName(name: string): string {
-  let normalized = name.trim().toUpperCase()
-
-  // Remove known extensions
-  for (const ext of CHARACTER_EXTENSIONS) {
-    normalized = normalized.replace(ext, "").trim()
-  }
-
-  // Remove any remaining parenthetical at the end
-  normalized = normalized.replace(/\s*\([^)]*\)\s*$/, "").trim()
-
-  return normalized
+/** A cue's speaker name, without markup or extensions like (V.O.). */
+function normalizeCharacterName(content: string): string {
+  return parseCue(content.replace(/<[^>]+>/g, "")).name
 }
 
 /**
@@ -65,7 +38,7 @@ function extractCharacters(scenes: Scene[], currentSceneId: string): CharacterIn
     if (!scene.elements) return
 
     scene.elements.forEach((element, elementIndex) => {
-      if (element.element_type === "CHARACTER") {
+      if (CUE_TYPES.has(element.element_type)) {
         const normalizedName = normalizeCharacterName(element.content)
 
         if (normalizedName.length === 0) return

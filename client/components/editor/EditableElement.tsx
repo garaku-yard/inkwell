@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect } from "react"
 import { cn } from "@/lib/utils"
-import { SCRIPT_ELEMENT_CONFIG, type ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
+import { DUAL_COLUMN_CLASSES, SCRIPT_ELEMENT_CONFIG, type ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { MessageSquare } from "lucide-react"
 import type { Scene, ProjectElement } from "@/services/project"
 import { SceneHeadingAutocomplete } from "./SceneHeadingAutocomplete"
@@ -30,6 +30,10 @@ interface EditableElementProps {
   /** Unresolved-comment count for this element/scene, derived by the parent from
    *  the shared comment list. Drives the inline badge. */
   unresolvedCommentsCount?: number
+  /** Show an automatic (CONT'D) after this cue: the speaker continues. */
+  continued?: boolean
+  /** Laid out in one column of a dual-dialogue pair. */
+  inDualColumn?: boolean
 }
 
 export const EditableElement = React.memo(
@@ -47,6 +51,8 @@ export const EditableElement = React.memo(
       scenes,
       currentSceneId,
       unresolvedCommentsCount = 0,
+      continued = false,
+      inDualColumn = false,
     } = props
     const isScene = "scene_heading" in element
     const type = isScene ? "SCENE_HEADING" : (element.element_type as ToolbarScriptElementType | "SCENE_HEADING")
@@ -131,7 +137,7 @@ export const EditableElement = React.memo(
       <div
         className={cn(
           "outline-none w-full py-1 text-[12pt] relative block",
-          config.editorClasses,
+          inDualColumn ? DUAL_COLUMN_CLASSES[type] ?? config.editorClasses : config.editorClasses,
           {
             "bg-blue-50 dark:bg-blue-900/20": isActive,
           },
@@ -143,6 +149,7 @@ export const EditableElement = React.memo(
           id={isScene ? `head-${element.id}` : `el-${element.id}`}
           data-id={element.id}
           data-screenplay-text
+          data-continued={continued || undefined}
           data-inline-editor
           data-placeholder={isScene ? "Scene heading..." : getPlaceholderText(type)}
           aria-label={isScene ? "Scene heading" : `${type.toLowerCase()} element`}
@@ -172,7 +179,7 @@ export const EditableElement = React.memo(
             onSuggestionSelect={handleSuggestionSelect}
           />
         )}
-        {!isScene && type === "CHARACTER" && scenes && currentSceneId && (
+        {!isScene && (type === "CHARACTER" || type === "DUAL_DIALOG") && scenes && currentSceneId && (
           <CharacterAutocomplete
             elementRef={ref}
             isActive={isActive}
@@ -221,7 +228,7 @@ function getPlaceholderText(type: ToolbarScriptElementType | "SCENE_HEADING") {
     case "SEQUENCE":
       return "MONTAGE - SEQUENCE NAME"
     case "DUAL_DIALOG":
-      return "Dual dialogue..."
+      return "SECOND CHARACTER"
     default:
       return "Type here..."
   }

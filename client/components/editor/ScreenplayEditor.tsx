@@ -34,6 +34,7 @@ import { useExportToast } from "@/lib/export/use-export-toast"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { ScreenplayExportDialog } from "./screenplay/ScreenplayExportDialog"
+import { continuedCueIds, groupSpeeches } from "@/lib/screenplay/speech"
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
 
 type ScriptItem = { type: "SCENE_HEADING"; data: Scene } | { type: "ELEMENT"; data: ProjectElement }
@@ -65,9 +66,12 @@ const US_LETTER: SheetMetrics = {
   pageNumber: { position: "top-right", render: (n) => `Page ${n}` },
 }
 
-/** One renderable unit on a screenplay page — a scene heading or an element,
- *  carrying its precomputed owning-scene id so renderBlock stays dumb. */
-type ScreenplayBlock = { key: string; item: ScriptItem; currentSceneId: string }
+/** One renderable unit on a screenplay page — a scene heading, an element, or
+ *  a dual-dialogue pair laid out as two columns — carrying its precomputed
+ *  owning-scene id so renderBlock stays dumb. */
+type ScreenplayBlock =
+  | { key: string; kind: "item"; item: ScriptItem; currentSceneId: string }
+  | { key: string; kind: "dual"; left: ProjectElement[]; right: ProjectElement[]; currentSceneId: string }
 
 // Page-height estimate constants, ported verbatim from the old EditorPane so the
 // page count is byte-for-byte identical (US Letter: 9in content × 96 DPI).
@@ -75,11 +79,21 @@ const PAGE_CONTENT_HEIGHT = 9 * 96 // 864px
 const LINE_HEIGHT = 24 // 12pt at 1.5 line-height
 const ELEMENT_PADDING = 8 // py-1 = 4px top + 4px bottom
 
-function estimateScreenplayBlock(b: ScreenplayBlock): number {
-  const content = b.item.type === "SCENE_HEADING" ? b.item.data.scene_heading : b.item.data.content
-  const lines = Math.max(1, Math.ceil((content?.length || 0) / 60))
+function estimateText(content: string | undefined, charsPerLine: number): number {
+  const lines = Math.max(1, Math.ceil((content?.length || 0) / charsPerLine))
   return lines * LINE_HEIGHT + ELEMENT_PADDING
 }
+
+function estimateScreenplayBlock(b: ScreenplayBlock): number {
+  if (b.kind === "dual") {
+    // Each column is about half the line; the taller column sets the height.
+    const column = (elements: ProjectElement[]) => elements.reduce((sum, el) => sum + estimateText(el.content, 28), 0)
+    return Math.max(column(b.left), column(b.right))
+  }
+  return estimateText(b.item.type === "SCENE_HEADING" ? b.item.data.scene_heading : b.item.data.content, 60)
+}
+
+const plainText = (html: string) => html.replace(/<[^>]+>/g, "")
 
 
 /** Interactive empty state for a script with no scenes yet. Focusable, and
@@ -424,33 +438,58 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   // old EditorPane's verbatim, so the page count is identical; no
   // startsNewSheetBefore — a scene mid-page is correct for screenplays.
   const pages = useMemo<ScreenplayBlock[][]>(() => {
-    const blocks: ScreenplayBlock[] = flattenedScriptItems.map((item) => ({
-      key: item.data.id,
-      item,
-      currentSceneId: item.type === "SCENE_HEADING" ? item.data.id : (item.data.scene_id || ""),
-    }))
+    const blocks: ScreenplayBlock[] = (project.scenes ?? []).flatMap((scene): ScreenplayBlock[] => [
+      { key: scene.id, kind: "item", item: { type: "SCENE_HEADING", data: scene }, currentSceneId: scene.id },
+      ...groupSpeeches(scene.elements ?? []).map((run): ScreenplayBlock => run.kind === "dual"
+        ? { key: `dual-${run.left[0].id}`, kind: "dual", left: run.left, right: run.right, currentSceneId: scene.id }
+        : { key: run.element.id, kind: "item", item: { type: "ELEMENT", data: run.element }, currentSceneId: run.element.scene_id || scene.id }),
+    ])
     return paginate(blocks, estimateScreenplayBlock, { maxHeight: PAGE_CONTENT_HEIGHT })
-  }, [flattenedScriptItems])
+  }, [project.scenes])
 
-  const renderBlock = useCallback(
-    (b: ScreenplayBlock) => (
-      <div className="relative">
+  // Cues that show an automatic (CONT'D): the same speaker again in a scene.
+  const continuedIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const scene of project.scenes ?? []) {
+      for (const id of continuedCueIds(scene.elements ?? [], (el) => plainText(el.content))) ids.add(id)
+    }
+    return ids
+  }, [project.scenes])
+
+  // Turning a cue into (or out of) a second-speaker cue moves elements into
+  // or out of a two-column block, which remounts them. Give focus back to the
+  // element the writer was in.
+  const dualSignature = pages.flat().filter((b) => b.kind === "dual").map((b) => b.key).join(",")
+  const previousDualSignature = useRef(dualSignature)
+  useEffect(() => {
+    if (previousDualSignature.current === dualSignature) return
+    previousDualSignature.current = dualSignature
+    const active = document.activeElement
+    if (activeElementId && !(active instanceof HTMLElement && active.isContentEditable)) {
+      focusElementAtEnd(activeElementId, 0)
+    }
+  }, [dualSignature, activeElementId, focusElementAtEnd])
+
+  const renderElement = useCallback(
+    (data: ProjectElement | Scene, currentSceneId: string, inDualColumn = false) => (
         <EditableElement
-          ref={(el) => { elementRefs.current.set(b.item.data.id, el) }}
-          element={b.item.data}
+          key={data.id}
+          ref={(el) => { elementRefs.current.set(data.id, el) }}
+          element={data}
           onContentChange={handleContentChange}
           onFinalizeUpdate={handleFinalizeUpdate}
           onKeyDown={handleKeyDown}
           activeElementId={activeElementId}
           onFocus={handleFocus}
           onBlur={handleBlur}
-          focusAtEnd={focusAtEndId === b.item.data.id}
+          focusAtEnd={focusAtEndId === data.id}
           onFocusHandled={handleFocusHandled}
           scenes={allScenes}
-          currentSceneId={b.currentSceneId}
-          unresolvedCommentsCount={unresolvedCountByElement.get(b.item.data.id) ?? 0}
+          currentSceneId={currentSceneId}
+          unresolvedCommentsCount={unresolvedCountByElement.get(data.id) ?? 0}
+          continued={continuedIds.has(data.id)}
+          inDualColumn={inDualColumn}
         />
-      </div>
     ),
     [
       handleContentChange,
@@ -463,7 +502,20 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       handleFocusHandled,
       allScenes,
       unresolvedCountByElement,
+      continuedIds,
     ],
+  )
+
+  const renderBlock = useCallback(
+    (b: ScreenplayBlock) => b.kind === "dual" ? (
+      <div className="relative grid grid-cols-2 gap-x-[0.3in]" role="group" aria-label="Dual dialogue">
+        <div>{b.left.map((el) => renderElement(el, b.currentSceneId, true))}</div>
+        <div>{b.right.map((el) => renderElement(el, b.currentSceneId, true))}</div>
+      </div>
+    ) : (
+      <div className="relative">{renderElement(b.item.data, b.currentSceneId)}</div>
+    ),
+    [renderElement],
   )
 
   const [showSubmissionExport, setShowSubmissionExport] = useState(false)

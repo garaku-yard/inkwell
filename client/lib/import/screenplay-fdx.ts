@@ -23,6 +23,12 @@ const FDX_TO_INTERNAL: Record<string, string> = {
   "Act Break": "NEW_ACT",
 }
 
+/** Inkwell element types an `InkwellType` attribute may restore. */
+const INKWELL_TYPES = new Set([
+  "ACTION", "CHARACTER", "PARENTHETICAL", "DIALOG", "TRANSITION", "SHOT", "TEXT",
+  "NEW_ACT", "END_ACT", "LYRICS", "SEQUENCE", "DUAL_DIALOG",
+])
+
 export interface ParsedFdxElement {
   /** Internal element_type string (`ACTION`, `CHARACTER`, etc.). */
   type: string
@@ -121,23 +127,21 @@ export function parseFdx(xml: string): ParsedFdx {
   // Only the root Content is script body. Header, Footer, and TitlePage
   // contain Paragraph nodes too, but are never screenplay elements.
   const bodyContent = [...root.children].find(node => node.tagName === "Content")
-  const allParagraphs = bodyContent?.getElementsByTagName("Paragraph") ?? []
 
   const scenes: ParsedFdxScene[] = []
   const warnings: string[] = []
   const unsupportedStyles: string[] = []
   let current: ParsedFdxScene | null = null
 
-  for (let i = 0; i < allParagraphs.length; i++) {
-    const p = allParagraphs[i]
+  const addParagraph = (p: Element, dualSide: "left" | "right" | null) => {
     const type = p.getAttribute("Type") ?? "Action"
     const text = paragraphText(p)
-    if (!text) continue
+    if (!text) return
 
     if (type === "Scene Heading") {
       current = { heading: text, elements: [] }
       scenes.push(current)
-      continue
+      return
     }
 
     if (!current) {
@@ -147,14 +151,31 @@ export function parseFdx(xml: string): ParsedFdx {
       scenes.push(current)
     }
 
-    const internal = type === "Act Break" && p.getAttribute("InkwellType") === "END_ACT" ? "END_ACT" : FDX_TO_INTERNAL[type] ?? "ACTION"
-    if (!FDX_TO_INTERNAL[type] && !warnings.includes(type)) warnings.push(type)
+    const marked = p.getAttribute("InkwellType") ?? ""
+    let internal = INKWELL_TYPES.has(marked) ? marked : FDX_TO_INTERNAL[type] ?? "ACTION"
+    if (!FDX_TO_INTERNAL[type] && !INKWELL_TYPES.has(marked) && !warnings.includes(type)) warnings.push(type)
+    if (dualSide === "right" && internal === "CHARACTER") internal = "DUAL_DIALOG"
 
     const content = type === "Parenthetical"
       ? `(${paragraphHtml(p, unsupportedStyles).replace(/^\(|\)$/g, "")})`
       : paragraphHtml(p, unsupportedStyles)
 
     current.elements.push({ type: internal, content })
+  }
+
+  for (const p of [...(bodyContent?.children ?? [])].filter(node => node.tagName === "Paragraph")) {
+    const dual = [...p.children].find(node => node.tagName === "DualDialogue")
+    if (!dual) {
+      addParagraph(p, null)
+      continue
+    }
+    // Final Draft nests both speeches of a dual-dialogue pair in one typeless
+    // paragraph; the second Character inside opens the right-hand column.
+    let side: "left" | "right" | null = null
+    for (const inner of [...dual.children].filter(node => node.tagName === "Paragraph")) {
+      if (inner.getAttribute("Type") === "Character") side = side === null ? "left" : "right"
+      addParagraph(inner, side)
+    }
   }
 
   // An empty script body is valid when the file still has a title page.
