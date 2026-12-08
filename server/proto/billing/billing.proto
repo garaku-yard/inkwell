@@ -16,7 +16,8 @@ message Plan {
   string billing_interval = 6; // "monthly", "yearly"
   int32 max_projects = 7;
   int32 max_collaborators_per_project = 8;
-  bool ai_features_enabled = 9;
+  reserved 9; // was ai_features_enabled: never set, always false
+  reserved "ai_features_enabled";
   bool priority_support = 10;
   bool business_workspaces = 11; // tier may create org (business) workspaces
   int32 ai_requests_per_month = 12; // managed-AI monthly request allowance; 0 ⇒ unlimited

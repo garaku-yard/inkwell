@@ -19,7 +19,6 @@ const FREE_TIER: MyBilling = {
   aiTokensUsed: 0,
   maxProjects: -1,
   maxCollaboratorsPerProject: -1,
-  aiFeaturesEnabled: false,
   prioritySupport: false,
 }
 

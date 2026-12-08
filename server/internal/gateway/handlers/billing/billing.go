@@ -134,7 +134,6 @@ type myBillingDTO struct {
 	Seats                      int32  `json:"seats"`                      // purchased seats (per-seat tiers); 0 when no subscription
 	MaxProjects                int64  `json:"maxProjects"`                // -1 means unlimited (matches tierDTO)
 	MaxCollaboratorsPerProject int64  `json:"maxCollaboratorsPerProject"` // -1 means unlimited
-	AIFeaturesEnabled          bool   `json:"aiFeaturesEnabled"`
 	PrioritySupport            bool   `json:"prioritySupport"`
 	AITokensPerMonth           int64  `json:"aiTokensPerMonth"` // managed-AI monthly token allowance; -1 unlimited
 	AITokensUsed               int64  `json:"aiTokensUsed"`     // managed-AI tokens used this calendar month
@@ -186,7 +185,6 @@ func (h *BillingHandler) GetMyBilling(w http.ResponseWriter, r *http.Request) {
 				Status:                     "none",
 				MaxProjects:                unlimitedNeg(plan.GetMaxProjects()),
 				MaxCollaboratorsPerProject: unlimitedNeg(plan.GetMaxCollaboratorsPerProject()),
-				AIFeaturesEnabled:          plan.GetAiFeaturesEnabled(),
 				PrioritySupport:            plan.GetPrioritySupport(),
 				AITokensPerMonth:           unlimitedNeg64(plan.GetAiTokensPerMonth()),
 			}
