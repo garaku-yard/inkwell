@@ -84,6 +84,19 @@ export function groupSpeeches<E extends ElementLike>(elements: E[]): SpeechRun<E
 }
 
 /**
+ * The cue type to store for a cue placed at `index` in one scene's elements
+ * (the elements before it in script order). `DUAL_DIALOG` stays dual only
+ * when a `CHARACTER` speech ends right before it, the pairing
+ * `groupSpeeches` lays out; with no first speaker it becomes `CHARACTER`.
+ */
+export function cueTypeAt<E extends ElementLike>(elements: E[], index: number, type: string): string {
+  if (type !== "DUAL_DIALOG") return type
+  let before = index - 1
+  while (before >= 0 && SPEECH_TYPES.has(elements[before].element_type)) before--
+  return before >= 0 && elements[before].element_type === "CHARACTER" ? type : "CHARACTER"
+}
+
+/**
  * Ids of the cues in one scene that print with an automatic (CONT'D): the
  * same speaker speaks again after other material in the same scene. Cues in
  * a dual pair never continue and reset the speaker, as do act breaks; a cue
