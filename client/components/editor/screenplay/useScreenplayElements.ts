@@ -10,6 +10,7 @@ import {
 } from "@/services/project"
 import { deleteScriptElement, updateScriptElement, deleteScene } from "@/services/editor"
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
+import { cueTypeAt } from "@/lib/screenplay/speech"
 
 /** Discriminated union mirroring ScreenplayEditor's local `ScriptItem` —
  *  the flat list of scenes interleaved with their elements that the
@@ -65,16 +66,35 @@ export function useScreenplayElements({
   userId,
   toast,
 }: UseScreenplayElementsOptions) {
+  // Dual dialogue pairs with the speech just before it. Placed where there is
+  // no first speaker, a Dual cue is stored as a plain character cue instead,
+  // and the writer is told why.
+  const resolveCueType = useCallback(
+    <T extends ToolbarScriptElementType | "SCENE_HEADING">(elements: ProjectElement[], index: number, type: T): T => {
+      const resolved = cueTypeAt(elements, index, type) as T
+      if (resolved !== type) {
+        toast({
+          title: "Added as a character cue",
+          description: "Dual pairs with the speaker before it. Add a character cue first.",
+        })
+      }
+      return resolved
+    },
+    [toast],
+  )
+
   const handleInsertElement = useCallback(
-    (type: ToolbarScriptElementType, targetElementId?: string, isTargetScene?: boolean) => {
+    (requestedType: ToolbarScriptElementType, targetElementId?: string, isTargetScene?: boolean) => {
       const idToInsertAfter = targetElementId || activeElementId
       let sceneId = ""
+      let sceneElements: ProjectElement[] = []
       let insertIndex = -1
 
       if (idToInsertAfter && project.scenes) {
         for (const scene of project.scenes) {
           if (isTargetScene && scene.id === idToInsertAfter) {
             sceneId = scene.id
+            sceneElements = scene.elements ?? []
             insertIndex = 0
             break
           }
@@ -82,6 +102,7 @@ export function useScreenplayElements({
           const foundIndex = scene.elements?.findIndex((el) => el.id === idToInsertAfter) ?? -1
           if (foundIndex !== -1) {
             sceneId = scene.id
+            sceneElements = scene.elements ?? []
             insertIndex = foundIndex + 1
             break
           }
@@ -89,6 +110,7 @@ export function useScreenplayElements({
       } else if (allScenes.length > 0) {
         const lastScene = allScenes[allScenes.length - 1]
         sceneId = lastScene.id
+        sceneElements = lastScene.elements ?? []
         insertIndex = lastScene.elements?.length || 0
       }
 
@@ -102,6 +124,7 @@ export function useScreenplayElements({
         return
       }
 
+      const type = resolveCueType(sceneElements, insertIndex, requestedType)
       const newElementData = {
         scene_id: sceneId,
         element_type: type,
@@ -144,16 +167,20 @@ export function useScreenplayElements({
       scrollToElement,
       focusElementAtEnd,
       setProject,
+      resolveCueType,
     ],
   )
 
   const handleTransformElement = useCallback(
-    (newType: ToolbarScriptElementType | "SCENE_HEADING") => {
+    (requestedType: ToolbarScriptElementType | "SCENE_HEADING") => {
+      let newType = requestedType
       if (!activeElementId || !userId || !project.id) return
 
       let elementToTransform: ProjectElement | null = null
       let sceneToTransform: Scene | null = null
       let parentSceneId: string | null = null
+      let elementIndex = -1
+      let parentElements: ProjectElement[] = []
 
       for (const scene of project.scenes || []) {
         if (scene.id === activeElementId) {
@@ -164,6 +191,8 @@ export function useScreenplayElements({
         if (foundIndex !== -1) {
           elementToTransform = scene.elements![foundIndex]
           parentSceneId = scene.id
+          elementIndex = foundIndex
+          parentElements = scene.elements!
           break
         }
       }
@@ -236,6 +265,7 @@ export function useScreenplayElements({
 
         const targetScene = project.scenes?.find((s) => s.id === targetSceneId)
         const insertIndex = targetScene?.elements?.length || 0
+        newType = resolveCueType(targetScene?.elements ?? [], insertIndex, newType)
 
         const newElementData = {
           scene_id: targetSceneId,
@@ -278,6 +308,7 @@ export function useScreenplayElements({
 
       // Case 3: Transform Element → Element (same type check)
       if (elementToTransform) {
+        newType = resolveCueType(parentElements, elementIndex, newType)
         if (elementToTransform.element_type === newType) return
 
         setProject((prevProject) => {
@@ -328,6 +359,7 @@ export function useScreenplayElements({
       focusElementAtEnd,
       setProject,
       setActiveElementType,
+      resolveCueType,
     ],
   )
 
