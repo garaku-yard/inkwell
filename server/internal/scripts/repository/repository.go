@@ -495,7 +495,29 @@ func (r *scriptElementRepository) CreateScriptElement(ctx context.Context, eleme
 		}
 	}
 
-	_, err := r.db.ExecContext(ctx, query,
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// Positions are unique within a scene. Inserting at one that is taken
+	// moves it and every later row down one, so a tie can't reorder on read.
+	if sceneID != nil {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE script_elements
+			SET line_number = line_number + 1, updated_at = $3
+			WHERE scene_id = $1 AND deleted_at IS NULL AND line_number >= $2
+			  AND EXISTS (
+			    SELECT 1 FROM script_elements
+			    WHERE scene_id = $1 AND deleted_at IS NULL AND line_number = $2
+			  )
+		`, sceneID, element.LineNumber, element.UpdatedAt); err != nil {
+			return err
+		}
+	}
+
+	if _, err := tx.ExecContext(ctx, query,
 		element.ID,
 		element.ProjectID,
 		sceneID,
@@ -505,9 +527,11 @@ func (r *scriptElementRepository) CreateScriptElement(ctx context.Context, eleme
 		formattingJSON,
 		element.CreatedAt,
 		element.UpdatedAt,
-	)
+	); err != nil {
+		return err
+	}
 
-	return err
+	return tx.Commit()
 }
 func (r *scriptElementRepository) GetScriptElement(ctx context.Context, elementID uuid.UUID) (*domain.ProjectElement, error) {
 	query := `
@@ -557,7 +581,7 @@ func (r *scriptElementRepository) GetSceneElements(ctx context.Context, sceneID 
 		SELECT element_id, project_id, scene_id, element_type, content, line_number, formatting, created_at, updated_at
 		FROM script_elements
 		WHERE scene_id = $1 AND deleted_at IS NULL
-		ORDER BY line_number
+		ORDER BY line_number, created_at, element_id
 	`
 
 	rows, err := r.db.QueryContext(ctx, query, sceneID)
