@@ -15,11 +15,15 @@ export interface CreateElementRequest {
   elementOrder: number
   elementType: ProjectElement["element_type"]
   content: string
+  /** Per-element attributes, such as the screenplay revision it was changed in. */
+  formatting?: Record<string, string>
 }
 
 export interface UpdateElementRequest {
   content?: string
   elementType?: ProjectElement["element_type"]
+  /** Replaces the element's attributes as a whole. */
+  formatting?: Record<string, string>
 }
 
 export const updateScriptElement = (

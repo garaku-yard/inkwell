@@ -36,6 +36,8 @@ interface EditableElementProps {
   inDualColumn?: boolean
   /** A scene heading's number, shown in both margins when scene numbers are on. */
   sceneNumber?: string
+  /** The revision set this was last changed in, shown as an asterisk in its colour. */
+  revision?: { label: string; swatch: string }
 }
 
 export const EditableElement = React.memo(
@@ -56,6 +58,7 @@ export const EditableElement = React.memo(
       continued = false,
       inDualColumn = false,
       sceneNumber,
+      revision,
     } = props
     const isScene = "scene_heading" in element
     const type = isScene ? "SCENE_HEADING" : (element.element_type as ToolbarScriptElementType | "SCENE_HEADING")
@@ -180,6 +183,17 @@ export const EditableElement = React.memo(
             <span aria-hidden className="pointer-events-none absolute top-1 -left-[0.6in] w-[0.45in] select-none text-right font-bold text-muted-foreground">{sceneNumber}</span>
             <span aria-hidden className="pointer-events-none absolute top-1 -right-[0.6in] w-[0.45in] select-none font-bold text-muted-foreground">{sceneNumber}</span>
           </>
+        )}
+        {revision && (
+          <span
+            title={revision.label}
+            aria-label={revision.label}
+            style={{ color: revision.swatch }}
+            className={cn(
+              "pointer-events-none absolute top-0.5 select-none font-bold",
+              inDualColumn ? "-right-[0.2in]" : "-right-[0.85in]",
+            )}
+          >*</span>
         )}
         {isScene && (
           <SceneHeadingAutocomplete

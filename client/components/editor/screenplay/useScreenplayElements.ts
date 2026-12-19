@@ -1,5 +1,5 @@
 import type React from "react"
-import { useCallback, type RefObject } from "react"
+import { useCallback, useMemo, type RefObject } from "react"
 
 import {
   createScene,
@@ -12,6 +12,7 @@ import { deleteScriptElement, updateScriptElement, deleteScene } from "@/service
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { cueTypeAt } from "@/lib/screenplay/speech"
 import { insertPosition, placeInserted } from "@/lib/screenplay/positions"
+import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 
 /** Discriminated union mirroring ScreenplayEditor's local `ScriptItem` —
  *  the flat list of scenes interleaved with their elements that the
@@ -46,6 +47,10 @@ interface UseScreenplayElementsOptions {
   focusElementAtEnd: (id: string, delay?: number) => void
   userId: string | undefined
   toast: (input: ToastInput) => void
+  /** The active revision set: new elements and scenes are created marked with it. */
+  revision?: string
+  /** Marks an existing element or heading as changed in the active revision. */
+  onRevised?: (id: string, isScene: boolean) => void
 }
 
 /** Returns the element-mutation handlers ScreenplayEditor binds to its
@@ -66,7 +71,13 @@ export function useScreenplayElements({
   focusElementAtEnd,
   userId,
   toast,
+  revision,
+  onRevised,
 }: UseScreenplayElementsOptions) {
+  // New material counts as revised: it carries the active set from creation.
+  const newFormatting = useMemo(() => (revision ? { revision } : undefined), [revision])
+  const newSceneContent = revision ? writeDocumentMetadata("", { revision }) : ""
+
   // Dual dialogue pairs with the speech just before it. Placed where there is
   // no first speaker, a Dual cue is stored as a plain character cue instead,
   // and the writer is told why.
@@ -131,6 +142,7 @@ export function useScreenplayElements({
         element_type: type,
         content: "",
         line_number: insertPosition(sceneElements, insertIndex),
+        formatting: newFormatting,
       }
 
       createElement(project.id, userId, newElementData)
@@ -160,6 +172,7 @@ export function useScreenplayElements({
       project.scenes,
       project.id,
       activeElementId,
+      newFormatting,
       allScenes,
       userId,
       toast,
@@ -202,7 +215,7 @@ export function useScreenplayElements({
         const sceneIndex = project.scenes?.findIndex((s) => s.id === parentSceneId) ?? 0
         const newSceneData = {
           scene_heading: content,
-          content: "",
+          content: newSceneContent,
           order_index: sceneIndex + 1,
         }
 
@@ -271,6 +284,7 @@ export function useScreenplayElements({
           element_type: newType as ToolbarScriptElementType,
           content: content,
           line_number: insertPosition(targetScene?.elements ?? [], insertIndex),
+          formatting: newFormatting,
         }
 
         createElement(project.id, userId, newElementData)
@@ -323,6 +337,7 @@ export function useScreenplayElements({
         })
 
         setActiveElementType(newType as ToolbarScriptElementType)
+        onRevised?.(activeElementId, false)
 
         updateScriptElement(activeElementId, {
           elementType: newType as ToolbarScriptElementType,
@@ -359,12 +374,26 @@ export function useScreenplayElements({
       setProject,
       setActiveElementType,
       resolveCueType,
+      newFormatting,
+      newSceneContent,
+      onRevised,
     ],
   )
 
   const handleDeleteElement = useCallback(
     (elementIdToDelete: string) => {
       const originalProjectState = project
+
+      // A cut leaves nothing to mark, so the line after it (or before it, or
+      // the heading) carries the revision asterisk instead.
+      const owner = project.scenes?.find((scene) => scene.elements?.some((el) => el.id === elementIdToDelete))
+      if (owner && onRevised) {
+        const siblings = owner.elements ?? []
+        const at = siblings.findIndex((el) => el.id === elementIdToDelete)
+        const neighbour = siblings[at + 1] ?? siblings[at - 1]
+        if (neighbour) onRevised(neighbour.id, false)
+        else onRevised(owner.id, true)
+      }
 
       const deletedItemIndex = flattenedScriptItems.findIndex(
         (item) => item.data.id === elementIdToDelete,
@@ -393,7 +422,7 @@ export function useScreenplayElements({
         setProject(originalProjectState)
       })
     },
-    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject],
+    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject, onRevised],
   )
 
   const handleDeleteScene = useCallback(
@@ -515,6 +544,7 @@ export function useScreenplayElements({
         return { ...prevProject, scenes: newScenes }
       })
 
+      onRevised?.(elementId, false)
       updateScriptElement(elementId, {
         elementType: newType,
         content: currentContent,
@@ -528,7 +558,7 @@ export function useScreenplayElements({
         })
       })
     },
-    [project, userId, toast, setProject],
+    [project, userId, toast, setProject, onRevised],
   )
 
   const handleNavigateToPrevious = useCallback(
@@ -578,7 +608,7 @@ export function useScreenplayElements({
 
     const newSceneData = {
       scene_heading: "",
-      content: "",
+      content: newSceneContent,
       order_index: project.scenes?.length || 0,
     }
 
@@ -597,6 +627,7 @@ export function useScreenplayElements({
       })
   }, [
     project.id,
+    newSceneContent,
     project.scenes,
     userId,
     scrollToElement,

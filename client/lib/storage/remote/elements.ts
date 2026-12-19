@@ -23,7 +23,7 @@ export const elements: ElementStorage = {
         element_type: input.elementType,
         content: input.content,
         line_number: input.elementOrder,
-        formatting: {},
+        formatting: input.formatting ?? {},
       },
     })
     return res.element

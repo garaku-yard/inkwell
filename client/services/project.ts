@@ -254,6 +254,7 @@ export const createElement = (
     elementOrder: elementData.line_number ?? 0,
     elementType: elementData.element_type,
     content: elementData.content,
+    formatting: elementData.formatting,
   })
 
 export const updateElementContent = (
