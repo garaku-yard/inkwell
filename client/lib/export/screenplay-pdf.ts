@@ -17,6 +17,8 @@ const MARGIN_BOTTOM = 72 // 1"
 const TEXT_W = PAGE_W - MARGIN_LEFT - MARGIN_RIGHT // 432pt = 6"
 const FONT_SIZE = 12
 const LINE_H = 14 // ~1 line in Courier 12pt
+/** The printable height of a body page: the unit a scene's length is measured in. */
+const BODY_H = PAGE_H - MARGIN_TOP - MARGIN_BOTTOM
 
 // Horizontal offsets from MARGIN_LEFT (in points)
 const COL = {
@@ -47,6 +49,26 @@ const DUAL = {
   parentheticalWidth: 144,
   dialogue: 0,
   dialogueWidth: 180, // 2.5"
+}
+
+/** Where one scene sits in the printed script. Offsets are points down the
+ *  body text, page after page, so `end - start` is the scene's printed length. */
+export interface SceneLayout {
+  sceneId: string
+  /** The body page its heading prints on, from 1 (the title page isn't counted). */
+  page: number
+  start: number
+  end: number
+}
+
+/** How the script paginates when printed: what reports measure lengths by. */
+export interface ScreenplayLayout {
+  pages: number
+  /** The printable height of one page, in the same units as the offsets. */
+  pageHeight: number
+  scenes: SceneLayout[]
+  /** The body page each printed element starts on. */
+  elementPages: Map<string, number>
 }
 
 /** A block's printable text with its authored colours, trimmed. */
@@ -108,7 +130,7 @@ function writeTitlePage(doc: jsPDF, title: string, page: TitlePage, anonymous: b
   right.forEach((row, index) => doc.text(row, PAGE_W - MARGIN_RIGHT, bottom - (right.length - 1 - index) * LINE_H, { align: "right" }))
 }
 
-function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): jsPDF {
+function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): { doc: jsPDF; layout: ScreenplayLayout } {
   const doc = new jsPDF({
     unit: "pt",
     format: "letter",
@@ -121,6 +143,11 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   let y = MARGIN_TOP
   let page = 1
   let characterCue = ""
+  const layout: ScreenplayLayout = { pages: 0, pageHeight: BODY_H, scenes: [], elementPages: new Map() }
+  /** The cursor as an offset down the body text, across pages. */
+  const offset = () => (page - 1) * BODY_H + (y - MARGIN_TOP)
+  /** Elements whose page is the one their first printed row lands on. */
+  let unplaced: string[] = []
 
   function ensureSpace(needed: number) {
     if (y + needed > PAGE_H - MARGIN_BOTTOM) {
@@ -152,6 +179,8 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
 
   /** Draws one row at an absolute baseline, in the block's colours. */
   function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
+    for (const id of unplaced) layout.elementPages.set(id, page)
+    unplaced = []
     let start = 0
     if (source) {
       const found = source.block.text.indexOf(line, source.cursor)
@@ -293,6 +322,9 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     const heading = screenplayText(scene.scene_heading || "SCENE")
     const headingLines = wrapText(doc, heading.text, MAX_W.scene)
     ensureSpace(LINE_H * headingLines.length)
+    unplaced = [] // an element that printed nothing has no page
+    const sceneLayout: SceneLayout = { sceneId: scene.id, page, start: offset(), end: 0 }
+    layout.scenes.push(sceneLayout)
     const number = numbers?.get(scene.id)
     if (number) {
       // Both margins, level with the heading's first line, as shooting scripts print them.
@@ -305,10 +337,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
 
     for (const run of groupSpeeches(elements)) {
       if (run.kind === "dual") {
+        unplaced = [...run.left, ...run.right].map(element => element.id)
         writeDual(run.left, run.right, continued)
         continue
       }
       const el = run.element
+      unplaced = [el.id]
       const block = screenplayText(el.content || "")
       const content = block.text
       if (!content) continue
@@ -383,14 +417,24 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
         }
       }
     }
+    sceneLayout.end = offset()
   }
 
-  return doc
+  layout.pages = page
+  return { doc, layout }
 }
+
+/** How the script paginates, without saving anything: reports read lengths from it. */
+export function screenplayLayout(project: FullProject): ScreenplayLayout {
+  return buildScreenplayPDF(project).layout
+}
+
+/** A block's plain printed text, for reports and counts. */
+export const screenplayPlainText = (content: string): string => screenplayText(content).text
 
 /** Produces PDF bytes without opening a save dialog (Drive backup path). */
 export function renderScreenplayPdfBytes(project: FullProject, options: ScreenplaySubmissionOptions = {}): Uint8Array {
-  return new Uint8Array(buildScreenplayPDF(project, options).output("arraybuffer"))
+  return new Uint8Array(buildScreenplayPDF(project, options).doc.output("arraybuffer"))
 }
 
 export function exportScreenplayToPDF(project: FullProject, options: ScreenplaySubmissionOptions = {}): Promise<SaveResult> {
