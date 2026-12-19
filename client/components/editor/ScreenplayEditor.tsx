@@ -40,6 +40,7 @@ import { continuedCueIds, groupSpeeches } from "@/lib/screenplay/speech"
 import { readTitlePage, withTitlePage, type TitlePage } from "@/lib/project-metadata"
 import { TitlePageDialog } from "./screenplay/TitlePageDialog"
 import { SceneNumbersMenu } from "./screenplay/SceneNumbersMenu"
+import { ReportsDialog } from "./screenplay/ReportsDialog"
 import { lockedSceneNumber, readScreenplaySettings, sceneNumbers, withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
@@ -605,6 +606,15 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     },
   })
 
+  const exportReportCsv = (name: string, csv: string) => void runExport({
+    extension: "csv", projectTitle: project.title,
+    run: async () => {
+      const { saveExport } = await import("@/lib/export/save-file")
+      const slug = project.title.replace(/[^a-z0-9]/gi, "_").toLowerCase() || "screenplay"
+      return saveExport(`${slug}_${name}.csv`, csv, "text/csv")
+    },
+  })
+
   return (
     <>
     <ScreenplayExportDialog open={showSubmissionExport} onOpenChange={setShowSubmissionExport} onExport={exportSubmission} titlePage={readTitlePage(project.metadata)} />
@@ -648,6 +658,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
             onLock={lockSceneNumbers}
             onUnlock={unlockSceneNumbers}
           />
+          <ReportsDialog project={project} onExportCsv={exportReportCsv} />
         </>}
         importItems={[
           {
