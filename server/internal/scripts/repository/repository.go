@@ -628,14 +628,25 @@ func (r *scriptElementRepository) GetSceneElements(ctx context.Context, sceneID 
 }
 func (r *scriptElementRepository) UpdateScriptElement(ctx context.Context, element *domain.ProjectElement) error {
 	query := `
-		UPDATE script_elements 
-		SET content = $2, updated_at = $3
+		UPDATE script_elements
+		SET content = $2, element_type = $3, formatting = $4, updated_at = $5
 		WHERE element_id = $1
 	`
+
+	formattingJSON := "{}"
+	if len(element.Formatting) > 0 {
+		jsonBytes, err := json.Marshal(element.Formatting)
+		if err != nil {
+			return err
+		}
+		formattingJSON = string(jsonBytes)
+	}
 
 	_, err := r.db.ExecContext(ctx, query,
 		element.ID,
 		element.Content,
+		element.Type,
+		formattingJSON,
 		element.UpdatedAt,
 	)
 

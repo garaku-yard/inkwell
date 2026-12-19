@@ -842,7 +842,14 @@ func (h *ScriptsHandler) UpdateElement(ctx context.Context, req *scriptspb.Updat
 	callerRole := callerRoleFromProto(req.CallerRole)
 
 	// Update element through service
-	updatedElement, err := h.service.UpdateElementContent(ctx, userID, elementID, callerRole, &domain.ElementPatch{Content: req.Content, Type: req.Type})
+	patch := &domain.ElementPatch{Content: req.Content, Type: req.Type}
+	if req.SetFormatting {
+		patch.Formatting = req.Formatting
+		if patch.Formatting == nil {
+			patch.Formatting = map[string]string{}
+		}
+	}
+	updatedElement, err := h.service.UpdateElementContent(ctx, userID, elementID, callerRole, patch)
 	if err != nil {
 		return nil, handleServiceError(err)
 	}

@@ -798,8 +798,9 @@ func (h *ScriptsHandler) CreateElement(w http.ResponseWriter, r *http.Request) {
 // content or elementType must be provided in the request body.
 func (h *ScriptsHandler) UpdateElement(w http.ResponseWriter, r *http.Request) {
 	type updateElementBody struct {
-		Content     *string `json:"content"`
-		ElementType *string `json:"elementType"`
+		Content     *string            `json:"content"`
+		ElementType *string            `json:"elementType"`
+		Formatting  *map[string]string `json:"formatting"`
 	}
 
 	handlers.Endpoint[updateElementBody, map[string]interface{}]{
@@ -819,8 +820,8 @@ func (h *ScriptsHandler) UpdateElement(w http.ResponseWriter, r *http.Request) {
 			}
 
 			// At least one field must be provided for update
-			if req.Content == nil && req.ElementType == nil {
-				return nil, apierror.New(apierror.CodeInvalidArgument, http.StatusBadRequest, "Either content or elementType must be provided")
+			if req.Content == nil && req.ElementType == nil && req.Formatting == nil {
+				return nil, apierror.New(apierror.CodeInvalidArgument, http.StatusBadRequest, "Provide content, elementType or formatting")
 			}
 
 			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -843,6 +844,11 @@ func (h *ScriptsHandler) UpdateElement(w http.ResponseWriter, r *http.Request) {
 
 			if req.ElementType != nil {
 				updateReq.Type = req.ElementType
+			}
+
+			if req.Formatting != nil {
+				updateReq.Formatting = *req.Formatting
+				updateReq.SetFormatting = true
 			}
 
 			response, err := h.scriptsClient.UpdateElement(ctx, updateReq)
