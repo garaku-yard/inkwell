@@ -40,7 +40,11 @@ type ProjectElement struct {
 	DeletedAt  *time.Time        `json:"deleted_at,omitempty" db:"deleted_at"`
 }
 
-type ElementPatch struct{ Content, Type *string }
+type ElementPatch struct {
+	Content, Type *string
+	// Formatting, when non-nil, replaces the element's attributes as a whole.
+	Formatting map[string]string
+}
 
 // Scene represents a scene in the screenplay
 type Scene struct {

@@ -889,6 +889,9 @@ func (s *scriptsService) UpdateElementContent(ctx context.Context, userID, eleme
 		}
 		element.Type = *patch.Type
 	}
+	if patch.Formatting != nil {
+		element.Formatting = patch.Formatting
+	}
 	element.UpdatedAt = time.Now()
 
 	// Update through repository

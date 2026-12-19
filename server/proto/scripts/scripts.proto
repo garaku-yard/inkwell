@@ -493,6 +493,10 @@ message UpdateElementRequest {
   // resolving access via handlers.ResolveProjectRole — never derived from
   // client input. Orbit #360: replaces the empty-user_id bypass sentinel.
   CallerRole caller_role = 5;
+  // Replaces the element's formatting attributes when set_formatting is true
+  // (a map can't be optional, and an empty map is a real value).
+  map<string, string> formatting = 6;
+  bool set_formatting = 7;
 }
 
 message UpdateElementResponse {
