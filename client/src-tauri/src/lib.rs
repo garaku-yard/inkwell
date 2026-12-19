@@ -155,6 +155,12 @@ fn sql_migrations() -> Vec<Migration> {
       sql: include_str!("../migrations/0023_project_metadata.sql"),
       kind: MigrationKind::Up,
     },
+    Migration {
+      version: 24,
+      description: "renumber elements that share a line position",
+      sql: include_str!("../migrations/0024_unique_element_positions.sql"),
+      kind: MigrationKind::Up,
+    },
   ]
 }
 

@@ -15,6 +15,19 @@ export const elements: ElementStorage = {
       [input.sceneId],
     )
     const projectId = sceneRows[0]?.project_id ?? ""
+    // Positions are unique within a scene. Inserting at one that is taken
+    // moves it and every later row down one, so a tie can't reorder on reload.
+    const later = await db.select<Array<{ id: string; line_number: number }>>(
+      "SELECT id, line_number FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL AND line_number >= ?",
+      [input.sceneId, input.elementOrder],
+    )
+    if (later.some((row) => row.line_number === input.elementOrder)) {
+      await db.execute(
+        "UPDATE script_elements SET line_number = line_number + 1, updated_at = ? WHERE scene_id = ? AND deleted_at IS NULL AND line_number >= ?",
+        [ts, input.sceneId, input.elementOrder],
+      )
+      for (const row of later) await markDirty(db, "element", projectId, row.id)
+    }
     await db.execute(
       `INSERT INTO script_elements (id, project_id, scene_id, element_type, content, line_number, formatting_json, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?)`,
@@ -40,7 +53,7 @@ export const elements: ElementStorage = {
   listForScene: async (sceneId) => {
     const db = await getDb()
     const rows = await db.select<ElementRow[]>(
-      "SELECT * FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL ORDER BY line_number",
+      "SELECT * FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL ORDER BY line_number, created_at, id",
       [sceneId],
     )
     return rows.map(toElement)
@@ -97,7 +110,7 @@ export const elements: ElementStorage = {
       sql += " AND line_number <= ?"
       args.push(endLine)
     }
-    sql += " ORDER BY line_number"
+    sql += " ORDER BY line_number, created_at, id"
     const rows = await db.select<ElementRow[]>(sql, args)
     return rows.map(toElement)
   },

@@ -11,6 +11,7 @@ import {
 import { deleteScriptElement, updateScriptElement, deleteScene } from "@/services/editor"
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { cueTypeAt } from "@/lib/screenplay/speech"
+import { insertPosition, placeInserted } from "@/lib/screenplay/positions"
 
 /** Discriminated union mirroring ScreenplayEditor's local `ScriptItem` —
  *  the flat list of scenes interleaved with their elements that the
@@ -129,7 +130,7 @@ export function useScreenplayElements({
         scene_id: sceneId,
         element_type: type,
         content: "",
-        line_number: Math.max(insertIndex, 1),
+        line_number: insertPosition(sceneElements, insertIndex),
       }
 
       createElement(project.id, userId, newElementData)
@@ -138,9 +139,7 @@ export function useScreenplayElements({
             const newScenes =
               prevProject.scenes?.map((scene) => {
                 if (scene.id !== sceneId) return scene
-                const newElements = [...(scene.elements || [])]
-                newElements.splice(insertIndex, 0, createdElement)
-                return { ...scene, elements: newElements }
+                return { ...scene, elements: placeInserted(scene.elements ?? [], insertIndex, createdElement) }
               }) || []
             return { ...prevProject, scenes: newScenes }
           })
@@ -271,7 +270,7 @@ export function useScreenplayElements({
           scene_id: targetSceneId,
           element_type: newType as ToolbarScriptElementType,
           content: content,
-          line_number: Math.max(insertIndex, 1),
+          line_number: insertPosition(targetScene?.elements ?? [], insertIndex),
         }
 
         createElement(project.id, userId, newElementData)
