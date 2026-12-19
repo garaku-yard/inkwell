@@ -63,7 +63,7 @@ export const projects: ProjectStorage = {
     const scenes = await Promise.all(
       sceneRows.map(async (s) => {
         const elementRows = await (await getDb()).select<ElementRow[]>(
-          "SELECT * FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL ORDER BY line_number",
+          "SELECT * FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL ORDER BY line_number, created_at, id",
           [s.id],
         )
         return {
