@@ -89,6 +89,24 @@ describe("element positions", () => {
   })
 })
 
+describe("element formatting", () => {
+  beforeEach(() => {
+    current = database(23)
+    h.getDb.mockReset().mockImplementation(async () => current.db)
+  })
+
+  it("is stored on create, replaced on update, and left alone by other updates", async () => {
+    const created = await elements.create({
+      projectId, sceneId, elementType: "ACTION", content: "A", elementOrder: 0, formatting: { revision: "blue" },
+    })
+    expect(created.formatting).toEqual({ revision: "blue" })
+    await elements.update(created.id, { content: "A2" })
+    expect((await elements.listForScene(sceneId, "local"))[0].formatting).toEqual({ revision: "blue" })
+    const updated = await elements.update(created.id, { formatting: { revision: "pink" } })
+    expect(updated).toMatchObject({ content: "A2", formatting: { revision: "pink" } })
+  })
+})
+
 describe("migration 0024", () => {
   it("renumbers tied scenes in the order they reloaded in, and queues them for sync", () => {
     const { sqlite } = database(23)

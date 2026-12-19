@@ -6,6 +6,9 @@ import { saveExport, type SaveResult } from "@/lib/export/save-file"
 import { continuedCueIds, groupSpeeches, parseCue } from "@/lib/screenplay/speech"
 import { readTitlePage, type TitlePage } from "@/lib/project-metadata"
 import { lockedSceneNumber, readScreenplaySettings, sceneNumbers } from "@/lib/screenplay/scene-numbers"
+import {
+  elementRevision, latestRevision, readRevisions, revisionDate, sceneRevision, type RevisionSet,
+} from "@/lib/screenplay/revisions"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -93,13 +96,19 @@ function pageNumber(doc: jsPDF, n: number) {
 export interface ScreenplaySubmissionOptions {
   /** Leave out the authors, credit, contact and notes, for blind reading. */
   anonymous?: boolean
+  /** Print the newest revision's asterisks and page headers, and the revision
+   *  history on the title page. On unless turned off. */
+  revisionMarks?: boolean
 }
+
+/** "Blue Rev. 12/19/26", as a revised page's header reads. */
+const revisionLabel = (set: RevisionSet) => `${set.color} Rev. ${revisionDate(set.date)}`
 
 const lines = (text: string | undefined) => (text ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [])
 
 /** The title page: title, credit, authors and source centred a third of the
  *  way down; contact lower left; draft and notes lower right. */
-function writeTitlePage(doc: jsPDF, title: string, page: TitlePage, anonymous: boolean) {
+function writeTitlePage(doc: jsPDF, title: string, page: TitlePage, anonymous: boolean, history: RevisionSet[]) {
   doc.setFont("Courier", "normal")
   doc.setFontSize(FONT_SIZE)
   const centre = (texts: string[], startY: number) => {
@@ -126,7 +135,7 @@ function writeTitlePage(doc: jsPDF, title: string, page: TitlePage, anonymous: b
   const bottom = PAGE_H - MARGIN_BOTTOM
   const contact = anonymous ? [] : lines(page.contact)
   contact.forEach((row, index) => doc.text(row, MARGIN_LEFT, bottom - (contact.length - 1 - index) * LINE_H))
-  const right = [...lines(page.draftDate), ...(anonymous ? [] : lines(page.notes))]
+  const right = [...history.map(revisionLabel), ...lines(page.draftDate), ...(anonymous ? [] : lines(page.notes))]
   right.forEach((row, index) => doc.text(row, PAGE_W - MARGIN_RIGHT, bottom - (right.length - 1 - index) * LINE_H, { align: "right" }))
 }
 
@@ -148,6 +157,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   const offset = () => (page - 1) * BODY_H + (y - MARGIN_TOP)
   /** Elements whose page is the one their first printed row lands on. */
   let unplaced: string[] = []
+  const revisions = readRevisions(project.metadata)
+  const latest = options.revisionMarks === false ? undefined : latestRevision(revisions)
+  /** Whether the rows being drawn belong to something changed in the newest revision. */
+  let revised = false
+  /** Body pages that carry a revision asterisk. */
+  const revisedPages = new Set<number>()
 
   function ensureSpace(needed: number) {
     if (y + needed > PAGE_H - MARGIN_BOTTOM) {
@@ -181,6 +196,10 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
     for (const id of unplaced) layout.elementPages.set(id, page)
     unplaced = []
+    if (revised) {
+      doc.text("*", PAGE_W - 30, atY)
+      revisedPages.add(page)
+    }
     let start = 0
     if (source) {
       const found = source.block.text.indexOf(line, source.cursor)
@@ -296,7 +315,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     characterCue = ""
   }
 
-  writeTitlePage(doc, project.title, readTitlePage(project.metadata), options.anonymous === true)
+  writeTitlePage(doc, project.title, readTitlePage(project.metadata), options.anonymous === true, latest ? revisions.sets : [])
 
   doc.addPage()
   page = 1
@@ -325,6 +344,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     unplaced = [] // an element that printed nothing has no page
     const sceneLayout: SceneLayout = { sceneId: scene.id, page, start: offset(), end: 0 }
     layout.scenes.push(sceneLayout)
+    revised = !!latest && sceneRevision(scene) === latest.id
     const number = numbers?.get(scene.id)
     if (number) {
       // Both margins, level with the heading's first line, as shooting scripts print them.
@@ -338,11 +358,13 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     for (const run of groupSpeeches(elements)) {
       if (run.kind === "dual") {
         unplaced = [...run.left, ...run.right].map(element => element.id)
+        revised = !!latest && [...run.left, ...run.right].some((element) => elementRevision(element) === latest.id)
         writeDual(run.left, run.right, continued)
         continue
       }
       const el = run.element
       unplaced = [el.id]
+      revised = !!latest && elementRevision(el) === latest.id
       const block = screenplayText(el.content || "")
       const content = block.text
       if (!content) continue
@@ -418,6 +440,16 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       }
     }
     sceneLayout.end = offset()
+  }
+
+  // A page with the newest changes says so in its header, beside the page number.
+  if (latest) {
+    for (const body of revisedPages) {
+      doc.setPage(body + 1) // the title page comes first
+      doc.setFont("Courier", "normal")
+      doc.setFontSize(FONT_SIZE)
+      doc.text(revisionLabel(latest), PAGE_W - MARGIN_RIGHT - 48, MARGIN_TOP - LINE_H, { align: "right" })
+    }
   }
 
   layout.pages = page

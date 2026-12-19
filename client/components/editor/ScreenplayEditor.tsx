@@ -41,8 +41,20 @@ import { readTitlePage, withTitlePage, type TitlePage } from "@/lib/project-meta
 import { TitlePageDialog } from "./screenplay/TitlePageDialog"
 import { SceneNumbersMenu } from "./screenplay/SceneNumbersMenu"
 import { ReportsDialog } from "./screenplay/ReportsDialog"
+import { RevisionsMenu } from "./screenplay/RevisionsMenu"
 import { lockedSceneNumber, readScreenplaySettings, sceneNumbers, withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
+import { updateScriptElement } from "@/services/editor"
+import {
+  elementRevision, markedFormatting, readRevisions, revisionDate, revisionSwatch, sceneRevision, startRevision, withRevisions,
+  type Revisions,
+} from "@/lib/screenplay/revisions"
+
+/** Today as YYYY-MM-DD in the writer's own time zone. */
+const localDate = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+}
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
 
 type ScriptItem = { type: "SCENE_HEADING"; data: Scene } | { type: "ELEMENT"; data: ProjectElement }
@@ -184,12 +196,47 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     focusId: activeScene?.id,
     focusLabel: inlineLabelText(activeScene?.scene_heading ?? "") || "Untitled",
   })
+  // While a revision set is active, the first real edit to an element or a
+  // heading stamps it with the set, so it prints with the set's asterisk.
+  // `content` is the edited text: an edit that leaves it as stored marks nothing.
+  const activeRevision = readRevisions(project.metadata).active
+  const projectRef = useRef(project)
+  projectRef.current = project
+  const marked = useRef(new Set<string>())
+  const markRevised = useCallback((id: string, isScene: boolean, content?: string) => {
+    if (!activeRevision || !user?.id || id.startsWith("new-") || marked.current.has(`${id}:${activeRevision}`)) return
+    const scenes = projectRef.current.scenes ?? []
+    if (isScene) {
+      const scene = scenes.find((s) => s.id === id)
+      if (!scene || sceneRevision(scene) === activeRevision || content === scene.scene_heading) return
+      marked.current.add(`${id}:${activeRevision}`)
+      const next = writeDocumentMetadata(scene.content ?? "", { revision: activeRevision })
+      setScenes((current) => current.map((s) => (s.id === id ? { ...s, content: next } : s)))
+      void updateSceneContent(id, user.id, next).catch(() => marked.current.delete(`${id}:${activeRevision}`))
+      return
+    }
+    const element = scenes.flatMap((s) => s.elements ?? []).find((el) => el.id === id)
+    if (!element || content === element.content) return
+    const formatting = markedFormatting(element.formatting, activeRevision)
+    if (!formatting) return
+    marked.current.add(`${id}:${activeRevision}`)
+    setScenes((current) => current.map((s) => ({
+      ...s,
+      elements: s.elements?.map((el) => (el.id === id ? { ...el, formatting } : el)),
+    })))
+    void updateScriptElement(id, { formatting }).catch(() => marked.current.delete(`${id}:${activeRevision}`))
+  }, [activeRevision, user?.id, setScenes])
+  const scheduleRevisedSave = useCallback((id: string, content: string, isScene: boolean) => {
+    scheduleSave(id, content, isScene)
+    markRevised(id, isScene, content)
+  }, [scheduleSave, markRevised])
+
   const { handleContentChange, refreshDocument } = useEditorDocument({
     projectId: project.id,
     userId: user?.id,
     units: project.scenes ?? [],
     setUnits: setScenes,
-    scheduleSave,
+    scheduleSave: scheduleRevisedSave,
     broadcastEdit,
     updateStateOnChange: false,
     skipTemporaryIds: true,
@@ -366,6 +413,8 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     focusElementAtEnd,
     userId: user?.id,
     toast,
+    revision: activeRevision,
+    onRevised: markRevised,
   })
 
   const keyMap = useMemo(() => createScreenplayKeymap({
@@ -464,6 +513,14 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     return paginate(blocks, estimateScreenplayBlock, { maxHeight: PAGE_CONTENT_HEIGHT })
   }, [project.scenes])
 
+  // Each revision set's on-screen mark, by set id.
+  const revisionMarks = useMemo(
+    () => new Map(readRevisions(project.metadata).sets.map((set) => [
+      set.id, { label: `${set.color} revision, ${revisionDate(set.date)}`, swatch: revisionSwatch(set.color) },
+    ])),
+    [project.metadata],
+  )
+
   // Cues that show an automatic (CONT'D): the same speaker again in a scene.
   const continuedIds = useMemo(() => {
     const ids = new Set<string>()
@@ -506,6 +563,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
           unresolvedCommentsCount={unresolvedCountByElement.get(data.id) ?? 0}
           continued={continuedIds.has(data.id)}
           sceneNumber={"scene_heading" in data ? displayedNumbers?.get(data.id) : undefined}
+          revision={revisionMarks.get("scene_heading" in data ? sceneRevision(data) ?? "" : elementRevision(data) ?? "")}
           inDualColumn={inDualColumn}
         />
     ),
@@ -522,6 +580,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       unresolvedCountByElement,
       continuedIds,
       displayedNumbers,
+      revisionMarks,
     ],
   )
 
@@ -543,6 +602,17 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     const metadata = withTitlePage(project.metadata, titlePage)
     const saved = await updateProject(project.id, user.id, { metadata })
     setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
+  }
+
+  const saveRevisions = async (change: (current: Revisions) => Revisions, failure: string) => {
+    if (!user?.id) return
+    const metadata = withRevisions(project.metadata, change(readRevisions(project.metadata)))
+    try {
+      const saved = await updateProject(project.id, user.id, { metadata })
+      setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
+    } catch {
+      toast({ title: failure, description: "Your script is unchanged. Try again.", variant: "destructive" })
+    }
   }
 
   const setSceneNumbersShown = async (shown: boolean) => {
@@ -617,7 +687,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
 
   return (
     <>
-    <ScreenplayExportDialog open={showSubmissionExport} onOpenChange={setShowSubmissionExport} onExport={exportSubmission} titlePage={readTitlePage(project.metadata)} />
+    <ScreenplayExportDialog open={showSubmissionExport} onOpenChange={setShowSubmissionExport} onExport={exportSubmission} titlePage={readTitlePage(project.metadata)} latestRevision={readRevisions(project.metadata).sets.at(-1)?.color} />
     <ProjectShell
       projectId={project.id}
       title={project.title}
@@ -659,6 +729,12 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
             onUnlock={unlockSceneNumbers}
           />
           <ReportsDialog project={project} onExportCsv={exportReportCsv} />
+          <RevisionsMenu
+            revisions={readRevisions(project.metadata)}
+            onStart={() => void saveRevisions((current) => startRevision(current, localDate()), "Couldn't start the revision")}
+            onStop={() => void saveRevisions((current) => ({ sets: current.sets }), "Couldn't stop marking")}
+            onResume={() => void saveRevisions((current) => ({ sets: current.sets, active: current.sets.at(-1)?.id }), "Couldn't resume the revision")}
+          />
         </>}
         importItems={[
           {

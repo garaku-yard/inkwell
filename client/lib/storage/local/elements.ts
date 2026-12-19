@@ -30,7 +30,7 @@ export const elements: ElementStorage = {
     }
     await db.execute(
       `INSERT INTO script_elements (id, project_id, scene_id, element_type, content, line_number, formatting_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         projectId,
@@ -38,6 +38,7 @@ export const elements: ElementStorage = {
         input.elementType,
         input.content,
         input.elementOrder,
+        JSON.stringify(input.formatting ?? {}),
         ts,
         ts,
       ],
@@ -71,6 +72,10 @@ export const elements: ElementStorage = {
     if (patch.elementType !== undefined) {
       sets.push("element_type = ?")
       args.push(patch.elementType)
+    }
+    if (patch.formatting !== undefined) {
+      sets.push("formatting_json = ?")
+      args.push(JSON.stringify(patch.formatting))
     }
     sets.push("updated_at = ?")
     args.push(ts)
