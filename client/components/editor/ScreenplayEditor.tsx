@@ -43,11 +43,11 @@ import { SceneNumbersMenu } from "./screenplay/SceneNumbersMenu"
 import { ReportsDialog } from "./screenplay/ReportsDialog"
 import { RevisionsMenu } from "./screenplay/RevisionsMenu"
 import { lockedSceneNumber, readScreenplaySettings, sceneNumbers, withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
-import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
+import { readDocumentMetadata, writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { updateScriptElement } from "@/services/editor"
 import {
-  elementRevision, markedFormatting, readRevisions, revisionDate, revisionSwatch, sceneRevision, startRevision, withRevisions,
-  type Revisions,
+  CUT_SEPARATOR, elementRevisionDetail, readRevisions, revisedFormatting, sceneRevisionDetail, revisionDate, revisionSwatch, startRevision, withRevisions,
+  type RevisionDetail, type Revisions,
 } from "@/lib/screenplay/revisions"
 
 /** Today as YYYY-MM-DD in the writer's own time zone. */
@@ -206,23 +206,31 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   // While a revision set is active, the first real edit to an element or a
   // heading stamps it with the set, so it prints with the set's asterisk.
   // `content` is the edited text: an edit that leaves it as stored marks nothing.
+  // The first mark in a set keeps the line as it read before, for the margin
+  // popover; `cut` is text deleted beside the line.
   const activeRevision = readRevisions(project.metadata).active
   const marked = useRef(new Set<string>())
-  const markRevised = useCallback((id: string, isScene: boolean, content?: string) => {
-    if (!activeRevision || !user?.id || id.startsWith("new-") || marked.current.has(`${id}:${activeRevision}`)) return
+  const markRevised = useCallback((id: string, isScene: boolean, content?: string, cut?: string) => {
+    if (!activeRevision || !user?.id || id.startsWith("new-")) return
+    if (!cut && marked.current.has(`${id}:${activeRevision}`)) return
     const scenes = projectRef.current.scenes ?? []
     if (isScene) {
       const scene = scenes.find((s) => s.id === id)
-      if (!scene || sceneRevision(scene) === activeRevision || content === scene.scene_heading) return
+      if (!scene) return
+      const metadata = readDocumentMetadata(scene.content ?? "")
+      const already = metadata.revision === activeRevision
+      if ((already && !cut) || (!already && content === scene.scene_heading)) return
       marked.current.add(`${id}:${activeRevision}`)
-      const next = writeDocumentMetadata(scene.content ?? "", { revision: activeRevision })
+      const next = writeDocumentMetadata(scene.content ?? "", already
+        ? { revisionCut: metadata.revisionCut ? `${metadata.revisionCut}${CUT_SEPARATOR}${cut}` : cut }
+        : { revision: activeRevision, revisionBefore: scene.scene_heading, revisionCut: cut })
       setScenes((current) => current.map((s) => (s.id === id ? { ...s, content: next } : s)))
       void updateSceneContent(id, user.id, next).catch(() => marked.current.delete(`${id}:${activeRevision}`))
       return
     }
     const element = scenes.flatMap((s) => s.elements ?? []).find((el) => el.id === id)
     if (!element || content === element.content) return
-    const formatting = markedFormatting(element.formatting, activeRevision)
+    const formatting = revisedFormatting(element, activeRevision, cut)
     if (!formatting) return
     marked.current.add(`${id}:${activeRevision}`)
     setScenes((current) => current.map((s) => ({
@@ -231,6 +239,10 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     })))
     void updateScriptElement(id, { formatting }).catch(() => marked.current.delete(`${id}:${activeRevision}`))
   }, [activeRevision, user?.id, setScenes])
+  const markRevisedNearby = useCallback(
+    (id: string, isScene: boolean, cut?: string) => markRevised(id, isScene, undefined, cut),
+    [markRevised],
+  )
   const scheduleRevisedSave = useCallback((id: string, content: string, isScene: boolean) => {
     scheduleSave(id, content, isScene)
     markRevised(id, isScene, content)
@@ -419,7 +431,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     userId: user?.id,
     toast,
     revision: activeRevision,
-    onRevised: markRevised,
+    onRevised: markRevisedNearby,
     onSceneDeleted: (scene) => {
       void saveMetadata((metadata) => withSceneOmitted(metadata, lockedSceneNumber(scene.content)), "Couldn't keep the deleted scene's number")
     },
@@ -537,10 +549,40 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   // Each revision set's on-screen mark, by set id.
   const revisionMarks = useMemo(
     () => new Map(readRevisions(project.metadata).sets.map((set) => [
-      set.id, { label: `${set.color} revision, ${revisionDate(set.date)}`, swatch: revisionSwatch(set.color) },
+      set.id, { color: set.color, label: `${set.color} revision, ${revisionDate(set.date)}`, swatch: revisionSwatch(set.color) },
     ])),
     [project.metadata],
   )
+
+  // What each marked line's asterisk says when opened: how it read before
+  // its set first changed it, or that the set added it, and what was cut beside it.
+  const revisionNotes = useMemo(() => {
+    const notes = new Map<string, { label: string; swatch: string; lines: string[] }>()
+    // The editor doesn't write typing back into project state, so the stored
+    // "before" is shown as is rather than compared with the line's text.
+    const note = (id: string, detail: RevisionDetail | undefined, type?: string) => {
+      const mark = detail && revisionMarks.get(detail.revision)
+      if (!detail || !mark) return
+      const lines: string[] = []
+      if (detail.before === undefined && !detail.cut) lines.push(`Added in ${mark.color}.`)
+      if (detail.before !== undefined) {
+        lines.push(`Before: ${inlineLabelText(detail.before).trim() || "(empty)"}`)
+        if (type && detail.beforeType && detail.beforeType !== type) {
+          lines.push(`Was ${SCRIPT_ELEMENT_CONFIG[detail.beforeType as keyof typeof SCRIPT_ELEMENT_CONFIG]?.tooltip ?? detail.beforeType}.`)
+        }
+      }
+      for (const cut of detail.cut?.split(CUT_SEPARATOR) ?? []) {
+        const text = inlineLabelText(cut).trim()
+        if (text) lines.push(`Cut here: ${text}`)
+      }
+      notes.set(id, { label: mark.label, swatch: mark.swatch, lines })
+    }
+    for (const scene of project.scenes ?? []) {
+      note(scene.id, sceneRevisionDetail(scene))
+      for (const el of scene.elements ?? []) note(el.id, elementRevisionDetail(el), el.element_type)
+    }
+    return notes
+  }, [project.scenes, revisionMarks])
 
   // Cues that show an automatic (CONT'D): the same speaker again in a scene.
   const continuedIds = useMemo(() => {
@@ -584,7 +626,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
           unresolvedCommentsCount={unresolvedCountByElement.get(data.id) ?? 0}
           continued={continuedIds.has(data.id)}
           sceneNumber={"scene_heading" in data ? displayedNumbers?.get(data.id) : undefined}
-          revision={revisionMarks.get("scene_heading" in data ? sceneRevision(data) ?? "" : elementRevision(data) ?? "")}
+          revision={revisionNotes.get(data.id)}
           inDualColumn={inDualColumn}
         />
     ),
@@ -601,7 +643,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       unresolvedCountByElement,
       continuedIds,
       displayedNumbers,
-      revisionMarks,
+      revisionNotes,
     ],
   )
 

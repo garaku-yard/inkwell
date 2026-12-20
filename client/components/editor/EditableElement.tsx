@@ -4,6 +4,7 @@ import React, { useCallback, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { DUAL_COLUMN_CLASSES, SCRIPT_ELEMENT_CONFIG, type ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { MessageSquare } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import type { Scene, ProjectElement } from "@/services/project"
 import { SceneHeadingAutocomplete } from "./SceneHeadingAutocomplete"
 import { CharacterAutocomplete } from "./CharacterAutocomplete"
@@ -36,8 +37,9 @@ interface EditableElementProps {
   inDualColumn?: boolean
   /** A scene heading's number, shown in both margins when scene numbers are on. */
   sceneNumber?: string
-  /** The revision set this was last changed in, shown as an asterisk in its colour. */
-  revision?: { label: string; swatch: string }
+  /** The revision set this was last changed in, shown as an asterisk in its
+   *  colour; clicking it shows `lines` (how it read before, what was cut). */
+  revision?: { label: string; swatch: string; lines: string[] }
 }
 
 export const EditableElement = React.memo(
@@ -185,15 +187,29 @@ export const EditableElement = React.memo(
           </>
         )}
         {revision && (
-          <span
-            title={revision.label}
-            aria-label={revision.label}
-            style={{ color: revision.swatch }}
-            className={cn(
-              "pointer-events-none absolute top-0.5 select-none font-bold",
-              inDualColumn ? "-right-[0.2in]" : "-right-[0.85in]",
-            )}
-          >*</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                contentEditable={false}
+                aria-label={`${revision.label}: show what changed`}
+                style={{ color: revision.swatch }}
+                className={cn(
+                  "absolute top-0 select-none rounded px-1 font-bold leading-[1.5] hover:bg-muted",
+                  inDualColumn ? "-right-[0.25in]" : "-right-[0.9in]",
+                )}
+              >*</button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 font-sans text-sm" onOpenAutoFocus={(e) => e.preventDefault()}>
+              <p className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: revision.swatch }} />
+                {revision.label}
+              </p>
+              {revision.lines.map((line, index) => (
+                <p key={index} className="whitespace-pre-wrap break-words py-0.5">{line}</p>
+              ))}
+            </PopoverContent>
+          </Popover>
         )}
         {isScene && (
           <SceneHeadingAutocomplete

@@ -49,8 +49,9 @@ interface UseScreenplayElementsOptions {
   toast: (input: ToastInput) => void
   /** The active revision set: new elements and scenes are created marked with it. */
   revision?: string
-  /** Marks an existing element or heading as changed in the active revision. */
-  onRevised?: (id: string, isScene: boolean) => void
+  /** Marks an existing element or heading as changed in the active revision;
+   *  `cut` is text deleted beside it. */
+  onRevised?: (id: string, isScene: boolean, cut?: string) => void
   /** Called once a scene is deleted, with the scene as it was. */
   onSceneDeleted?: (scene: Scene) => void
 }
@@ -394,8 +395,12 @@ export function useScreenplayElements({
         const siblings = owner.elements ?? []
         const at = siblings.findIndex((el) => el.id === elementIdToDelete)
         const neighbour = siblings[at + 1] ?? siblings[at - 1]
-        if (neighbour) onRevised(neighbour.id, false)
-        else onRevised(owner.id, true)
+        // A line added in this set and cut again was never on a page: no note.
+        const gone = siblings[at]
+        const addedNow = gone?.formatting?.revision === revision && gone.formatting.revisionBefore === undefined
+        const cut = (!addedNow && gone?.content) || undefined
+        if (neighbour) onRevised(neighbour.id, false, cut)
+        else onRevised(owner.id, true, cut)
       }
 
       const deletedItemIndex = flattenedScriptItems.findIndex(
@@ -425,7 +430,7 @@ export function useScreenplayElements({
         setProject(originalProjectState)
       })
     },
-    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject, onRevised],
+    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject, onRevised, revision],
   )
 
   const handleDeleteScene = useCallback(
