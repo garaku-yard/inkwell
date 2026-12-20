@@ -51,6 +51,8 @@ interface UseScreenplayElementsOptions {
   revision?: string
   /** Marks an existing element or heading as changed in the active revision. */
   onRevised?: (id: string, isScene: boolean) => void
+  /** Called once a scene is deleted, with the scene as it was. */
+  onSceneDeleted?: (scene: Scene) => void
 }
 
 /** Returns the element-mutation handlers ScreenplayEditor binds to its
@@ -73,6 +75,7 @@ export function useScreenplayElements({
   toast,
   revision,
   onRevised,
+  onSceneDeleted,
 }: UseScreenplayElementsOptions) {
   // New material counts as revised: it carries the active set from creation.
   const newFormatting = useMemo(() => (revision ? { revision } : undefined), [revision])
@@ -448,12 +451,15 @@ export function useScreenplayElements({
         return { ...prevProject, scenes: newScenes }
       })
 
-      deleteScene(sceneIdToDelete).catch((err) => {
-        console.error("Failed to delete scene:", err)
-        setProject(originalProjectState)
-      })
+      const deleted = project.scenes?.find((scene) => scene.id === sceneIdToDelete)
+      deleteScene(sceneIdToDelete)
+        .then(() => { if (deleted) onSceneDeleted?.(deleted) })
+        .catch((err) => {
+          console.error("Failed to delete scene:", err)
+          setProject(originalProjectState)
+        })
     },
-    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject],
+    [project, flattenedScriptItems, scrollToElement, focusElementAtEnd, setProject, onSceneDeleted],
   )
 
   const handleSelectAll = useCallback(
