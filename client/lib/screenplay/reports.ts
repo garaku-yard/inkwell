@@ -57,7 +57,8 @@ export interface SceneRow {
   place: string
   location: string
   time: string
-  page: number
+  /** The page it starts on, as printed: "12", or "12A" with pages locked. */
+  page: string
   eighths: number
   /** Speakers in the order they first speak in the scene. */
   characters: string[]
@@ -70,7 +71,7 @@ export interface CharacterRow {
   words: number
   scenes: number
   firstScene: string
-  firstPage: number
+  firstPage: string
 }
 
 export interface LocationRow {
@@ -98,6 +99,7 @@ export function screenplayReports(project: FullProject): ScreenplayReports {
   const numbers = sceneNumbers(scenes, scene => lockedSceneNumber(scene.content))
   const placed = new Map(layout.scenes.map(scene => [scene.sceneId, scene]))
   const eighth = layout.pageHeight / 8
+  const label = (page: number | undefined) => (page ? layout.labels[page - 1] ?? String(page) : "")
 
   const sceneRows: SceneRow[] = []
   const characters = new Map<string, CharacterRow & { seen: Set<string> }>()
@@ -112,7 +114,7 @@ export function screenplayReports(project: FullProject): ScreenplayReports {
     const number = numbers.get(scene.id) ?? String(index + 1)
     const row: SceneRow = {
       sceneId: scene.id, number, heading, ...parseHeading(heading),
-      page: position?.page ?? 0, eighths: Math.max(1, Math.round(length / eighth)), characters: [],
+      page: label(position?.page), eighths: Math.max(1, Math.round(length / eighth)), characters: [],
     }
 
     let speaker: (CharacterRow & { seen: Set<string> }) | undefined
@@ -127,7 +129,7 @@ export function screenplayReports(project: FullProject): ScreenplayReports {
         }
         speaker = characters.get(name)
         if (!speaker) {
-          speaker = { name, speeches: 0, words: 0, scenes: 0, firstScene: number, firstPage: layout.elementPages.get(element.id) ?? row.page, seen: new Set() }
+          speaker = { name, speeches: 0, words: 0, scenes: 0, firstScene: number, firstPage: label(layout.elementPages.get(element.id)) || row.page, seen: new Set() }
           characters.set(name, speaker)
         }
         speaker.speeches++

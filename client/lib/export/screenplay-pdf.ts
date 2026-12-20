@@ -9,6 +9,7 @@ import { lockedSceneNumber, readScreenplaySettings, sceneNumbers } from "@/lib/s
 import {
   elementRevision, latestRevision, readRevisions, revisionDate, sceneRevision, type RevisionSet,
 } from "@/lib/screenplay/revisions"
+import { PageLabeller, compareSceneNumbers, omittedToPrint, readLockedPages } from "@/lib/screenplay/locked-pages"
 
 // US Letter in points (72pt = 1 inch)
 const PAGE_W = 612
@@ -70,8 +71,13 @@ export interface ScreenplayLayout {
   /** The printable height of one page, in the same units as the offsets. */
   pageHeight: number
   scenes: SceneLayout[]
-  /** The body page each printed element starts on. */
+  /** The body page each printed scene heading and element starts on. */
   elementPages: Map<string, number>
+  /** Each body page's printed number: 1, 2, … or, with pages locked, 12A, 12-13. */
+  labels: string[]
+  /** The scene or element each body page starts with, or null when it starts
+   *  partway through one. Locking pages records these. */
+  pageStarts: Array<string | null>
 }
 
 /** A block's printable text with its authored colours, trimmed. */
@@ -86,11 +92,10 @@ function wrapText(doc: jsPDF, text: string, maxWidth: number): string[] {
   return doc.splitTextToSize(text, maxWidth)
 }
 
-function pageNumber(doc: jsPDF, n: number) {
+function pageNumber(doc: jsPDF, label: string) {
   doc.setFontSize(FONT_SIZE)
   doc.setFont("Courier", "normal")
-  const label = `${n}.`
-  doc.text(label, PAGE_W - MARGIN_RIGHT, MARGIN_TOP - LINE_H, { align: "right" })
+  doc.text(`${label}.`, PAGE_W - MARGIN_RIGHT, MARGIN_TOP - LINE_H, { align: "right" })
 }
 
 export interface ScreenplaySubmissionOptions {
@@ -152,7 +157,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   let y = MARGIN_TOP
   let page = 1
   let characterCue = ""
-  const layout: ScreenplayLayout = { pages: 0, pageHeight: BODY_H, scenes: [], elementPages: new Map() }
+  const layout: ScreenplayLayout = {
+    pages: 0, pageHeight: BODY_H, scenes: [], elementPages: new Map(), labels: [], pageStarts: [],
+  }
+  const labeller = new PageLabeller(readLockedPages(project.metadata))
+  /** Whether anything has printed on the current page yet. */
+  let pageHasRows = false
   /** The cursor as an offset down the body text, across pages. */
   const offset = () => (page - 1) * BODY_H + (y - MARGIN_TOP)
   /** Elements whose page is the one their first printed row lands on. */
@@ -164,13 +174,27 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   /** Body pages that carry a revision asterisk. */
   const revisedPages = new Set<number>()
 
+  /** Starts the next body page; numbered as an overflow unless it opens a locked page. */
+  function newPage(locked?: number) {
+    doc.addPage()
+    page++
+    y = MARGIN_TOP
+    pageHasRows = false
+    if (locked === undefined) labeller.overflowPage()
+    else labeller.lockedPage(locked, false)
+  }
+
+  /** Before a scene or element prints: one that opens a locked page starts it. */
+  function startItem(ids: string[]) {
+    const opened = ids.map(id => labeller.opens(id)).filter((index): index is number => index !== undefined)
+    if (!opened.length) return
+    const index = Math.min(...opened)
+    if (pageHasRows) newPage(index)
+    else labeller.lockedPage(index, true)
+  }
+
   function ensureSpace(needed: number) {
-    if (y + needed > PAGE_H - MARGIN_BOTTOM) {
-      doc.addPage()
-      page++
-      pageNumber(doc, page)
-      y = MARGIN_TOP
-    }
+    if (y + needed > PAGE_H - MARGIN_BOTTOM) newPage()
   }
 
   function writeBlock(
@@ -194,6 +218,8 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
 
   /** Draws one row at an absolute baseline, in the block's colours. */
   function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
+    if (!pageHasRows) layout.pageStarts[page - 1] = unplaced[0] ?? null
+    pageHasRows = true
     for (const id of unplaced) layout.elementPages.set(id, page)
     unplaced = []
     if (revised) {
@@ -240,10 +266,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       if (y + LINE_H * (hasMore ? 2 : 1) > PAGE_H - MARGIN_BOTTOM) {
         if (index > 0) {
           doc.text("(MORE)", MARGIN_LEFT + COL.dialogue + MAX_W.dialogue, y, { align: "right" })
-          doc.addPage()
-          page++
-          pageNumber(doc, page)
-          y = MARGIN_TOP
+          newPage()
           if (characterCue) writeBlock([`${characterCue} (CONT'D)`], COL.character)
         } else ensureSpace(LINE_H * 2)
       }
@@ -319,8 +342,8 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
 
   doc.addPage()
   page = 1
-  pageNumber(doc, page)
   y = MARGIN_TOP
+  labeller.overflowPage()
 
   // Scenes sorted by order_index
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
@@ -329,45 +352,95 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     ? sceneNumbers(scenes, scene => lockedSceneNumber(scene.content))
     : null
 
+  /** A scene number in both margins, level with a heading's first line, as shooting scripts print them. */
+  function marginNumbers(number: string) {
+    doc.setFont("Courier", "bold")
+    doc.text(number, MARGIN_LEFT - 18, y, { align: "right" })
+    doc.text(number, PAGE_W - MARGIN_RIGHT + 18, y)
+    doc.setFont("Courier", "normal")
+  }
+
+  /** The first block that prints after a heading, and the height it needs. */
+  function leadOf(elements: ProjectElement[]): { id: string; height: number } | undefined {
+    for (const run of groupSpeeches(elements)) {
+      if (run.kind === "dual") return { id: run.left[0].id, height: LINE_H * 3 }
+      const el = run.element
+      const text = screenplayText(el.content || "").text
+      if (!text || el.element_type === "NOTE" || el.element_type === "OUTLINE") continue
+      switch (el.element_type) {
+        case "CHARACTER":
+        case "DUAL_DIALOG":
+          return { id: el.id, height: LINE_H * 3 } // blank line, cue, first line of dialogue
+        case "ACTION":
+        case "TEXT":
+          return { id: el.id, height: Math.round(LINE_H * 0.5) + wrapText(doc, text, MAX_W.action).length * LINE_H }
+        default:
+          return { id: el.id, height: LINE_H * 2 }
+      }
+    }
+    return undefined
+  }
+
+  // Deleted scenes whose numbers were locked keep their place as OMITTED,
+  // printed in number order before the first scene that follows them.
+  const omitted = numbers ? omittedToPrint(project.metadata, numbers.values()) : []
+  function writeOmitted(before?: string) {
+    while (omitted.length && (before === undefined || compareSceneNumbers(omitted[0], before) < 0)) {
+      const number = omitted.shift()!
+      startItem([`omitted:${number}`])
+      ensureSpace(LINE_H * 2)
+      y += LINE_H
+      unplaced = [`omitted:${number}`]
+      revised = false // a placeholder isn't a change of its own
+      marginNumbers(number)
+      writeBlock(["OMITTED"], COL.scene, true)
+    }
+  }
+
   for (const scene of scenes) {
     const elements = [...(scene.elements ?? [])].sort(
       (a, b) => a.line_number - b.line_number,
     )
     const continued = continuedCueIds(elements, element => screenplayText(element.content || "").text)
 
-    // Scene heading
-    ensureSpace(LINE_H * 2)
-    y += LINE_H // blank line before scene heading
+    const number = numbers?.get(scene.id)
+    if (number) writeOmitted(number)
+
+    // Scene heading, kept on the page with the first block after it: a
+    // heading never ends a page alone, and moves with a block that opens a
+    // locked page.
     const heading = screenplayText(scene.scene_heading || "SCENE")
     const headingLines = wrapText(doc, heading.text, MAX_W.scene)
-    ensureSpace(LINE_H * headingLines.length)
-    unplaced = [] // an element that printed nothing has no page
+    const lead = leadOf(elements)
+    startItem(lead ? [scene.id, lead.id] : [scene.id])
+    ensureSpace(Math.min(LINE_H * (1 + headingLines.length) + (lead?.height ?? 0), BODY_H))
+    y += LINE_H // blank line before scene heading
+    unplaced = [scene.id] // an element that printed nothing has no page
     const sceneLayout: SceneLayout = { sceneId: scene.id, page, start: offset(), end: 0 }
     layout.scenes.push(sceneLayout)
     revised = !!latest && sceneRevision(scene) === latest.id
-    const number = numbers?.get(scene.id)
-    if (number) {
-      // Both margins, level with the heading's first line, as shooting scripts print them.
-      doc.setFont("Courier", "bold")
-      doc.text(number, MARGIN_LEFT - 18, y, { align: "right" })
-      doc.text(number, PAGE_W - MARGIN_RIGHT + 18, y)
-      doc.setFont("Courier", "normal")
-    }
+    if (number) marginNumbers(number)
     writeBlock(headingLines, COL.scene, true, true, false, rowSource(heading))
 
     for (const run of groupSpeeches(elements)) {
       if (run.kind === "dual") {
-        unplaced = [...run.left, ...run.right].map(element => element.id)
+        const ids = [...run.left, ...run.right].map(element => element.id)
+        startItem(ids)
+        unplaced = ids
         revised = !!latest && [...run.left, ...run.right].some((element) => elementRevision(element) === latest.id)
         writeDual(run.left, run.right, continued)
         continue
       }
       const el = run.element
-      unplaced = [el.id]
       revised = !!latest && elementRevision(el) === latest.id
       const block = screenplayText(el.content || "")
       const content = block.text
-      if (!content) continue
+      if (!content || el.element_type === "NOTE" || el.element_type === "OUTLINE") {
+        unplaced = []
+        continue
+      }
+      startItem([el.id])
+      unplaced = [el.id]
 
       switch (el.element_type) {
         case "ACTION":
@@ -442,6 +515,8 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     sceneLayout.end = offset()
   }
 
+  writeOmitted()
+
   // A page with the newest changes says so in its header, beside the page number.
   if (latest) {
     for (const body of revisedPages) {
@@ -453,6 +528,11 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   }
 
   layout.pages = page
+  layout.labels = labeller.finish()
+  layout.labels.forEach((label, index) => {
+    doc.setPage(index + 2) // the title page comes first
+    pageNumber(doc, label)
+  })
   return { doc, layout }
 }
 

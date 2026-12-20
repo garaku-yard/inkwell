@@ -61,10 +61,10 @@ describe("screenplayReports", () => {
     const reports = screenplayReports(script())
     const [a, b, c] = reports.scenes
     expect(reports.pages).toBeGreaterThan(1)
-    expect(a).toMatchObject({ number: "1", place: "INT.", location: "STATION", time: "NIGHT", page: 1, characters: ["MARA", "JONAS"] })
+    expect(a).toMatchObject({ number: "1", place: "INT.", location: "STATION", time: "NIGHT", page: "1", characters: ["MARA", "JONAS"] })
     expect(b.characters).toEqual(["MARA"])
     expect(b.eighths).toBeGreaterThan(8) // the long speech runs past a page
-    expect(c.page).toBe(reports.pages)
+    expect(c.page).toBe(String(reports.pages))
     expect(c.eighths).toBe(1) // never less than an eighth
     const total = reports.scenes.reduce((sum, row) => sum + row.eighths, 0)
     expect(Math.abs(total - reports.pages * 8)).toBeLessThanOrEqual(8)
@@ -73,7 +73,7 @@ describe("screenplayReports", () => {
   it("counts speeches, words and scenes per character, ignoring extensions and parentheticals", () => {
     const { characters } = screenplayReports(script())
     expect(characters.map(row => row.name)).toEqual(["MARA", "JONAS"])
-    expect(characters[0]).toMatchObject({ speeches: 2, scenes: 2, firstScene: "1", firstPage: 1, words: 3 + 6 * 120 })
+    expect(characters[0]).toMatchObject({ speeches: 2, scenes: 2, firstScene: "1", firstPage: "1", words: 3 + 6 * 120 })
     expect(characters[1]).toMatchObject({ speeches: 1, scenes: 1, words: 2 })
   })
 

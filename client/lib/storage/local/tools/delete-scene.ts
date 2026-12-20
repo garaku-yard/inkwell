@@ -1,6 +1,9 @@
 import { elements } from "../elements"
 import { scenes } from "../scenes"
 import { LOCAL_USER_ID } from "../shared"
+import { projects } from "../projects"
+import { lockedSceneNumber } from "@/lib/screenplay/scene-numbers"
+import { withSceneOmitted } from "@/lib/screenplay/locked-pages"
 import { recordUndo } from "./undo"
 import type { ToolArgs, ToolEntry } from "./types"
 
@@ -66,6 +69,14 @@ export const deleteScene: ToolEntry = {
     const cascaded = await elements.listForScene(scene.id, LOCAL_USER_ID)
 
     await scenes.delete(scene.id)
+
+    // A screenplay scene with a locked number keeps it, printed as OMITTED.
+    const number = lockedSceneNumber(scene.content)
+    if (number) {
+      const project = await projects.getById(ctx.projectId, LOCAL_USER_ID)
+      const metadata = withSceneOmitted(project.metadata, number)
+      if (metadata) await projects.update(ctx.projectId, LOCAL_USER_ID, { metadata })
+    }
 
     const heading = scene.scene_heading || "(untitled scene)"
     await recordUndo({

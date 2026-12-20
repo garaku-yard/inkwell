@@ -55,6 +55,9 @@ const localDate = () => {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
 }
+import {
+  compareSceneNumbers, omittedToPrint, readLockedPages, withLockedPages, withOmittedScenes, withSceneOmitted,
+} from "@/lib/screenplay/locked-pages"
 import type { ScreenplaySubmissionOptions } from "@/lib/export/screenplay-pdf"
 
 type ScriptItem = { type: "SCENE_HEADING"; data: Scene } | { type: "ELEMENT"; data: ProjectElement }
@@ -92,6 +95,7 @@ const US_LETTER: SheetMetrics = {
 type ScreenplayBlock =
   | { key: string; kind: "item"; item: ScriptItem; currentSceneId: string }
   | { key: string; kind: "dual"; left: ProjectElement[]; right: ProjectElement[]; currentSceneId: string }
+  | { key: string; kind: "omitted"; number: string }
 
 // Page-height estimate constants, ported verbatim from the old EditorPane so the
 // page count is byte-for-byte identical (US Letter: 9in content × 96 DPI).
@@ -105,6 +109,7 @@ function estimateText(content: string | undefined, charsPerLine: number): number
 }
 
 function estimateScreenplayBlock(b: ScreenplayBlock): number {
+  if (b.kind === "omitted") return estimateText("OMITTED", 60)
   if (b.kind === "dual") {
     // Each column is about half the line; the taller column sets the height.
     const column = (elements: ProjectElement[]) => elements.reduce((sum, el) => sum + estimateText(el.content, 28), 0)
@@ -159,6 +164,8 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   const { editorFontStack } = useTheme()
   const runExport = useExportToast()
   const [project, setProject] = useState<FullProject>(initialProjectData)
+  const projectRef = useRef(project)
+  projectRef.current = project
   const [activeElementId, setActiveElementId] = useState<string | null>(null)
   const [activeElementType, setActiveElementType] = useState<ToolbarScriptElementType | "SCENE_HEADING" | null>(null)
   const [focusAtEndId, setFocusAtEndId] = useState<string | null>(null)
@@ -200,8 +207,6 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   // heading stamps it with the set, so it prints with the set's asterisk.
   // `content` is the edited text: an edit that leaves it as stored marks nothing.
   const activeRevision = readRevisions(project.metadata).active
-  const projectRef = useRef(project)
-  projectRef.current = project
   const marked = useRef(new Set<string>())
   const markRevised = useCallback((id: string, isScene: boolean, content?: string) => {
     if (!activeRevision || !user?.id || id.startsWith("new-") || marked.current.has(`${id}:${activeRevision}`)) return
@@ -415,6 +420,9 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     toast,
     revision: activeRevision,
     onRevised: markRevised,
+    onSceneDeleted: (scene) => {
+      void saveMetadata((metadata) => withSceneOmitted(metadata, lockedSceneNumber(scene.content)), "Couldn't keep the deleted scene's number")
+    },
   })
 
   const keyMap = useMemo(() => createScreenplayKeymap({
@@ -503,15 +511,28 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   // Pack scene headings + elements onto US-Letter sheets. The estimate is the
   // old EditorPane's verbatim, so the page count is identical; no
   // startsNewSheetBefore — a scene mid-page is correct for screenplays.
+  // With scene numbers shown, a deleted scene's locked number keeps its place as OMITTED.
+  const omitted = useMemo(
+    () => (displayedNumbers ? omittedToPrint(project.metadata, displayedNumbers.values()) : []),
+    [displayedNumbers, project.metadata],
+  )
+
   const pages = useMemo<ScreenplayBlock[][]>(() => {
+    const pending = [...omitted]
+    const omittedBefore = (number: string | undefined): ScreenplayBlock[] => {
+      const count = number === undefined ? pending.length : pending.findIndex((n) => compareSceneNumbers(n, number) >= 0)
+      return pending.splice(0, count < 0 ? pending.length : count).map((n) => ({ key: `omitted-${n}`, kind: "omitted", number: n }))
+    }
     const blocks: ScreenplayBlock[] = (project.scenes ?? []).flatMap((scene): ScreenplayBlock[] => [
+      ...(displayedNumbers?.has(scene.id) ? omittedBefore(displayedNumbers.get(scene.id)) : []),
       { key: scene.id, kind: "item", item: { type: "SCENE_HEADING", data: scene }, currentSceneId: scene.id },
       ...groupSpeeches(scene.elements ?? []).map((run): ScreenplayBlock => run.kind === "dual"
         ? { key: `dual-${run.left[0].id}`, kind: "dual", left: run.left, right: run.right, currentSceneId: scene.id }
         : { key: run.element.id, kind: "item", item: { type: "ELEMENT", data: run.element }, currentSceneId: run.element.scene_id || scene.id }),
     ])
+    blocks.push(...omittedBefore(undefined))
     return paginate(blocks, estimateScreenplayBlock, { maxHeight: PAGE_CONTENT_HEIGHT })
-  }, [project.scenes])
+  }, [project.scenes, omitted, displayedNumbers])
 
   // Each revision set's on-screen mark, by set id.
   const revisionMarks = useMemo(
@@ -585,7 +606,13 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   )
 
   const renderBlock = useCallback(
-    (b: ScreenplayBlock) => b.kind === "dual" ? (
+    (b: ScreenplayBlock) => b.kind === "omitted" ? (
+      <div className="relative py-1 font-bold uppercase text-muted-foreground" aria-label={`Scene ${b.number} omitted`}>
+        <span aria-hidden className="pointer-events-none absolute top-1 -left-[0.6in] w-[0.45in] select-none text-right">{b.number}</span>
+        OMITTED
+        <span aria-hidden className="pointer-events-none absolute top-1 -right-[0.6in] w-[0.45in] select-none">{b.number}</span>
+      </div>
+    ) : b.kind === "dual" ? (
       <div className="relative grid grid-cols-2 gap-x-[0.3in]" role="group" aria-label="Dual dialogue">
         <div>{b.left.map((el) => renderElement(el, b.currentSceneId, true))}</div>
         <div>{b.right.map((el) => renderElement(el, b.currentSceneId, true))}</div>
@@ -604,9 +631,11 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
   }
 
-  const saveRevisions = async (change: (current: Revisions) => Revisions, failure: string) => {
+  /** Saves a change to the project metadata; `change` returns null for no change. */
+  const saveMetadata = async (change: (metadata: FullProject["metadata"]) => FullProject["metadata"] | null, failure: string) => {
     if (!user?.id) return
-    const metadata = withRevisions(project.metadata, change(readRevisions(project.metadata)))
+    const metadata = change(projectRef.current.metadata)
+    if (!metadata) return
     try {
       const saved = await updateProject(project.id, user.id, { metadata })
       setProject((prev) => ({ ...prev, metadata: saved.metadata ?? metadata }))
@@ -614,6 +643,20 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       toast({ title: failure, description: "Your script is unchanged. Try again.", variant: "destructive" })
     }
   }
+
+  const lockPages = async () => {
+    const { screenplayLayout } = await import("@/lib/export/screenplay-pdf")
+    const layout = screenplayLayout(projectRef.current)
+    const locked = layout.labels.map((label, index) => ({ label, start: layout.pageStarts[index] ?? null }))
+    await saveMetadata((metadata) => withLockedPages(metadata, locked), "Couldn't lock the pages")
+    toast({ title: "Pages locked", description: `${locked.length} ${locked.length === 1 ? "page keeps its" : "pages keep their"} numbers. New material goes on A pages.` })
+  }
+
+  const unlockPages = () => void saveMetadata((metadata) => withLockedPages(metadata, undefined), "Couldn't unlock the pages")
+    .then(() => toast({ title: "Pages unlocked", description: "The script paginates from the top again." }))
+
+  const saveRevisions = (change: (current: Revisions) => Revisions, failure: string) =>
+    saveMetadata((metadata) => withRevisions(metadata, change(readRevisions(metadata))), failure)
 
   const setSceneNumbersShown = async (shown: boolean) => {
     if (!user?.id) return
@@ -650,6 +693,8 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
 
   const unlockSceneNumbers = () => {
     void writeSceneNumbers(allScenes.filter((scene) => lockedSceneNumber(scene.content)).map((scene) => ({ scene, number: undefined })))
+      // Renumbered in order, there are no gaps left to mark as OMITTED.
+      .then(() => saveMetadata((metadata) => withOmittedScenes(metadata, []), "Couldn't clear the omitted scenes"))
       .then(() => toast({ title: "Scene numbers unlocked", description: "Scenes are numbered in order again." }))
       .catch(() => toast({ title: "Couldn't unlock every scene number", description: "Try unlocking again.", variant: "destructive" }))
   }
@@ -727,6 +772,9 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
             onShowChange={(shown) => void setSceneNumbersShown(shown)}
             onLock={lockSceneNumbers}
             onUnlock={unlockSceneNumbers}
+            pagesLocked={!!readLockedPages(project.metadata)}
+            onLockPages={() => void lockPages()}
+            onUnlockPages={unlockPages}
           />
           <ReportsDialog project={project} onExportCsv={exportReportCsv} />
           <RevisionsMenu
