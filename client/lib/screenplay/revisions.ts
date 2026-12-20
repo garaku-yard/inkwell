@@ -75,6 +75,25 @@ export function startRevision(revisions: Revisions, date: string, id = crypto.ra
   return { sets: [...revisions.sets, set], active: set.id }
 }
 
+/**
+ * Takes back the newest set, for one started by mistake. Only the newest can
+ * go, and only while nothing carries its mark: then no page has its colour.
+ * Marking stops; the set before it isn't reopened.
+ */
+export function removeLatestRevision(revisions: Revisions, inUse: boolean): Revisions | null {
+  const latest = latestRevision(revisions)
+  if (!latest || inUse) return null
+  return { sets: revisions.sets.slice(0, -1) }
+}
+
+/** Whether any heading or line carries the mark of `revision`. */
+export function revisionInUse(
+  scenes: { content?: string; elements?: { formatting?: Record<string, string> }[] }[],
+  revision: string,
+): boolean {
+  return scenes.some((scene) => sceneRevision(scene) === revision || (scene.elements ?? []).some((el) => elementRevision(el) === revision))
+}
+
 /** The newest set: the one whose marks print as asterisks. */
 export function latestRevision(revisions: Revisions): RevisionSet | undefined {
   return revisions.sets[revisions.sets.length - 1]
@@ -90,9 +109,55 @@ export function sceneRevision(scene: { content?: string }): string | undefined {
   return readDocumentMetadata(scene.content ?? "").revision || undefined
 }
 
-/** An element's formatting carrying `revision`, or null when it already does. */
-export function markedFormatting(formatting: Record<string, string> | undefined, revision: string): Record<string, string> | null {
-  return formatting?.revision === revision ? null : { ...(formatting ?? {}), revision }
+export function sceneRevisionDetail(scene: { content?: string }): RevisionDetail | undefined {
+  const metadata = readDocumentMetadata(scene.content ?? "")
+  if (!metadata.revision) return undefined
+  return { revision: metadata.revision, before: metadata.revisionBefore, cut: metadata.revisionCut }
+}
+
+/** What a revision mark remembers about a line: how it read when the set
+ *  first changed it. A line created during the set has no `before`. */
+export interface RevisionDetail {
+  revision: string
+  /** The text (editor HTML) before the set's first change. */
+  before?: string
+  /** The element type before the set's first change. */
+  beforeType?: string
+  /** Text cut from next to this line during the set, one cut per line. */
+  cut?: string
+}
+
+/** Separates cuts in `cut`: a cut line can hold newlines of its own. */
+export const CUT_SEPARATOR = "\u001e"
+
+const DETAIL_KEYS = ["revision", "revisionBefore", "revisionBeforeType", "revisionCut"] as const
+
+export function elementRevisionDetail(element: { formatting?: Record<string, string> }): RevisionDetail | undefined {
+  const f = element.formatting
+  if (!f?.revision) return undefined
+  return { revision: f.revision, before: f.revisionBefore, beforeType: f.revisionBeforeType, cut: f.revisionCut }
+}
+
+/**
+ * An element's formatting marked with `revision`, or null when nothing would
+ * change. The first mark in a set keeps the line as it stood (text and type)
+ * and drops what an older set remembered; `cut` adds text cut beside it.
+ */
+export function revisedFormatting(
+  element: { content: string; element_type: string; formatting?: Record<string, string> },
+  revision: string,
+  cut?: string,
+): Record<string, string> | null {
+  const current = element.formatting ?? {}
+  if (current.revision === revision) {
+    if (!cut) return null
+    return { ...current, revisionCut: current.revisionCut ? `${current.revisionCut}${CUT_SEPARATOR}${cut}` : cut }
+  }
+  const kept = Object.fromEntries(Object.entries(current).filter(([key]) => !(DETAIL_KEYS as readonly string[]).includes(key)))
+  return {
+    ...kept, revision, revisionBefore: element.content, revisionBeforeType: element.element_type,
+    ...(cut ? { revisionCut: cut } : {}),
+  }
 }
 
 /** "12/19/26", the way revision headers date a page. */

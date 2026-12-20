@@ -3,7 +3,7 @@ import type { FullProject, ProjectElement, Scene } from "@/services/project"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { renderScreenplayPdfBytes } from "@/lib/export/screenplay-pdf"
 import {
-  elementRevision, latestRevision, markedFormatting, readRevisions, revisionColor, revisionDate,
+  CUT_SEPARATOR, elementRevision, elementRevisionDetail, latestRevision, readRevisions, removeLatestRevision, revisedFormatting, revisionInUse, revisionColor, revisionDate,
   sceneRevision, startRevision, withRevisions,
 } from "@/lib/screenplay/revisions"
 
@@ -33,10 +33,41 @@ describe("revision sets", () => {
     expect(readRevisions(undefined)).toEqual({ sets: [] })
   })
 
+  it("take back only the newest set, and only while nothing carries its mark", () => {
+    const blue = startRevision({ sets: [] }, "2026-12-19", "blue")
+    const pink = startRevision(blue, "2026-12-20", "pink")
+    const scenes = [{ content: "", elements: [{ formatting: { revision: "blue" } }] }]
+    expect(revisionInUse(scenes, "pink")).toBe(false)
+    expect(revisionInUse(scenes, "blue")).toBe(true)
+    // Pink goes, marking stops, and Blue isn't reopened.
+    expect(removeLatestRevision(pink, revisionInUse(scenes, "pink"))).toEqual({ sets: blue.sets })
+    expect(removeLatestRevision(blue, revisionInUse(scenes, "blue"))).toBeNull()
+    expect(removeLatestRevision({ sets: [] }, false)).toBeNull()
+    // A scene heading's mark counts too.
+    expect(revisionInUse([{ content: writeDocumentMetadata("", { revision: "pink" }) }], "pink")).toBe(true)
+  })
+
+  it("remember how a line read before its set first changed it, and what was cut beside it", () => {
+    const blue = revisedFormatting({ content: "First draft line", element_type: "ACTION" }, "blue")!
+    // Later edits in the same set keep the first "before".
+    expect(revisedFormatting({ content: "Second wording", element_type: "ACTION", formatting: blue }, "blue")).toBeNull()
+    const cut = revisedFormatting({ content: "Second wording", element_type: "ACTION", formatting: blue }, "blue", "A cut line")!
+    const twice = revisedFormatting({ content: "Second wording", element_type: "ACTION", formatting: cut }, "blue", "Another\nwith a break")!
+    expect(elementRevisionDetail({ formatting: twice })).toEqual({
+      revision: "blue", before: "First draft line", beforeType: "ACTION", cut: `A cut line${CUT_SEPARATOR}Another\nwith a break`,
+    })
+    // A new set starts over from the line as it stands, dropping the older set's memory.
+    const pink = revisedFormatting({ content: "Second wording", element_type: "DIALOG", formatting: twice }, "pink")!
+    expect(elementRevisionDetail({ formatting: pink })).toEqual({ revision: "pink", before: "Second wording", beforeType: "DIALOG", cut: undefined })
+    // A line created during a set remembers nothing before it.
+    expect(elementRevisionDetail({ formatting: { revision: "pink" } })).toEqual({ revision: "pink", before: undefined, beforeType: undefined, cut: undefined })
+  })
+
   it("mark elements once, keeping their other attributes", () => {
-    expect(markedFormatting({ align: "left" }, "a")).toEqual({ align: "left", revision: "a" })
-    expect(markedFormatting({ revision: "a" }, "a")).toBeNull()
-    expect(markedFormatting(undefined, "b")).toEqual({ revision: "b" })
+    const line = { content: "Old <strong>words</strong>", element_type: "ACTION", formatting: { align: "left" } }
+    expect(revisedFormatting(line, "a")).toEqual({ align: "left", revision: "a", revisionBefore: "Old <strong>words</strong>", revisionBeforeType: "ACTION" })
+    expect(revisedFormatting({ ...line, formatting: { revision: "a" } }, "a")).toBeNull()
+    expect(elementRevision({ formatting: { revision: "a" } })).toBe("a")
     expect(elementRevision({ formatting: { revision: "a" } })).toBe("a")
     expect(sceneRevision({ content: writeDocumentMetadata(writeDocumentMetadata("", { sceneNumber: "4" }), { revision: "a" }) })).toBe("a")
     expect(revisionDate("2026-12-19")).toBe("12/19/26")

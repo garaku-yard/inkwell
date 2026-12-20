@@ -30,6 +30,10 @@ export interface DocumentMetadata {
   sceneNumber?: string
   /** The revision set a screenplay scene's heading was last changed in. */
   revision?: string
+  /** The heading before that set first changed it; absent for a scene added in the set. */
+  revisionBefore?: string
+  /** Text cut from this scene during that set, when no line was left to carry it. */
+  revisionCut?: string
 }
 
 interface MetadataEnvelope {
@@ -63,7 +67,7 @@ export function readDocumentMetadata(content: string): DocumentMetadata {
   if (value?.version !== DOCUMENT_METADATA_VERSION || !isObject(value.metadata)) return {}
   const source = value.metadata
   const result: DocumentMetadata = {}
-  for (const field of ["subtitle", "synopsis", "pointOfView", "status", "dedication", "epigraph", "form", "meter", "rhymeScheme", "artist", "album", "key", "time", "sceneNumber", "revision"] as const) {
+  for (const field of ["subtitle", "synopsis", "pointOfView", "status", "dedication", "epigraph", "form", "meter", "rhymeScheme", "artist", "album", "key", "time", "sceneNumber", "revision", "revisionBefore", "revisionCut"] as const) {
     if (typeof source[field] === "string") result[field] = source[field]
   }
   if (source.alignment === "left" || source.alignment === "center") result.alignment = source.alignment
