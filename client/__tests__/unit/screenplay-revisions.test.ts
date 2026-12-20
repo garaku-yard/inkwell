@@ -3,7 +3,7 @@ import type { FullProject, ProjectElement, Scene } from "@/services/project"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { renderScreenplayPdfBytes } from "@/lib/export/screenplay-pdf"
 import {
-  CUT_SEPARATOR, elementRevision, elementRevisionDetail, latestRevision, readRevisions, revisedFormatting, revisionColor, revisionDate,
+  CUT_SEPARATOR, elementRevision, elementRevisionDetail, latestRevision, readRevisions, removeLatestRevision, revisedFormatting, revisionInUse, revisionColor, revisionDate,
   sceneRevision, startRevision, withRevisions,
 } from "@/lib/screenplay/revisions"
 
@@ -31,6 +31,20 @@ describe("revision sets", () => {
     expect(readRevisions({ screenplay: { revisions: { sets: [{ id: "a" }, "x", { id: "b", color: "Blue", date: "2026-12-19" }], active: "zz" } } }))
       .toEqual({ sets: [{ id: "b", color: "Blue", date: "2026-12-19" }] })
     expect(readRevisions(undefined)).toEqual({ sets: [] })
+  })
+
+  it("take back only the newest set, and only while nothing carries its mark", () => {
+    const blue = startRevision({ sets: [] }, "2026-12-19", "blue")
+    const pink = startRevision(blue, "2026-12-20", "pink")
+    const scenes = [{ content: "", elements: [{ formatting: { revision: "blue" } }] }]
+    expect(revisionInUse(scenes, "pink")).toBe(false)
+    expect(revisionInUse(scenes, "blue")).toBe(true)
+    // Pink goes, marking stops, and Blue isn't reopened.
+    expect(removeLatestRevision(pink, revisionInUse(scenes, "pink"))).toEqual({ sets: blue.sets })
+    expect(removeLatestRevision(blue, revisionInUse(scenes, "blue"))).toBeNull()
+    expect(removeLatestRevision({ sets: [] }, false)).toBeNull()
+    // A scene heading's mark counts too.
+    expect(revisionInUse([{ content: writeDocumentMetadata("", { revision: "pink" }) }], "pink")).toBe(true)
   })
 
   it("remember how a line read before its set first changed it, and what was cut beside it", () => {

@@ -13,6 +13,8 @@ interface Props {
   onStart: () => void
   onStop: () => void
   onResume: () => void
+  /** Takes back the newest set; absent while any line carries its mark. */
+  onRemove?: () => void
 }
 
 const Swatch = ({ color }: { color: string }) => (
@@ -20,7 +22,7 @@ const Swatch = ({ color }: { color: string }) => (
 )
 
 /** Toolbar menu for revision sets: start the next colour, stop or resume marking. */
-export function RevisionsMenu({ revisions, onStart, onStop, onResume }: Props) {
+export function RevisionsMenu({ revisions, onStart, onStop, onResume, onRemove }: Props) {
   const active = revisions.sets.find((set) => set.id === revisions.active)
   const latest = latestRevision(revisions)
   const next = revisionColor(revisions.sets.length)
@@ -49,6 +51,12 @@ export function RevisionsMenu({ revisions, onStart, onStop, onResume }: Props) {
             <Swatch color={latest.color} /> Resume {latest.color} revision
           </DropdownMenuItem>
         ) : null}
+        {latest && onRemove && (
+          <DropdownMenuItem onSelect={onRemove} className="gap-2">
+            <Swatch color={latest.color} /> Remove {latest.color} revision
+            <span className="ml-auto text-xs text-muted-foreground">nothing marked yet</span>
+          </DropdownMenuItem>
+        )}
         {revisions.sets.length > 0 && (
           <>
             <DropdownMenuSeparator />

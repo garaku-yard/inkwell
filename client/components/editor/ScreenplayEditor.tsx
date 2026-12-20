@@ -46,7 +46,7 @@ import { lockedSceneNumber, readScreenplaySettings, sceneNumbers, withScreenplay
 import { readDocumentMetadata, writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { updateScriptElement } from "@/services/editor"
 import {
-  CUT_SEPARATOR, elementRevisionDetail, readRevisions, revisedFormatting, sceneRevisionDetail, revisionDate, revisionSwatch, startRevision, withRevisions,
+  CUT_SEPARATOR, elementRevisionDetail, readRevisions, removeLatestRevision, revisionInUse, revisedFormatting, sceneRevisionDetail, revisionDate, revisionSwatch, startRevision, withRevisions,
   type RevisionDetail, type Revisions,
 } from "@/lib/screenplay/revisions"
 
@@ -547,6 +547,12 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
   }, [project.scenes, omitted, displayedNumbers])
 
   // Each revision set's on-screen mark, by set id.
+  // The newest set can be taken back while no line carries its mark yet.
+  const latestUnused = useMemo(() => {
+    const latest = readRevisions(project.metadata).sets.at(-1)
+    return !!latest && !revisionInUse(project.scenes ?? [], latest.id)
+  }, [project.metadata, project.scenes])
+
   const revisionMarks = useMemo(
     () => new Map(readRevisions(project.metadata).sets.map((set) => [
       set.id, { color: set.color, label: `${set.color} revision, ${revisionDate(set.date)}`, swatch: revisionSwatch(set.color) },
@@ -824,6 +830,10 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
             onStart={() => void saveRevisions((current) => startRevision(current, localDate()), "Couldn't start the revision")}
             onStop={() => void saveRevisions((current) => ({ sets: current.sets }), "Couldn't stop marking")}
             onResume={() => void saveRevisions((current) => ({ sets: current.sets, active: current.sets.at(-1)?.id }), "Couldn't resume the revision")}
+            onRemove={latestUnused ? () => void saveRevisions(
+              (current) => removeLatestRevision(current, revisionInUse(projectRef.current.scenes ?? [], current.sets.at(-1)?.id ?? "")) ?? current,
+              "Couldn't remove the revision",
+            ) : undefined}
           />
         </>}
         importItems={[

@@ -75,6 +75,25 @@ export function startRevision(revisions: Revisions, date: string, id = crypto.ra
   return { sets: [...revisions.sets, set], active: set.id }
 }
 
+/**
+ * Takes back the newest set, for one started by mistake. Only the newest can
+ * go, and only while nothing carries its mark: then no page has its colour.
+ * Marking stops; the set before it isn't reopened.
+ */
+export function removeLatestRevision(revisions: Revisions, inUse: boolean): Revisions | null {
+  const latest = latestRevision(revisions)
+  if (!latest || inUse) return null
+  return { sets: revisions.sets.slice(0, -1) }
+}
+
+/** Whether any heading or line carries the mark of `revision`. */
+export function revisionInUse(
+  scenes: { content?: string; elements?: { formatting?: Record<string, string> }[] }[],
+  revision: string,
+): boolean {
+  return scenes.some((scene) => sceneRevision(scene) === revision || (scene.elements ?? []).some((el) => elementRevision(el) === revision))
+}
+
 /** The newest set: the one whose marks print as asterisks. */
 export function latestRevision(revisions: Revisions): RevisionSet | undefined {
   return revisions.sets[revisions.sets.length - 1]
