@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { useState, type KeyboardEvent } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createScreenplayKeymap, type KeymapHandlers } from "@/components/editor/screenplay/keymap"
+import { createScreenplayEnterTap, createScreenplayKeymap, type KeymapHandlers } from "@/components/editor/screenplay/keymap"
 import { useScreenplayElements } from "@/components/editor/screenplay/useScreenplayElements"
 import type { FullProject, Scene } from "@/services/project"
 
@@ -39,6 +39,7 @@ describe("adding a screenplay scene", () => {
       ...scene("new", input.order_index), elements: undefined,
     }))
     h.deleteScriptElement.mockResolvedValue(undefined)
+    h.createElement.mockImplementation(async (_p: string, _u: string, input: object) => ({ id: "added", ...input }))
   })
 
   it.each([
@@ -58,7 +59,7 @@ describe("adding a screenplay scene", () => {
     ["a line in the last scene", "two-line"],
   ])("double Enter goes after the line it was pressed in when focus state says %s", async (_name, active) => {
     const { result } = setup(active)
-    const keymap = createScreenplayKeymap({ ...result.current, handleFinalizeUpdate: vi.fn() } as KeymapHandlers)
+    const keymap = createScreenplayKeymap({ ...result.current, handleFinalizeUpdate: vi.fn() } as KeymapHandlers, createScreenplayEnterTap())
     const event = { preventDefault: vi.fn(), currentTarget: document.createElement("div") } as unknown as KeyboardEvent<HTMLDivElement>
     const context = { elementId: "one-line", isScene: false, elementType: "ACTION" } as const
     await act(async () => {
@@ -66,6 +67,9 @@ describe("adding a screenplay scene", () => {
       keymap.enter(event, context)
     })
     expect(result.current.project.scenes?.map((item) => item.id)).toEqual(["one", "new", "two"])
+    // The line the first Enter added is gone again.
+    expect(result.current.project.scenes?.[0].elements?.map((el) => el.id)).toEqual(["one-line"])
+    expect(h.deleteScriptElement).toHaveBeenCalledWith("added")
   })
 
   it("keeps a line turned into a heading after its scene", async () => {
