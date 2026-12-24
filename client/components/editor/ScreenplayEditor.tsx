@@ -14,6 +14,7 @@ import { SidePanel } from "./SidePanel"
 import { EditableElement } from "./EditableElement"
 import { parseFdx } from "@/lib/import/screenplay-fdx"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import {
   updateProject,
   updateSceneContent,
@@ -505,7 +506,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     if (!user?.id) return
     try {
       const parsed = parseFdx(text)
-      const created = await importIntoProject(project.id, user.id, parsed, project.scenes?.length ?? 0)
+      const created = await importIntoProject(project.id, user.id, parsed, nextSceneOrder(project.scenes ?? []))
       setProject((prev) => ({ ...prev, scenes: [...(prev.scenes ?? []), ...created] }))
       if (created[0]) scrollToElement(created[0].id)
       const word = created.length === 1 ? "scene" : "scenes"

@@ -19,6 +19,7 @@ import { exportProjectToChordPro } from "@/lib/export/chordpro"
 import { useExportToast } from "@/lib/export/use-export-toast"
 import { parsePlainTextToPoetry, parseChordProToPoetry } from "@/lib/import/poetry"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { type ParsedProject } from "@/lib/import/types"
 import { StableContentEditable } from "./shared/StableContentEditable"
 import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
@@ -221,7 +222,7 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
     const title = fileName.replace(/\.[^/.]+$/, "")
     const parsed = parse(text, title)
     try {
-      const created = await importIntoProject(projectData.id, user.id, parsed, scenes.length)
+      const created = await importIntoProject(projectData.id, user.id, parsed, nextSceneOrder(scenes))
       setScenes((prev) => [...prev, ...created])
       if (created[0]) {
         setTimeout(() => {

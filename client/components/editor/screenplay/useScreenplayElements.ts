@@ -12,6 +12,7 @@ import { deleteScriptElement, updateScriptElement, deleteScene } from "@/service
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { cueTypeAt } from "@/lib/screenplay/speech"
 import { insertPosition, placeInserted } from "@/lib/screenplay/positions"
+import { placeCreatedScene, sceneOrderAfter } from "@/lib/editor/scene-order"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 
 /** Discriminated union mirroring ScreenplayEditor's local `ScriptItem` —
@@ -216,11 +217,10 @@ export function useScreenplayElements({
       // Case 1: Transform Element → Scene
       if (elementToTransform && newType === "SCENE_HEADING") {
         const content = elementToTransform.content
-        const sceneIndex = project.scenes?.findIndex((s) => s.id === parentSceneId) ?? 0
         const newSceneData = {
           scene_heading: content,
           content: newSceneContent,
-          order_index: sceneIndex + 1,
+          order_index: sceneOrderAfter(project.scenes ?? [], parentSceneId ?? undefined),
         }
 
         createScene(project.id, userId, newSceneData)
@@ -235,10 +235,7 @@ export function useScreenplayElements({
                   }
                 }) || []
 
-              const insertIndex = newScenes.findIndex((s) => s.id === parentSceneId) + 1
-              newScenes.splice(insertIndex, 0, createdScene)
-
-              return { ...prevProject, scenes: newScenes }
+              return { ...prevProject, scenes: placeCreatedScene(newScenes, createdScene) }
             })
 
             deleteScriptElement(activeElementId).catch(console.error)
@@ -611,23 +608,29 @@ export function useScreenplayElements({
     [flattenedScriptItems, scrollToElement, elementRefs],
   )
 
+  // A new scene goes right after the one being written in; with nothing
+  // focused it goes at the end of the script.
   const handleAddNewScene = useCallback(() => {
     if (!project.id || !userId) {
       console.error("Cannot add a scene: No project ID or user ID available.")
       return
     }
 
+    const scenes = project.scenes ?? []
+    const current = activeElementId
+      ? scenes.find((scene) => scene.id === activeElementId || scene.elements?.some((el) => el.id === activeElementId))
+      : undefined
     const newSceneData = {
       scene_heading: "",
       content: newSceneContent,
-      order_index: project.scenes?.length || 0,
+      order_index: sceneOrderAfter(scenes, current?.id),
     }
 
     createScene(project.id, userId, newSceneData)
       .then((createdScene) => {
         setProject((prevProject) => ({
           ...prevProject,
-          scenes: [...(prevProject.scenes || []), createdScene],
+          scenes: placeCreatedScene(prevProject.scenes ?? [], createdScene),
         }))
 
         scrollToElement(createdScene.id)
@@ -640,6 +643,7 @@ export function useScreenplayElements({
     project.id,
     newSceneContent,
     project.scenes,
+    activeElementId,
     userId,
     scrollToElement,
     focusElementAtEnd,

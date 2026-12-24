@@ -161,6 +161,12 @@ fn sql_migrations() -> Vec<Migration> {
       sql: include_str!("../migrations/0024_unique_element_positions.sql"),
       kind: MigrationKind::Up,
     },
+    Migration {
+      version: 25,
+      description: "renumber scenes that share a position",
+      sql: include_str!("../migrations/0025_unique_scene_positions.sql"),
+      kind: MigrationKind::Up,
+    },
   ]
 }
 
