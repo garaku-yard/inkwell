@@ -6,7 +6,7 @@
     "dev": "next dev",
     "dev:tauri": "next dev --webpack",
     "build": "next build",
-    "build:tauri": "cross-env BUILD_TARGET=tauri next build --webpack",
+    "build:tauri": "cross-env BUILD_TARGET=tauri next build",
     "start": "next start",
     "lint": "eslint .",
     "audit:production": "node scripts/audit-production.mjs",
