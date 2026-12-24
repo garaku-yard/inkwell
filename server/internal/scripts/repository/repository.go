@@ -718,7 +718,27 @@ func (r *sceneRepository) CreateScene(ctx context.Context, scene *domain.Scene) 
 		outlineUnitID = *scene.OutlineUnitID
 	}
 
-	_, err := r.db.ExecContext(ctx, query,
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// Positions are unique within a project. Inserting at one that is taken
+	// moves it and every later scene down one, so a tie can't reorder on read.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE scenes
+		SET order_index = order_index + 1, updated_at = $3
+		WHERE project_id = $1 AND deleted_at IS NULL AND order_index >= $2
+		  AND EXISTS (
+		    SELECT 1 FROM scenes
+		    WHERE project_id = $1 AND deleted_at IS NULL AND order_index = $2
+		  )
+	`, scene.ProjectID, scene.OrderIndex, scene.UpdatedAt); err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, query,
 		scene.ID,
 		scene.ProjectID,
 		outlineUnitID,
@@ -727,9 +747,11 @@ func (r *sceneRepository) CreateScene(ctx context.Context, scene *domain.Scene) 
 		scene.OrderIndex,
 		scene.CreatedAt,
 		scene.UpdatedAt,
-	)
+	); err != nil {
+		return err
+	}
 
-	return err
+	return tx.Commit()
 }
 func (r *sceneRepository) GetScene(ctx context.Context, sceneID uuid.UUID) (*domain.Scene, error) {
 	query := `
@@ -766,7 +788,7 @@ func (r *sceneRepository) GetProjectScenes(ctx context.Context, projectID uuid.U
 		SELECT scene_id, project_id, outline_unit_id, scene_heading, content, order_index, created_at, updated_at
 		FROM scenes
 		WHERE project_id = $1 AND deleted_at IS NULL
-		ORDER BY order_index ASC
+		ORDER BY order_index ASC, created_at ASC, scene_id ASC
 	`
 
 	rows, err := r.db.QueryContext(ctx, query, projectID)

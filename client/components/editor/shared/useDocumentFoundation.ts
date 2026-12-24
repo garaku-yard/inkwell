@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from "react"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import {
   captureDocumentRevision, projectFromRevision, projectFromTemplate,
   type DocumentRevision, type DocumentTemplate,
@@ -18,7 +19,7 @@ interface Options {
 export function useDocumentFoundation({ projectId, userId, scenes, setScenes }: Options) {
   const append = async (parsed: ReturnType<typeof projectFromTemplate>) => {
     if (!userId) throw new Error("Sign in to create a document.")
-    const created = await importIntoProject(projectId, userId, parsed, scenes.length)
+    const created = await importIntoProject(projectId, userId, parsed, nextSceneOrder(scenes))
     setScenes((current) => [...current, ...created])
   }
 

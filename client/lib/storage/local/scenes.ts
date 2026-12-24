@@ -8,6 +8,20 @@ export const scenes: SceneStorage = {
     const db = await getDb()
     const id = newId()
     const ts = now()
+    const order = input.order_index ?? 0
+    // Positions are unique within a project. Inserting at one that is taken
+    // moves it and every later scene down one, so a tie can't reorder on reload.
+    const later = await db.select<Array<{ id: string; order_index: number }>>(
+      "SELECT id, order_index FROM scenes WHERE project_id = ? AND deleted_at IS NULL AND order_index >= ?",
+      [projectId, order],
+    )
+    if (later.some((row) => row.order_index === order)) {
+      await db.execute(
+        "UPDATE scenes SET order_index = order_index + 1, updated_at = ? WHERE project_id = ? AND deleted_at IS NULL AND order_index >= ?",
+        [ts, projectId, order],
+      )
+      for (const row of later) await markDirty(db, "scene", projectId, row.id)
+    }
     await db.execute(
       `INSERT INTO scenes (id, project_id, outline_unit_id, scene_heading, content, order_index, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -17,7 +31,7 @@ export const scenes: SceneStorage = {
         input.outline_unit_id ?? null,
         input.scene_heading,
         input.content ?? "",
-        input.order_index ?? 0,
+        order,
         ts,
         ts,
       ],
@@ -30,7 +44,7 @@ export const scenes: SceneStorage = {
   listForProject: async (projectId) => {
     const db = await getDb()
     const rows = await db.select<SceneRow[]>(
-      "SELECT * FROM scenes WHERE project_id = ? AND deleted_at IS NULL ORDER BY order_index",
+      "SELECT * FROM scenes WHERE project_id = ? AND deleted_at IS NULL ORDER BY order_index, created_at, id",
       [projectId],
     )
     return rows.map(toScene)

@@ -57,7 +57,7 @@ export const projects: ProjectStorage = {
   getFull: async (projectId, userId) => {
     const project = await projects.getById(projectId, userId)
     const sceneRows = await (await getDb()).select<SceneRow[]>(
-      "SELECT * FROM scenes WHERE project_id = ? AND deleted_at IS NULL ORDER BY order_index",
+      "SELECT * FROM scenes WHERE project_id = ? AND deleted_at IS NULL ORDER BY order_index, created_at, id",
       [projectId],
     )
     const scenes = await Promise.all(

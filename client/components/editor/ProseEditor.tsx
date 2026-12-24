@@ -24,6 +24,7 @@ import { exportProjectToText, exportProjectToMarkdown } from "@/lib/export/text-
 import { useExportToast } from "@/lib/export/use-export-toast"
 import { parseMarkdownToProse } from "@/lib/import/markdown-prose"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
 import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText } from "@/lib/editor/inline-content"
@@ -284,7 +285,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
     const title = fileName.replace(/\.[^/.]+$/, "")
     const parsed = parseMarkdownToProse(text, title)
     try {
-      const created = await importIntoProject(projectData.id, user.id, parsed, scenes.length)
+      const created = await importIntoProject(projectData.id, user.id, parsed, nextSceneOrder(scenes))
       setScenes((prev) => [...prev, ...created])
       const firstNew = created[0]
       if (firstNew) {

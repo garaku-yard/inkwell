@@ -28,6 +28,7 @@ import { exportProjectToText, exportProjectToMarkdown } from "@/lib/export/text-
 import { useExportToast } from "@/lib/export/use-export-toast"
 import { parseMarkdownToTtrpg } from "@/lib/import/markdown-ttrpg"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
 import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText } from "@/lib/editor/inline-content"
@@ -263,7 +264,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
     const title = fileName.replace(/\.[^/.]+$/, "")
     const parsed = parseMarkdownToTtrpg(text, title)
     try {
-      const created = await importIntoProject(projectData.id, user.id, parsed, sections.length)
+      const created = await importIntoProject(projectData.id, user.id, parsed, nextSceneOrder(sections))
       setSections((prev) => [...prev, ...created])
       if (created[0]) {
         setTimeout(() => {

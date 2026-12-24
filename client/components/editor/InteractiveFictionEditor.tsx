@@ -25,6 +25,7 @@ import { exportProjectToTwee } from "@/lib/export/if-twee"
 import { useExportToast } from "@/lib/export/use-export-toast"
 import { parseTweeToIF } from "@/lib/import/twee"
 import { importIntoProject } from "@/lib/import/import-into-project"
+import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
 import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText, readInlineRuns } from "@/lib/editor/inline-content"
@@ -423,7 +424,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
     const title = fileName.replace(/\.[^/.]+$/, "")
     const parsed = parseTweeToIF(text, title)
     try {
-      const created = await importIntoProject(projectData.id, user.id, parsed, passages.length)
+      const created = await importIntoProject(projectData.id, user.id, parsed, nextSceneOrder(passages))
       setPassages((prev) => [...prev, ...created])
       if (created[0]) {
         setActivePassageId(created[0].id)
@@ -649,7 +650,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
           await createScene(projectData.id, user.id, {
             scene_heading: name,
             content: "",
-            order_index: passages.length,
+            order_index: nextSceneOrder(passages),
           }).then((p) => {
             setPassages((prev) => [...prev, { ...p, elements: [] }])
           })
@@ -658,7 +659,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
         console.error("Failed to create passage:", err)
       }
     },
-    [autocomplete, insertLinkAt, projectData.id, passages.length, user?.id],
+    [autocomplete, insertLinkAt, projectData.id, passages, user?.id],
   )
 
   const navigateToPassage = (name: string) => {
