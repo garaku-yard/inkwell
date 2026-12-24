@@ -1,5 +1,4 @@
-import { useState, useCallback } from "react"
-import { useDebouncedCallback } from "use-debounce"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { updateSceneHeading, updateElementContent } from "@/services/project"
 
@@ -24,9 +23,8 @@ interface UseElementAutosaveResult {
    *  remains responsible for updating its own local scenes/elements
    *  state before calling this — the hook only manages persistence. */
   scheduleSave: (id: string, content: string, isScene: boolean) => void
-  /** Flushes any pending debounced save synchronously. Useful before
-   *  unmounting the editor or sending a chat that should reflect the
-   *  latest content. */
+  /** Starts every pending save now instead of waiting out the debounce.
+   *  Unmounting does this on its own. */
   flushSave: () => void
   /** Sets the status badge to "unsaved" without scheduling a save.
    *  Editors call this when local state diverges from the server (e.g.
@@ -34,45 +32,71 @@ interface UseElementAutosaveResult {
   markUnsaved: () => void
 }
 
-/** Owns the saveStatus tri-state and a debounced save dispatcher shared
- *  by Prose / Poetry / ComicScript / TabletopRPG / InteractiveFiction
- *  editors. Screenplay's variant is left inline because it tracks an
- *  isSaving boolean instead and routes through different mutators. */
+interface PendingSave {
+  content: string
+  isScene: boolean
+  timer: ReturnType<typeof setTimeout>
+}
+
+/** Owns the saveStatus tri-state and the debounced saves shared by every
+ *  Scene[]-backed editor. Each element has its own debounce: with one timer
+ *  for all of them, typing in a second line cancelled the first line's save.
+ *  Leaving the editor saves whatever is still waiting. */
 export function useElementAutosave({
   userId,
   debounceMs = 1500,
 }: UseElementAutosaveOptions): UseElementAutosaveResult {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved")
+  const pending = useRef(new Map<string, PendingSave>())
+  const inFlight = useRef(0)
+  // Elements whose last save failed, so another element's success can't
+  // report the document as saved.
+  const failed = useRef(new Set<string>())
 
-  const debouncedSave = useDebouncedCallback(
-    async (id: string, content: string, isScene: boolean) => {
-      if (!userId) return
-      setSaveStatus("saving")
-      try {
-        if (isScene) {
-          await updateSceneHeading(id, userId, content)
-        } else {
-          await updateElementContent(id, userId, content)
-        }
-        setSaveStatus("saved")
-      } catch {
-        setSaveStatus("unsaved")
+  const save = useCallback(async (id: string) => {
+    const entry = pending.current.get(id)
+    if (!entry) return
+    clearTimeout(entry.timer)
+    pending.current.delete(id)
+    if (!userId) return
+    inFlight.current++
+    setSaveStatus("saving")
+    try {
+      if (entry.isScene) {
+        await updateSceneHeading(id, userId, entry.content)
+      } else {
+        await updateElementContent(id, userId, entry.content)
       }
-    },
-    debounceMs,
-  )
+      failed.current.delete(id)
+    } catch {
+      failed.current.add(id)
+    }
+    inFlight.current--
+    if (pending.current.size > 0 || failed.current.size > 0) setSaveStatus("unsaved")
+    else if (inFlight.current === 0) setSaveStatus("saved")
+  }, [userId])
+
+  // Timers and the unmount flush run the current save, whatever userId was
+  // when they were set up.
+  const latestSave = useRef(save)
+  useEffect(() => { latestSave.current = save }, [save])
 
   const scheduleSave = useCallback(
     (id: string, content: string, isScene: boolean) => {
+      const waiting = pending.current.get(id)
+      if (waiting) clearTimeout(waiting.timer)
+      const timer = setTimeout(() => void latestSave.current(id), debounceMs)
+      pending.current.set(id, { content, isScene, timer })
       setSaveStatus("unsaved")
-      debouncedSave(id, content, isScene)
     },
-    [debouncedSave],
+    [debounceMs],
   )
 
   const flushSave = useCallback(() => {
-    debouncedSave.flush()
-  }, [debouncedSave])
+    for (const id of [...pending.current.keys()]) void latestSave.current(id)
+  }, [])
+
+  useEffect(() => flushSave, [flushSave])
 
   const markUnsaved = useCallback(() => {
     setSaveStatus("unsaved")
