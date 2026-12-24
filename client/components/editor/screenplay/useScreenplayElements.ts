@@ -11,7 +11,7 @@ import {
 import { deleteScriptElement, updateScriptElement, deleteScene } from "@/services/editor"
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { cueTypeAt } from "@/lib/screenplay/speech"
-import { insertPosition, placeInserted } from "@/lib/screenplay/positions"
+import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
 import { placeCreatedScene, sceneOrderAfter } from "@/lib/editor/scene-order"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 

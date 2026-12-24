@@ -10,7 +10,7 @@ vi.mock("@/lib/storage/local/shared", async (importOriginal) => ({
 }))
 
 import { elements } from "@/lib/storage/local/elements"
-import { insertPosition, placeInserted } from "@/lib/screenplay/positions"
+import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
 import type { ProjectElement } from "@/services/project"
 
 type BindValue = string | number | null

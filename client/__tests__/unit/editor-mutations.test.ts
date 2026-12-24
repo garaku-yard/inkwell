@@ -67,4 +67,16 @@ describe("useEditorMutations", () => {
     expect(result.current.units[0].elements?.map((element) => element.id)).toEqual(["element-2"])
     expect(deleteScriptElement).toHaveBeenCalledWith("element-1")
   })
+
+  it("adds after the last element once a delete has left a gap in the positions", async () => {
+    const line = (id: string, line_number: number) => ({ ...initial[0].elements![0], id, line_number })
+    createSceneElement.mockImplementation(async (_p, _s, _u, input: { order_index: number }) => line("new", input.order_index))
+    const { result } = renderHook(() => {
+      const [units, setUnits] = useState<Scene[]>([{ ...initial[0], elements: [line("a", 0), line("c", 2)] }])
+      return { units, ...useEditorMutations({ projectId: "project-1", userId: "user-1", units, setUnits }) }
+    })
+
+    await act(async () => { await result.current.insertElement("unit-1", { elementType: "paragraph", afterIndex: 1 }) })
+    expect(result.current.units[0].elements?.map((element) => [element.id, element.line_number])).toEqual([["a", 0], ["c", 2], ["new", 3]])
+  })
 })
