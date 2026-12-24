@@ -6,6 +6,7 @@ import {
   type Connection,
 } from "@/services/beat"
 import { toCanvasPoint } from "./canvasGeometry"
+import { createLiveValue, type LiveValue } from "./liveValue"
 
 export type ConnectionSide = "top" | "right" | "bottom" | "left"
 
@@ -20,8 +21,8 @@ interface UseBeatConnectionsResult {
   isConnecting: boolean
   connectionStart: { beatId: string; side: ConnectionSide } | null
   /** Cursor-following endpoint for the in-progress connection arrow.
-   *  Null means no drag in progress. */
-  tempConnection: { x: number; y: number } | null
+   *  Null means no drag in progress. Live, so only the arrow re-renders. */
+  tempConnection: LiveValue<{ x: number; y: number }>
   onConnectionStart: (e: React.MouseEvent, beatId: string, side: ConnectionSide) => void
   onConnectionEnd: (beatId: string, side: ConnectionSide) => void
   onMouseMove: (e: React.MouseEvent) => void
@@ -43,7 +44,7 @@ export function useBeatConnections({
     beatId: string
     side: ConnectionSide
   } | null>(null)
-  const [tempConnection, setTempConnection] = useState<{ x: number; y: number } | null>(null)
+  const [tempConnection] = useState(createLiveValue<{ x: number; y: number }>)
 
   const onConnectionStart = useCallback(
     (e: React.MouseEvent, beatId: string, side: ConnectionSide) => {
@@ -66,9 +67,9 @@ export function useBeatConnections({
       }
       setIsConnecting(false)
       setConnectionStart(null)
-      setTempConnection(null)
+      tempConnection.set(null)
     },
-    [connectionStart, projectId, setConnections],
+    [connectionStart, projectId, setConnections, tempConnection],
   )
 
   const onMouseMove = useCallback(
@@ -78,9 +79,9 @@ export function useBeatConnections({
       // loose end has to be converted the same way they are. Measured from the
       // scroll container it ignored the scroll offset and the arrow trailed the
       // cursor by however far the board was scrolled.
-      setTempConnection(toCanvasPoint(surfaceRef.current, e.clientX, e.clientY))
+      tempConnection.set(toCanvasPoint(surfaceRef.current, e.clientX, e.clientY))
     },
-    [isConnecting, connectionStart, surfaceRef],
+    [isConnecting, connectionStart, surfaceRef, tempConnection],
   )
 
   const onMouseUp = useCallback(() => {
@@ -90,8 +91,8 @@ export function useBeatConnections({
     if (!isConnecting) return
     setIsConnecting(false)
     setConnectionStart(null)
-    setTempConnection(null)
-  }, [isConnecting])
+    tempConnection.set(null)
+  }, [isConnecting, tempConnection])
 
   return {
     isConnecting,
