@@ -15,7 +15,7 @@ import { apiClient, getAuthToken } from "@/lib/api"
 
 import type { SyncProjectState, SyncStorage } from "@/lib/storage"
 import { getDb, LOCAL_USER_ID, now, SYNCED_PROJECT_CHILD_TABLES } from "./shared"
-import { runVaultSync } from "./vault-sync"
+import { pushVaultDeletion, runVaultSync } from "./vault-sync"
 import { syncProjectComments } from "./comment-sync"
 import { purgeWorkspaceProject, WORKSPACE_PROJECT_RECOVERY_MS } from "./workspace-project-retention"
 import {
@@ -166,6 +166,14 @@ async function isVaultProject(db: DB, projectId: string): Promise<boolean> {
     [projectId],
   )
   return rows[0]?.category === "vault"
+}
+
+async function isDeleted(db: DB, projectId: string): Promise<boolean> {
+  const rows = await db.select<Array<{ deleted_at: string | null }>>(
+    "SELECT deleted_at FROM projects WHERE id = ?",
+    [projectId],
+  )
+  return Boolean(rows[0]?.deleted_at)
 }
 
 async function applyProject(db: DB, p: Row): Promise<void> {
@@ -396,6 +404,17 @@ export const sync: SyncStorage = {
       const cursorStr = rows[0]?.cursor ?? ""
 
       if (await isVaultProject(db, projectId)) {
+        if (await isDeleted(db, projectId)) {
+          // Without this, every tick kept reading and hashing the whole folder
+          // of a vault that no longer exists. Once the server has the deletion
+          // there is nothing left to sync, so the project opts itself out.
+          await pushVaultDeletion(projectId)
+          await db.execute(
+            `UPDATE sync_state SET enabled = 0, last_synced_at = ?, status = 'idle', error = NULL, notice = NULL, updated_at = ? WHERE project_id = ?`,
+            [now(), now(), projectId],
+          )
+          return readState(projectId)
+        }
         // Path-keyed file engine: push changed files, apply the pulled delta,
         // advance the manifest + cursor. See ./vault-sync.
         const { cursor, skipped } = await runVaultSync(projectId, cursorStr)

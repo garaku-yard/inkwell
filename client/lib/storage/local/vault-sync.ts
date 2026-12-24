@@ -362,6 +362,19 @@ async function applyPulled(
 
 // ─── public: one full sync round-trip (push batches + pull pages) ──────────────
 
+/** Tells the server a vault project was deleted. The folder is never touched:
+ *  its files belong to the writer and outlive the project, so there is nothing
+ *  to read, push or write. */
+export async function pushVaultDeletion(projectId: string): Promise<void> {
+  const db = await getDb()
+  const rows = await db.select<Row[]>("SELECT * FROM projects WHERE id = ?", [projectId])
+  if (!rows[0]) return
+  await apiClient<VaultSyncResponse>(`sync/vault/projects/${projectId}`, {
+    method: "POST",
+    body: { project: pushProject(rows[0]), files: [] },
+  })
+}
+
 /** Runs a vault sync for the project: pushes every locally-changed file (batched
  *  under the request cap) and applies the server's pulled delta (paginated),
  *  advancing the manifest as it goes. Returns the new cursor (opaque JSON string
