@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 import type { Dispatch, SetStateAction } from "react"
 
+import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
 import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { deleteScriptElement } from "@/services/editor"
 import {
@@ -56,13 +57,11 @@ export function useEditorMutations({ projectId, userId, units, setUnits }: UseEd
     const element = await createSceneElement(projectId, unitId, userId, {
       element_type: elementType,
       content,
-      order_index: insertAt,
+      order_index: insertPosition(unit.elements ?? [], insertAt),
     })
     setUnits((current) => current.map((item) => {
       if (item.id !== unitId) return item
-      const elements = [...(item.elements ?? [])]
-      elements.splice(insertAt, 0, element)
-      return { ...item, elements }
+      return { ...item, elements: placeInserted(item.elements ?? [], insertAt, element) }
     }))
     return element
   }, [projectId, setUnits, units, userId])
