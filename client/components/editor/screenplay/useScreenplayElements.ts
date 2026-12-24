@@ -610,15 +610,18 @@ export function useScreenplayElements({
 
   // A new scene goes right after the one being written in; with nothing
   // focused it goes at the end of the script.
-  const handleAddNewScene = useCallback(() => {
+  const handleAddNewScene = useCallback((fromId?: string) => {
     if (!project.id || !userId) {
       console.error("Cannot add a scene: No project ID or user ID available.")
       return
     }
 
     const scenes = project.scenes ?? []
-    const current = activeElementId
-      ? scenes.find((scene) => scene.id === activeElementId || scene.elements?.some((el) => el.id === activeElementId))
+    // A keypress names its own line: activeElementId follows focus events and
+    // can lag behind it, which would send the scene to the end.
+    const anchorId = fromId ?? activeElementId
+    const current = anchorId
+      ? scenes.find((scene) => scene.id === anchorId || scene.elements?.some((el) => el.id === anchorId))
       : undefined
     const newSceneData = {
       scene_heading: "",

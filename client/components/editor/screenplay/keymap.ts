@@ -37,7 +37,7 @@ export interface KeymapHandlers {
   ) => void
   handleNavigateToPrevious?: (elementId: string) => void
   handleNavigateToNext?: (elementId: string) => void
-  handleAddNewScene?: () => void
+  handleAddNewScene?: (fromId?: string) => void
 }
 
 /** Caller-supplied per-event context the keymap handlers consume. */
@@ -127,7 +127,7 @@ export function createScreenplayKeymap(
     })
 
     if (wasDouble && handlers.handleAddNewScene) {
-      handlers.handleAddNewScene()
+      handlers.handleAddNewScene(elementId)
     }
   }
 
