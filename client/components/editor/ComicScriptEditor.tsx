@@ -11,6 +11,7 @@ import { ProjectShell } from "./shared/ProjectShell"
 import { EditorToolbar } from "./shared/EditorToolbar"
 import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
+import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
 import { createComicKeymap, type ComicElementType as KeymapComicElementType } from "./comic/keymap"
 import { exportProjectToText } from "@/lib/export/text-export"
@@ -162,12 +163,12 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
 
   const handleAddElement = async (pageId: string, type: ComicElementType, afterIdx?: number) => {
     const el = await insertElement(pageId, type, "", afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const handleAddPanel = async (pageId: string, afterIdx?: number) => {
     const el = await insertElement(pageId, "panel", "", afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const handleDeleteElement = useCallback(
@@ -180,6 +181,8 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
       }
       const idx = ids.indexOf(elementId)
       const prevId = idx > 0 ? ids[idx - 1] : null
+      // Before the delete, so the caret doesn't wait for it to be stored.
+      if (prevId) focusContentEditableAtEnd(document.getElementById(`el-${prevId}`))
 
       try {
         await deleteElement(pageId, elementId)
@@ -190,11 +193,6 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
           description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
           variant: "destructive",
         })
-      }
-      if (prevId) {
-        setTimeout(() => {
-          document.getElementById(`el-${prevId}`)?.focus()
-        }, 50)
       }
     },
     [deleteElement, pages, toast],

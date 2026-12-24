@@ -102,3 +102,12 @@ export function focusContentEditableAtStart(el: HTMLElement | null): void {
   selection.removeAllRanges()
   selection.addRange(range)
 }
+
+/** Focus a line that is about to render, as soon as it does. A fixed delay
+ *  either makes the writer wait or misses a slow render; anything typed before
+ *  the focus moves lands in the previous line. */
+export function focusWhenMounted(domId: string, giveUpAt = Date.now() + 2000): void {
+  const el = document.getElementById(domId)
+  if (el) el.focus()
+  else if (Date.now() < giveUpAt) requestAnimationFrame(() => focusWhenMounted(domId, giveUpAt))
+}
