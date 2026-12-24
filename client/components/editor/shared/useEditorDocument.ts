@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef } from "react"
+import { startTransition, useCallback, useEffect, useRef } from "react"
 import type { Dispatch, SetStateAction } from "react"
 
 import { createSceneElement, getFullProject, type Scene } from "@/services/project"
@@ -61,9 +61,11 @@ export function useEditorDocument({
     if (updateStateOnChange) {
       setUnits((current) => current.map((unit) => {
         if (isUnit) return unit.id === id ? { ...unit, scene_heading: content } : unit
+        // Untouched units keep their identity so memoized lines can skip.
+        if (!unit.elements?.some((element) => element.id === id)) return unit
         return {
           ...unit,
-          elements: (unit.elements ?? []).map((element) => (
+          elements: unit.elements.map((element) => (
             element.id === id ? { ...element, content } : element
           )),
         }
@@ -73,11 +75,19 @@ export function useEditorDocument({
     broadcastEdit(id, content, isUnit)
   }, [broadcastEdit, scheduleSave, setUnits, skipTemporaryIds, updateStateOnChange])
 
+  /** handleContentChange for a contentEditable line. The browser has already
+   *  drawn the text, so the page around it (word counts, pagination) can catch
+   *  up between keystrokes. Not for a controlled input or textarea: those need
+   *  their value back at once. */
+  const handleTextChange = useCallback((id: string, content: string, isUnit: boolean) => {
+    startTransition(() => handleContentChange(id, content, isUnit))
+  }, [handleContentChange])
+
   const refreshDocument = useCallback(async () => {
     if (!userId) return
     const fresh = await getFullProject(projectId, userId)
     setUnits(fresh.scenes ?? [])
   }, [projectId, setUnits, userId])
 
-  return { handleContentChange, refreshDocument }
+  return { handleContentChange, handleTextChange, refreshDocument }
 }

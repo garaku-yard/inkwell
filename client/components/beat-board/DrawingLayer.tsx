@@ -1,11 +1,12 @@
-import type React from "react"
+import React, { memo } from "react"
 
 import type { Drawing } from "@/services/beat-board"
+import { useLiveValue, type LiveValue } from "./liveValue"
 import type { DrawTool } from "./useDrawing"
 
 interface DrawingLayerProps {
   drawings: Drawing[]
-  draft: Drawing | null
+  draft: LiveValue<Drawing>
   tool: DrawTool
   onPointerDown: (e: React.PointerEvent) => void
   onPointerMove: (e: React.PointerEvent) => void
@@ -71,6 +72,12 @@ function shapePath(d: Drawing): React.ReactElement | null {
   }
 }
 
+/** The stroke in progress: the only part of the layer a pen move re-renders. */
+function DraftShape({ draft }: { draft: LiveValue<Drawing> }) {
+  const shape = useLiveValue(draft)
+  return shape && shapePath(shape)
+}
+
 /**
  * The drawing surface over the beat canvas.
  *
@@ -82,7 +89,7 @@ function shapePath(d: Drawing): React.ReactElement | null {
  * board) rather than the scroll container — inside the scroll container it
  * would be viewport-sized and clip every shape past the first screen.
  */
-export function DrawingLayer({
+export const DrawingLayer = memo(function DrawingLayer({
   drawings, draft, tool, onPointerDown, onPointerMove, onPointerUp, eraseShape,
 }: DrawingLayerProps) {
   const active = tool !== "select"
@@ -134,7 +141,7 @@ export function DrawingLayer({
         )
       })}
 
-      {draft && shapePath(draft)}
+      <DraftShape draft={draft} />
     </svg>
   )
-}
+})

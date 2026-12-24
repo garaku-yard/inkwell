@@ -109,53 +109,32 @@ export function isCaretAtElementEnd(
   )
 }
 
-// ─── Double-tap detector ────────────────────────────────────────────
+// ─── Double tap ─────────────────────────────────────────────────────
 
-export interface DoubleTapDetector {
-  /** Schedule a single-tap action and report whether this call
-   *  completed a double-tap. When it returns true the caller should
-   *  fire its double-tap handler instead — the queued single-tap from
-   *  the previous press has been cancelled. */
-  scheduleOrDoubleTap: (onSingleTap: () => void) => boolean
-  /** Cancel any pending single-tap without firing it. Useful on
-   *  unmount or when a different handler short-circuits the gesture. */
-  cancel: () => void
+export interface DoubleTap<T> {
+  /** Runs `onSingle` at once. A second tap inside the window runs `onDouble`
+   *  with what the first one returned, so it can take that back, unless
+   *  `canDouble` says the second tap counts as a new one. */
+  tap: (onSingle: () => T, onDouble: (first: T) => void, canDouble?: (first: T) => boolean) => void
 }
 
-/** Returns a fresh double-tap detector. Each call captures its own
- *  closure state so two simultaneous editor mounts can't share a
- *  timer — a tap in one tab can no longer cancel a pending insert in
- *  the other. The classic use is screenplay's Enter handler:
- *  single-Enter inserts a sibling, double-Enter starts a new scene. */
-export function createDoubleTapDetector(thresholdMs: number): DoubleTapDetector {
-  let lastTime = 0
-  let pendingTimeout: ReturnType<typeof setTimeout> | null = null
-
-  const cancel = () => {
-    if (pendingTimeout) {
-      clearTimeout(pendingTimeout)
-      pendingTimeout = null
-    }
-  }
-
+/** The gesture behind Enter (next line) and double Enter (new scene or
+ *  chapter). The first tap never waits to see whether a second is coming: that
+ *  delayed every new line by the whole window. Keep one per editor mount and
+ *  outside the keymap, which is rebuilt when the first tap changes the
+ *  document. */
+export function createDoubleTap<T>(thresholdMs: number): DoubleTap<T> {
+  let last: { at: number; result: T } | null = null
   return {
-    cancel,
-    scheduleOrDoubleTap(onSingleTap) {
-      const now = Date.now()
-      const isDouble = now - lastTime < thresholdMs
-      lastTime = now
-
-      if (isDouble) {
-        cancel()
-        return true
+    tap(onSingle, onDouble, canDouble = () => true) {
+      const at = Date.now()
+      if (last && at - last.at < thresholdMs && canDouble(last.result)) {
+        const { result } = last
+        last = null
+        onDouble(result)
+        return
       }
-
-      cancel()
-      pendingTimeout = setTimeout(() => {
-        pendingTimeout = null
-        onSingleTap()
-      }, thresholdMs)
-      return false
+      last = { at, result: onSingle() }
     },
   }
 }

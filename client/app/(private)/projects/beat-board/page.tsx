@@ -100,6 +100,7 @@ function BeatBoardPageContent() {
   const resize = useBeatResize({
     beats,
     setBeats,
+    dragPreview: drag.dragPreview,
     snapToGrid,
     onCommit: (beatId, size) => { updateBeat(beatId, size).catch(err => console.error("Failed to save beat size", err)) },
   })
@@ -109,15 +110,6 @@ function BeatBoardPageContent() {
     setConnections,
     surfaceRef,
   })
-
-  const onMouseMove = (e: React.MouseEvent) => {
-    resize.onMouseMove(e)
-    connect.onMouseMove(e)
-  }
-  const onMouseUp = () => {
-    resize.onMouseUp()
-    connect.onMouseUp()
-  }
 
   const TOTAL_PAGES = structure.totalUnits;
   const getPageFromPosition = (position: number) => Math.max(1, Math.round((position / 100) * TOTAL_PAGES));
@@ -271,7 +263,7 @@ function BeatBoardPageContent() {
       chapters={chapters.map((s) => ({ id: s.id, title: s.scene_heading }))}
       chapterLabel={structure.sceneLabelPlural}
     >
-    <div className="h-full flex flex-col" onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
+    <div className="h-full flex flex-col" onMouseMove={connect.onMouseMove} onMouseUp={connect.onMouseUp} onMouseLeave={connect.onMouseUp}>
       <div className="z-10">
         <StoryLanes
           onAddLane={timeline.handleAddLane}

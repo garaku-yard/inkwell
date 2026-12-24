@@ -5,8 +5,8 @@ import {
   focusContentEditableAtEnd,
   focusContentEditableAtStart,
 } from "@/lib/editor/element-navigation"
-import { createDoubleTapDetector, type Keymap } from "@/lib/editor/keymap"
-import type { Scene } from "@/services/project"
+import { isElementEmpty, type DoubleTap, type Keymap } from "@/lib/editor/keymap"
+import type { ProjectElement, Scene } from "@/services/project"
 
 /** Prose element types — keep in sync with the union in
  *  ProseEditor.tsx. */
@@ -33,12 +33,15 @@ const NUMBER_KEY_TO_ELEMENT: Record<string, ProseElementType> = {
   "5": "scene_heading_stinger",
 }
 
-/** Window for double-Enter detection. Two Enters within this many ms
- *  start a fresh chapter; a single Enter falls through to the paragraph
- *  insert flow after the same delay. The 300ms delay does mean a
- *  single-Enter has a slight perceived lag — same trade-off the
- *  screenplay editor's double-Enter-creates-scene gesture makes. */
-const DOUBLE_ENTER_THRESHOLD = 300
+/** Two Enters within this many ms start a fresh chapter. */
+export const DOUBLE_ENTER_THRESHOLD = 300
+
+/** The first Enter of a possible pair: the line it was pressed in, and the
+ *  paragraph it is adding. */
+export interface ProseEnter {
+  elementId: string
+  added: Promise<ProjectElement | null>
+}
 
 /** Per-event context the prose keymap consumes. The editor passes
  *  these through from the contentEditable's onKeyDown. */
@@ -55,12 +58,15 @@ interface CreateProseKeymapOptions {
   scenes: Scene[]
   /** Insert a fresh paragraph after the given index in the scene.
    *  Called on Enter. */
-  insertParagraphAfter: (sceneId: string, afterIdx: number) => void
+  insertParagraphAfter: (sceneId: string, afterIdx: number) => Promise<ProjectElement | null>
   /** Insert any element type after the given index. Used by the
    *  mod+digit shortcuts. */
   insertElementAfter: (sceneId: string, type: ProseElementType, afterIdx: number) => void
-  /** Create a fresh chapter at the end. Triggered by double-Enter. */
-  insertNewChapter: () => void
+  /** Create a fresh chapter at the end. Triggered by double-Enter; `added` is
+   *  the paragraph the first Enter made, which the chapter replaces. */
+  insertNewChapter: (sceneId: string, added: Promise<ProjectElement | null>) => void
+  /** Lives outside the keymap, which is rebuilt between the two Enters. */
+  enterTap: DoubleTap<ProseEnter>
   /** Delete an empty element (Enter never lands here — backspace on
    *  an empty contentEditable does). The implementation also focuses
    *  the previous element. */
@@ -91,8 +97,6 @@ function getElementNode(id: string): HTMLElement | null {
 }
 
 export function createProseKeymap(opts: CreateProseKeymapOptions): Keymap<ProseKeyContext> {
-  const enterDetector = createDoubleTapDetector(DOUBLE_ENTER_THRESHOLD)
-
   const insertViaDigit = (type: ProseElementType) =>
     (e: React.KeyboardEvent<HTMLDivElement>, ctx: ProseKeyContext) => {
       e.preventDefault()
@@ -118,14 +122,14 @@ export function createProseKeymap(opts: CreateProseKeymapOptions): Keymap<ProseK
     enter: (e, ctx) => {
       if (e.shiftKey) return
       e.preventDefault()
-      // Double-Enter starts a fresh chapter; single-Enter inserts a
-      // paragraph after a 300ms delay so we can tell the two apart.
-      const wasDouble = enterDetector.scheduleOrDoubleTap(() => {
-        opts.insertParagraphAfter(ctx.sceneId, ctx.elementIndex)
-      })
-      if (wasDouble) {
-        opts.insertNewChapter()
-      }
+      // A held key is not a run of double Enters.
+      if (e.repeat) return
+      opts.enterTap.tap(
+        () => ({ elementId: ctx.elementId, added: opts.insertParagraphAfter(ctx.sceneId, ctx.elementIndex) }),
+        (first) => opts.insertNewChapter(ctx.sceneId, first.added),
+        // Text already typed in the new paragraph makes this a plain Enter.
+        (first) => first.elementId === ctx.elementId || isElementEmpty(e.currentTarget),
+      )
     },
     ...Object.fromEntries(numberKeyEntries),
   }
