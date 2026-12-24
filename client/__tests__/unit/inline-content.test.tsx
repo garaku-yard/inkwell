@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { strFromU8, unzipSync } from "fflate"
@@ -171,7 +171,7 @@ describe("inline content", () => {
     expect(inlineToHtml(onValueChange.mock.lastCall?.[0])).toBe(editor.innerHTML)
   })
 
-  it("highlights formatting controls for marked selections and shows mixed selections", () => {
+  it("highlights formatting controls for marked selections and shows mixed selections", async () => {
     const initial = writeInlineRuns([{ text: "plain " }, { text: "bold", strong: true }, { text: " tail" }])
     render(<><InlineTextEditable value={initial} onValueChange={vi.fn()} /><InlineFormattingToolbar /></>)
     const editor = screen.getByRole("textbox")
@@ -183,14 +183,14 @@ describe("inline content", () => {
     selection.removeAllRanges()
     selection.addRange(range)
     fireEvent(document, new Event("selectionchange"))
-    expect(button).toHaveAttribute("aria-pressed", "true")
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"))
 
     range.setStart(editor.firstChild!, 4)
     range.setEnd(editor.querySelector("strong")!.firstChild!, 2)
     selection.removeAllRanges()
     selection.addRange(range)
     fireEvent(document, new Event("selectionchange"))
-    expect(button).toHaveAttribute("aria-pressed", "mixed")
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "mixed"))
 
     fireEvent.pointerDown(button)
     fireEvent.click(button)

@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -71,6 +71,7 @@ describe("writing in prose", () => {
     await act(async () => node("el-c").focus())
     h.rendered.length = 0
     await type("el-c", "Third line, longer")
+    await act(async () => { await new Promise((done) => setTimeout(done, 200)) })
     expect(new Set(h.rendered)).toEqual(new Set(["el-c"]))
     expect(node("el-c").textContent).toBe("Third line, longer")
   })
@@ -119,5 +120,31 @@ describe("writing in prose", () => {
     expect(h.createScene).not.toHaveBeenCalled()
     expect(lines()).toEqual(["el-a", "el-b", "el-c", "el-new1", "el-new2"])
     expect(node("el-new1").textContent).toBe("x")
+  })
+
+  it("a run of letters redraws nothing until it pauses", async () => {
+    h.rendered.length = 0
+    for (const text of ["Third lin", "Third li", "Third l"]) await type("el-c", text)
+    expect(h.rendered).toEqual([])
+    await act(async () => { await new Promise((done) => setTimeout(done, 200)) })
+    expect(h.rendered).toEqual(["el-c"])
+    expect(node("el-c").textContent).toBe("Third l")
+  })
+
+  it("Enter right after typing works on the typed text", async () => {
+    node("el-c").focus()
+    await type("el-c", "Third line, longer")
+    h.rendered.length = 0
+    fireEvent.keyDown(node("el-c"), { key: "Enter" })
+    expect(h.rendered).toContain("el-c")
+    await settle()
+    expect(lines()).toEqual(["el-a", "el-b", "el-c", "el-new1"])
+    expect(node("el-c").textContent).toBe("Third line, longer")
+  })
+
+  it("saves what was typed when the editor closes before the pause", async () => {
+    await type("el-c", "Last words")
+    cleanup()
+    expect(h.save).toHaveBeenCalledWith("c", "u", "Last words")
   })
 })

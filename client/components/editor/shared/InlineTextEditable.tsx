@@ -231,6 +231,9 @@ export function InlineTextEditable({ value, onValueChange, onKeyDown, onPaste, c
   return <StableContentEditable {...props} ref={editable} className={cn("[&_strong]:font-bold [&_em]:italic [&_u]:underline", className)} data-inline-editor="" mode="html" value={inlineToHtml(value)} onValueChange={(html) => onValueChange(editorHtmlToInline(html))} onKeyDown={keyDown} onPaste={paste} />
 }
 
+/** Quiet time before the toolbar re-reads a line whose caret keeps moving. */
+const CARET_SETTLE_MS = 100
+
 /** Pointer down preserves the manuscript selection while a mark button runs. */
 export function InlineFormattingToolbar() {
   const capturedRange = useRef<Range | null>(null)
@@ -241,15 +244,28 @@ export function InlineFormattingToolbar() {
       const next = markStatesAtSelection()
       setMarkStates((current) => MARKS.every((mark) => current[mark] === next[mark]) ? current : next)
     }
+    // Reading the marks parses the whole line, and typing moves the caret with
+    // every letter: answer the first move at once, the rest when it stops.
+    let settle: ReturnType<typeof setTimeout> | null = null
+    let moved = false
+    const caretMoved = () => {
+      if (settle) { clearTimeout(settle); moved = true } else update()
+      settle = setTimeout(() => {
+        settle = null
+        if (moved) update()
+        moved = false
+      }, CARET_SETTLE_MS)
+    }
     update()
-    document.addEventListener("selectionchange", update)
+    document.addEventListener("selectionchange", caretMoved)
     document.addEventListener("pointerup", update)
-    document.addEventListener("keyup", update)
+    document.addEventListener("keyup", caretMoved)
     document.addEventListener("inkwell:inline-format", update)
     return () => {
-      document.removeEventListener("selectionchange", update)
+      if (settle) clearTimeout(settle)
+      document.removeEventListener("selectionchange", caretMoved)
       document.removeEventListener("pointerup", update)
-      document.removeEventListener("keyup", update)
+      document.removeEventListener("keyup", caretMoved)
       document.removeEventListener("inkwell:inline-format", update)
     }
   }, [])
