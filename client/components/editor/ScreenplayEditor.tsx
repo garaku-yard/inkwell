@@ -23,7 +23,7 @@ import {
   type ProjectElement,
 } from "@/services/project"
 import { dispatchKey } from "@/lib/editor/keymap";
-import { createScreenplayKeymap } from "./screenplay/keymap";
+import { createScreenplayEnterTap, createScreenplayKeymap } from "./screenplay/keymap";
 import { ELEMENT_ORDER, SCRIPT_ELEMENT_CONFIG, type ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { EditorWorkspace } from "./shared/EditorWorkspace"
 import { useScreenplayElements } from "./screenplay/useScreenplayElements"
@@ -312,8 +312,11 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
 
   // Helper function to focus an element and place cursor at end
   const focusElementAtEnd = useCallback((elementId: string, delay: number = 100) => {
-    setTimeout(() => {
+    const giveUpAt = Date.now() + delay + 2000
+    const focus = () => {
       const element = elementRefs.current.get(elementId)
+      // A line that was just added may not have rendered yet.
+      if (!element && Date.now() < giveUpAt) requestAnimationFrame(focus)
       if (element) {
         element.focus()
         // Place cursor at end after focus
@@ -328,7 +331,8 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
           }
         })
       }
-    }, delay)
+    }
+    setTimeout(focus, delay)
   }, [])
 
   // Focus the last element when opening the project. All elements mount on the
@@ -438,6 +442,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     },
   })
 
+  const [enterTap] = useState(createScreenplayEnterTap)
   const keyMap = useMemo(() => createScreenplayKeymap({
     handleFinalizeUpdate,
     handleInsertElement,
@@ -448,7 +453,8 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
     handleNavigateToPrevious,
     handleNavigateToNext,
     handleAddNewScene,
-  }), [
+  }, enterTap), [
+    enterTap,
     handleFinalizeUpdate,
     handleInsertElement,
     handleDeleteScene,

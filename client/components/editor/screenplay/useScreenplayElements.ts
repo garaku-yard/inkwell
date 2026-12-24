@@ -101,7 +101,7 @@ export function useScreenplayElements({
   )
 
   const handleInsertElement = useCallback(
-    (requestedType: ToolbarScriptElementType, targetElementId?: string, isTargetScene?: boolean) => {
+    (requestedType: ToolbarScriptElementType, targetElementId?: string, isTargetScene?: boolean): Promise<ProjectElement | null> => {
       const idToInsertAfter = targetElementId || activeElementId
       let sceneId = ""
       let sceneElements: ProjectElement[] = []
@@ -133,12 +133,12 @@ export function useScreenplayElements({
 
       if (!sceneId) {
         console.warn("No location to insert new element.")
-        return
+        return Promise.resolve(null)
       }
 
       if (!project.id || !userId) {
         console.error("Cannot add element: No project ID or user ID available.")
-        return
+        return Promise.resolve(null)
       }
 
       const type = resolveCueType(sceneElements, insertIndex, requestedType)
@@ -150,7 +150,7 @@ export function useScreenplayElements({
         formatting: newFormatting,
       }
 
-      createElement(project.id, userId, newElementData)
+      return createElement(project.id, userId, newElementData)
         .then((createdElement) => {
           setProject((prevProject) => {
             const newScenes =
@@ -162,7 +162,8 @@ export function useScreenplayElements({
           })
 
           scrollToElement(createdElement.id)
-          focusElementAtEnd(createdElement.id, 100)
+          focusElementAtEnd(createdElement.id, 0)
+          return createdElement
         })
         .catch((err) => {
           console.error("Failed to create new element:", err)
@@ -171,6 +172,7 @@ export function useScreenplayElements({
             description: "Failed to create new element. Please try again.",
             variant: "destructive",
           })
+          return null
         })
     },
     [
@@ -610,7 +612,7 @@ export function useScreenplayElements({
 
   // A new scene goes right after the one being written in; with nothing
   // focused it goes at the end of the script.
-  const handleAddNewScene = useCallback((fromId?: string) => {
+  const handleAddNewScene = useCallback(async (fromId?: string, replacing?: Promise<ProjectElement | null>) => {
     if (!project.id || !userId) {
       console.error("Cannot add a scene: No project ID or user ID available.")
       return
@@ -629,7 +631,19 @@ export function useScreenplayElements({
       order_index: sceneOrderAfter(scenes, current?.id),
     }
 
-    createScene(project.id, userId, newSceneData)
+    // The first Enter of a double one already added a line; the scene replaces it.
+    const line = await replacing
+    if (line) {
+      setProject((prev) => ({
+        ...prev,
+        scenes: prev.scenes?.map((scene) => (scene.id === line.scene_id
+          ? { ...scene, elements: scene.elements?.filter((el) => el.id !== line.id) }
+          : scene)),
+      }))
+      await deleteScriptElement(line.id).catch(console.error)
+    }
+
+    await createScene(project.id, userId, newSceneData)
       .then((createdScene) => {
         setProject((prevProject) => ({
           ...prevProject,
@@ -637,7 +651,7 @@ export function useScreenplayElements({
         }))
 
         scrollToElement(createdScene.id)
-        focusElementAtEnd(createdScene.id, 100)
+        focusElementAtEnd(createdScene.id, 0)
       })
       .catch((err) => {
         console.error("Failed to create new scene:", err)
