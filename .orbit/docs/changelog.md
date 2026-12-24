@@ -6,6 +6,43 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.9.0 keeps every line and takes screenplays into production
+
+Your writing is safer. Autosave could drop a line when you typed in one and
+moved quickly to the next, or left the editor before it had saved; every line
+now saves on its own. Lines and scenes keep their order after you insert or
+delete, and projects where two of them shared a position are repaired the first
+time you open this version.
+
+Writing also feels quicker. In prose and screenplay, Enter adds the line at
+once, and Backspace on an empty line puts the cursor at the end of the line
+above. Typing in long chapters and drawing, resizing or typing on the Beat
+Board redraw only what changed. Vault sync no longer rereads the whole folder
+while the server is unreachable.
+
+A deleted vault is now really let go. Its cloud sync stayed on, so Inkwell kept
+reading the folder, which slowed the app down, and could have uploaded files
+from it. Your files in that folder are not touched.
+
+Screenplay is ready for production drafts. Scenes can be numbered and locked,
+with added scenes lettered (12A) and deleted ones kept as OMITTED. Pages can be
+locked too, so later pages keep their numbers. Changes are marked in the
+standard revision colours, and clicking an asterisk shows what the line said
+before. Reports list every scene, character and location with lengths in
+eighths of a page, and save as CSV.
+
+Screenplay also gains a saved title page, dual dialogue and automatic (CONT'D).
+Final Draft files with dual dialogue no longer import every line twice, and
+lyrics and sequences no longer vanish from PDF and FDX. FDX does not carry
+revisions or locked pages yet. Pressing Enter twice adds the next scene right
+after the one you are in, not at the end of the script.
+
+Wrapped poem lines keep their hanging indent in Microsoft Word, and comments in
+Interactive Fiction attach to the block you are in.
+
+This version updates your local database, and older versions can't open it
+afterwards. If you might go back, copy the database file first.
+
 ## v0.8.0 names Inky and asks where exports go
 
 The writing assistant has a name: Inky. The panel, the toolbar toggle, the
