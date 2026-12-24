@@ -12,6 +12,7 @@ import { ProjectShell } from "./shared/ProjectShell"
 import { EditorToolbar } from "./shared/EditorToolbar"
 import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
+import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
 import { createPoetryKeymap } from "./poetry/keymap"
 import { exportProjectToText } from "@/lib/export/text-export"
@@ -256,12 +257,12 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
 
   const handleAddLine = async (sceneId: string, afterIdx?: number) => {
     const el = await insertElement(sceneId, "line", "", afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const handleAddProseBlock = async (sceneId: string, afterIdx?: number) => {
     const el = await insertElement(sceneId, "prose_block", "", afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const handleAddStanzaBreak = async (sceneId: string, afterIdx?: number) => {
@@ -274,12 +275,12 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
     const scene = scenes.find(s => s.id === sceneId)
     const newAfter = afterIdx !== undefined ? afterIdx + 1 : (scene?.elements?.length ?? 0)
     const lineEl = await insertElement(sceneId, "line", "", newAfter)
-    if (lineEl) setTimeout(() => document.getElementById(`el-${lineEl.id}`)?.focus(), 50)
+    if (lineEl) focusWhenMounted(`el-${lineEl.id}`)
   }
 
   const handleAddChordRow = async (sceneId: string, afterIdx?: number) => {
     const el = await insertElement(sceneId, "chord_row", "", afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const handleDeleteElement = useCallback(
@@ -293,6 +294,8 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
       }
       const idx = ids.indexOf(elementId)
       const prevId = idx > 0 ? ids[idx - 1] : null
+      // Before the delete, so the caret doesn't wait for it to be stored.
+      if (prevId) focusContentEditableAtEnd(document.getElementById(`el-${prevId}`))
 
       try {
         await deleteElement(sceneId, elementId)
@@ -303,11 +306,6 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
           description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
           variant: "destructive",
         })
-      }
-      if (prevId) {
-        setTimeout(() => {
-          document.getElementById(`el-${prevId}`)?.focus()
-        }, 50)
       }
     },
     [deleteElement, scenes, toast],

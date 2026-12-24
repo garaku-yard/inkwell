@@ -12,7 +12,7 @@
  * element has crossed the trigger band yet (e.g. before any scroll).
  */
 
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 
 interface UseScrollSpyOptions {
   /** The Map of element ids → DOM refs to observe. Pass the same
@@ -27,32 +27,32 @@ interface UseScrollSpyOptions {
 export function useScrollSpy({ refs, orderedIds }: UseScrollSpyOptions): string | null {
   const [activeId, setActiveId] = useState<string | null>(orderedIds[0] ?? null)
 
+  const latestIds = useRef(orderedIds)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+  // What is being observed now, and which of those are in the trigger band.
+  const observed = useRef(new Map<string, HTMLElement>())
+  const visibleIds = useRef(new Set<string>())
+
+  // One observer for the life of the editor. The effect below keeps its
+  // elements current, so a redraw while typing doesn't rebuild it.
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return
-    if (orderedIds.length === 0) return
-
-    // Track the most recent intersection ratio per id. We read the
-    // map after each callback to pick the topmost currently-visible
-    // element, which is more stable than reacting only to entries
-    // delivered in the current callback batch.
-    const visibleIds = new Set<string>()
-
+    const elements = observed.current
+    const visible = visibleIds.current
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const id = (entry.target as HTMLElement).dataset.scrollspyId
-          if (!id) continue
-          if (entry.isIntersecting) visibleIds.add(id)
-          else visibleIds.delete(id)
+          const el = entry.target as HTMLElement
+          const id = el.dataset.scrollspyId
+          // A late entry for an element that has since been replaced.
+          if (!id || elements.get(id) !== el) continue
+          if (entry.isIntersecting) visible.add(id)
+          else visible.delete(id)
         }
         // Pick the first id in document order that's currently visible.
         // Stable when the user scrolls past several at once.
-        for (const id of orderedIds) {
-          if (visibleIds.has(id)) {
-            setActiveId(id)
-            return
-          }
-        }
+        const first = latestIds.current.find((id) => visible.has(id))
+        if (first !== undefined) setActiveId(first)
       },
       {
         // The trigger band: top 0% to 85% of the viewport. An element
@@ -62,21 +62,44 @@ export function useScrollSpy({ refs, orderedIds }: UseScrollSpyOptions): string 
         threshold: 0,
       },
     )
+    observerRef.current = observer
+    return () => {
+      observer.disconnect()
+      observerRef.current = null
+      elements.clear()
+      visible.clear()
+    }
+  }, [])
 
-    const elements: HTMLElement[] = []
+  // Runs after every render on purpose: elements live in a ref map, so React
+  // can't tell us when one is swapped. When nothing moved it only compares.
+  useEffect(() => {
+    latestIds.current = orderedIds
+    const observer = observerRef.current
+    if (!observer) return
+
+    for (const [id, el] of observed.current) {
+      if (refs.current?.get(id) === el && orderedIds.includes(id)) continue
+      observer.unobserve(el)
+      observed.current.delete(id)
+      visibleIds.current.delete(id)
+    }
     for (const id of orderedIds) {
       const el = refs.current?.get(id)
-      if (!el) continue
+      if (!el || observed.current.has(id)) continue
       el.dataset.scrollspyId = id
+      observed.current.set(id, el)
       observer.observe(el)
-      elements.push(el)
     }
+  })
 
-    return () => {
-      for (const el of elements) observer.unobserve(el)
-      observer.disconnect()
-    }
-  }, [refs, orderedIds])
+  // A reorder can change which visible element comes first without any of them
+  // crossing the band, so the observer alone would not report it.
+  const order = orderedIds.join("\n")
+  useEffect(() => {
+    const first = latestIds.current.find((id) => visibleIds.current.has(id))
+    if (first !== undefined) setActiveId(first)
+  }, [order])
 
   return activeId
 }

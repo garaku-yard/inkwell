@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import { render } from "@testing-library/react"
 
 import { DrawingLayer } from "@/components/beat-board/DrawingLayer"
+import { createLiveValue } from "@/components/beat-board/liveValue"
 import type { Drawing } from "@/services/beat-board"
 
 const shape = (over: Partial<Drawing> & { kind: Drawing["kind"] }): Drawing => ({
@@ -15,6 +16,7 @@ const shape = (over: Partial<Drawing> & { kind: Drawing["kind"] }): Drawing => (
 })
 
 const noop = {
+  draft: createLiveValue<Drawing>(),
   onPointerDown: vi.fn(),
   onPointerMove: vi.fn(),
   onPointerUp: vi.fn(),
@@ -24,14 +26,14 @@ const noop = {
 describe("DrawingLayer", () => {
   it("is inert with the select tool, so cards keep working", () => {
     const { getByTestId } = render(
-      <DrawingLayer drawings={[]} draft={null} tool="select" {...noop} />,
+      <DrawingLayer drawings={[]} tool="select" {...noop} />,
     )
     expect(getByTestId("drawing-layer").style.pointerEvents).toBe("none")
   })
 
   it("takes the pointer once a tool is chosen", () => {
     const { getByTestId } = render(
-      <DrawingLayer drawings={[]} draft={null} tool="pen" {...noop} />,
+      <DrawingLayer drawings={[]} tool="pen" {...noop} />,
     )
     expect(getByTestId("drawing-layer").style.pointerEvents).toBe("auto")
   })
@@ -41,7 +43,7 @@ describe("DrawingLayer", () => {
       kind: "pen",
       data: { points: [{ x: 0, y: 0 }, { x: 5, y: 10 }], color: "#ff0000", width: 4 },
     })
-    const { container } = render(<DrawingLayer drawings={[pen]} draft={null} tool="select" {...noop} />)
+    const { container } = render(<DrawingLayer drawings={[pen]} tool="select" {...noop} />)
     const path = container.querySelector("path")
     expect(path?.getAttribute("d")).toBe("M 0 0 L 5 10")
     expect(path?.getAttribute("stroke")).toBe("#ff0000")
@@ -54,7 +56,7 @@ describe("DrawingLayer", () => {
       kind: "rect",
       data: { points: [{ x: 40, y: 30 }, { x: 10, y: 10 }], color: "#000", width: 2 },
     })
-    const { container } = render(<DrawingLayer drawings={[rect]} draft={null} tool="select" {...noop} />)
+    const { container } = render(<DrawingLayer drawings={[rect]} tool="select" {...noop} />)
     const el = container.querySelector("rect")
     expect(el?.getAttribute("x")).toBe("10")
     expect(el?.getAttribute("y")).toBe("10")
@@ -67,7 +69,7 @@ describe("DrawingLayer", () => {
       kind: "ellipse",
       data: { points: [{ x: 0, y: 0 }, { x: 10, y: 20 }], color: "#000", width: 2 },
     })
-    const { container } = render(<DrawingLayer drawings={[el]} draft={null} tool="select" {...noop} />)
+    const { container } = render(<DrawingLayer drawings={[el]} tool="select" {...noop} />)
     const e = container.querySelector("ellipse")
     expect(e?.getAttribute("cx")).toBe("5")
     expect(e?.getAttribute("cy")).toBe("10")
@@ -78,10 +80,10 @@ describe("DrawingLayer", () => {
   it("gives an arrow a head and a plain line none", () => {
     const pts = { points: [{ x: 0, y: 0 }, { x: 9, y: 9 }], color: "#000", width: 2 }
     const { container: withArrow } = render(
-      <DrawingLayer drawings={[shape({ kind: "arrow", data: pts })]} draft={null} tool="select" {...noop} />,
+      <DrawingLayer drawings={[shape({ kind: "arrow", data: pts })]} tool="select" {...noop} />,
     )
     const { container: plain } = render(
-      <DrawingLayer drawings={[shape({ kind: "line", data: pts })]} draft={null} tool="select" {...noop} />,
+      <DrawingLayer drawings={[shape({ kind: "line", data: pts })]} tool="select" {...noop} />,
     )
     expect(withArrow.querySelector("line")?.getAttribute("marker-end")).toContain("draw-arrowhead")
     expect(plain.querySelector("line")?.getAttribute("marker-end")).toBeNull()
@@ -93,7 +95,7 @@ describe("DrawingLayer", () => {
     const oneDot = shape({ kind: "pen", data: { points: [{ x: 1, y: 1 }], color: "#000", width: 2 } })
     const oneCorner = shape({ id: "d2", kind: "rect", data: { points: [{ x: 1, y: 1 }], color: "#000", width: 2 } })
     const { container } = render(
-      <DrawingLayer drawings={[oneDot, oneCorner]} draft={null} tool="select" {...noop} />,
+      <DrawingLayer drawings={[oneDot, oneCorner]} tool="select" {...noop} />,
     )
     expect(container.querySelector("path")).toBeNull()
     expect(container.querySelector("rect")).toBeNull()
@@ -103,7 +105,7 @@ describe("DrawingLayer", () => {
     // A shape written by a newer build must not break the whole board.
     const alien = { ...shape({ kind: "pen" }), kind: "hexagon" } as unknown as Drawing
     expect(() =>
-      render(<DrawingLayer drawings={[alien]} draft={null} tool="select" {...noop} />),
+      render(<DrawingLayer drawings={[alien]} tool="select" {...noop} />),
     ).not.toThrow()
   })
 
@@ -114,7 +116,7 @@ describe("DrawingLayer", () => {
       data: { points: [{ x: 0, y: 0 }, { x: 5, y: 5 }], color: "#000", width: 2 },
     })
     const { container } = render(
-      <DrawingLayer drawings={[pen]} draft={null} tool="eraser" {...noop} eraseShape={eraseShape} />,
+      <DrawingLayer drawings={[pen]} tool="eraser" {...noop} eraseShape={eraseShape} />,
     )
     const g = container.querySelector("[data-drawing-id='d1']") as SVGGElement
     g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))

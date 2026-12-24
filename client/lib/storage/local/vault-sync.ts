@@ -2,9 +2,10 @@
  *
  *  Vault notes are real files on disk (markdown + attachments), not the UUID rows
  *  the DB engine in ./sync handles — so they need their own engine keyed by
- *  vault-relative path. A sync walks the vault, content-hashes every file, and
- *  diffs against the per-file MANIFEST (vault_manifest: path → hash at last sync,
- *  the common base) to classify each file as created / modified / deleted
+ *  vault-relative path. A sync walks the vault and compares size + mtime with
+ *  the per-file MANIFEST (vault_manifest: path → hash at last sync, the common
+ *  base). Only files that differ are read and hashed, one batch at a time and
+ *  only once the server answers, to find what was created / modified / deleted
  *  locally. Only changed files are pushed; the server (apply-then-pull-by-path,
  *  last-sync-wins, server clock) returns the delta since the cursor, paginated.
  *  Pulled files are applied to disk and the manifest is advanced. Because the
@@ -61,7 +62,13 @@ interface VaultSyncResponse {
   has_more?: boolean
 }
 
-/** A locally-changed file queued for push. `bytes` is null for a deletion.
+/** A file that may need pushing. Its content is not read yet: only one batch of
+ *  files is ever held in memory. */
+type Candidate =
+  | { path: string; deleted: true }
+  | { path: string; deleted: false; abs: string }
+
+/** A locally-changed file ready to push. `bytes` is null for a deletion.
  *  mtime/size are the on-disk stats recorded into the manifest so the next sync
  *  can skip re-hashing this file when they're unchanged. */
 interface PushItem {
@@ -191,7 +198,7 @@ async function vaultPathOrThrow(db: DB, projectId: string): Promise<string> {
   return path
 }
 
-// ─── classify: disk vs manifest → push items ───────────────────────────────────
+// ─── disk vs manifest → candidates → push batches ─────────────────────────────
 
 /** Decide whether a stat/read failure is benign.
  *
@@ -217,78 +224,101 @@ async function rethrowUnlessVanished(f: { rel: string; abs: string }, err: unkno
   }
 }
 
-async function classifyChanges(
+/** Compares the folder with the manifest by name, size and mtime only. Nothing
+ *  is opened here, so finding out what to sync stays cheap in a large folder. */
+async function findCandidates(
   vaultRoot: string,
   manifest: Map<string, ManifestEntry>,
-): Promise<{ items: PushItem[]; skipped: string[]; refresh: PushItem[] }> {
+): Promise<{ candidates: Candidate[]; skipped: string[] }> {
   const files = await walkAllFiles(vaultRoot)
   const onDisk = new Set(files.map((f) => f.rel))
-  const items: PushItem[] = []
   const skipped: string[] = []
-  // Files whose content is unchanged but whose mtime/size drifted — refresh the
-  // manifest stats (no push) so the fast-path keeps hitting next time.
-  const refresh: PushItem[] = []
+  const candidates: Candidate[] = []
+
+  // Deletions: in the manifest (we synced it before) but gone from disk. They go
+  // first so a page pulled between batches can't bring the file back before its
+  // deletion is sent.
+  for (const path of manifest.keys()) {
+    if (!onDisk.has(path)) candidates.push({ path, deleted: true })
+  }
 
   // Created / modified files.
   for (const f of files) {
-    let size = 0
-    let mtime = ""
-    try {
-      const info = await stat(f.abs)
-      size = info.size ?? 0
-      mtime = info.mtime ? String(info.mtime.getTime()) : ""
-    } catch (err) {
-      await rethrowUnlessVanished(f, err) // vanished mid-walk; next sync catches it
-      continue
-    }
-    if (size > MAX_PUSH_FILE_BYTES) {
+    const stats = await fileStats(f)
+    if (!stats) continue
+    if (stats.size > MAX_PUSH_FILE_BYTES) {
       skipped.push(f.rel)
       continue
     }
     const prev = manifest.get(f.rel)
-    // Fast-path: same size + mtime as last sync ⇒ assume unchanged, skip the
-    // read + hash. Only trusted when we have a real mtime (null mtime → "").
-    if (prev && mtime !== "" && prev.size === size && prev.mtime === mtime) {
+    // Same size + mtime as last sync ⇒ assume unchanged. Only trusted when we
+    // have a real mtime (null mtime → "").
+    if (prev && stats.mtime !== "" && prev.size === stats.size && prev.mtime === stats.mtime) continue
+    candidates.push({ path: f.rel, deleted: false, abs: f.abs })
+  }
+
+  return { candidates, skipped }
+}
+
+/** Size + mtime, or null when the file vanished (the next sync catches it). */
+async function fileStats(f: { rel: string; abs: string }): Promise<{ size: number; mtime: string } | null> {
+  try {
+    const info = await stat(f.abs)
+    return { size: info.size ?? 0, mtime: info.mtime ? String(info.mtime.getTime()) : "" }
+  } catch (err) {
+    await rethrowUnlessVanished(f, err)
+    return null
+  }
+}
+
+/** Reads candidates off the front of `remaining` until one request is full.
+ *  Files whose content turns out unchanged only get their manifest stats
+ *  refreshed, so the size + mtime check keeps working for them. */
+async function readBatch(
+  db: DB,
+  manifest: Map<string, ManifestEntry>,
+  projectId: string,
+  remaining: Candidate[],
+  skipped: string[],
+): Promise<PushItem[]> {
+  const batch: PushItem[] = []
+  let total = 0
+  while (remaining.length > 0 && batch.length < PUSH_BATCH_MAX_FILES) {
+    const next = remaining[0]
+    if (next.deleted) {
+      batch.push({ path: next.path, bytes: null, hash: "", mtime: "", size: 0 })
+      remaining.shift()
       continue
     }
+    const file = { rel: next.path, abs: next.abs }
+    // Stats are taken again, before the read: the file may have changed while
+    // earlier batches were sent.
+    const stats = await fileStats(file)
+    if (!stats) {
+      remaining.shift()
+      continue
+    }
+    if (stats.size > MAX_PUSH_FILE_BYTES) {
+      skipped.push(next.path)
+      remaining.shift()
+      continue
+    }
+    if (batch.length > 0 && total + stats.size > PUSH_BATCH_MAX_BYTES) break
+    remaining.shift()
     let bytes: Uint8Array
     try {
-      bytes = await readFile(f.abs)
+      bytes = await readFile(next.abs)
     } catch (err) {
-      await rethrowUnlessVanished(f, err)
+      await rethrowUnlessVanished(file, err)
       continue
     }
     const hash = await sha256Hex(bytes)
-    if (!prev || prev.hash !== hash) {
-      items.push({ path: f.rel, bytes, hash, mtime, size })
-    } else {
-      // Content identical, only stats drifted (e.g. touched) — refresh, no push.
-      refresh.push({ path: f.rel, bytes: null, hash, mtime, size })
+    if (manifest.get(next.path)?.hash === hash) {
+      await setManifest(db, manifest, projectId, next.path, { hash, ...stats })
+      continue
     }
-  }
-
-  // Deletions: in the manifest (we synced it before) but gone from disk.
-  for (const path of manifest.keys()) {
-    if (!onDisk.has(path)) {
-      items.push({ path, bytes: null, hash: "", mtime: "", size: 0 })
-    }
-  }
-
-  return { items, skipped, refresh }
-}
-
-function takeBatch(remaining: PushItem[]): PushItem[] {
-  const batch: PushItem[] = []
-  let bytes = 0
-  while (remaining.length > 0) {
-    const next = remaining[0]
-    const size = next.bytes?.length ?? 0
-    if (batch.length > 0 && (batch.length >= PUSH_BATCH_MAX_FILES || bytes + size > PUSH_BATCH_MAX_BYTES)) {
-      break
-    }
-    batch.push(next)
-    bytes += size
-    remaining.shift()
+    batch.push({ path: next.path, bytes, hash, ...stats })
+    total += bytes.length
   }
   return batch
 }
@@ -345,7 +375,7 @@ async function applyPulled(
     }
     if (current !== null && current !== base?.hash) {
       // Unsynced local edit diverges from both base and server — keep local,
-      // don't advance the manifest, so the next classify pushes it (LWW: the
+      // don't advance the manifest, so the next sync pushes it (LWW: the
       // last sync wins, and this local edit is the newer one).
       continue
     }
@@ -361,6 +391,19 @@ async function applyPulled(
 }
 
 // ─── public: one full sync round-trip (push batches + pull pages) ──────────────
+
+/** Tells the server a vault project was deleted. The folder is never touched:
+ *  its files belong to the writer and outlive the project, so there is nothing
+ *  to read, push or write. */
+export async function pushVaultDeletion(projectId: string): Promise<void> {
+  const db = await getDb()
+  const rows = await db.select<Row[]>("SELECT * FROM projects WHERE id = ?", [projectId])
+  if (!rows[0]) return
+  await apiClient<VaultSyncResponse>(`sync/vault/projects/${projectId}`, {
+    method: "POST",
+    body: { project: pushProject(rows[0]), files: [] },
+  })
+}
 
 /** Runs a vault sync for the project: pushes every locally-changed file (batched
  *  under the request cap) and applies the server's pulled delta (paginated),
@@ -380,14 +423,10 @@ export async function runVaultSync(
   const projectRows = await db.select<Row[]>("SELECT * FROM projects WHERE id = ?", [projectId])
   const projectWire = projectRows[0] ? pushProject(projectRows[0]) : undefined
 
-  const { items, skipped, refresh } = await classifyChanges(vaultRoot, manifest)
-  // Files whose content didn't change but whose stats drifted: refresh the
-  // manifest's mtime/size so the fast-path keeps hitting. Local-only, so it's
-  // safe to do before any network call (survives a later network failure).
-  for (const r of refresh) {
-    await setManifest(db, manifest, projectId, r.path, { hash: r.hash, mtime: r.mtime, size: r.size })
-  }
-  const remaining = [...items]
+  const { candidates: remaining, skipped } = await findCandidates(vaultRoot, manifest)
+  // Make sure the server answers before opening any file. Offline, this used to
+  // read and hash every unsynced file again on each tick, only to throw it away.
+  if (remaining.some((c) => !c.deleted)) await apiClient("users/me", { method: "GET" })
 
   let cursor = cursorStr
   let rounds = 0
@@ -395,7 +434,7 @@ export async function runVaultSync(
 
   // Loop until every local change is pushed AND the server has no more pages.
   for (;;) {
-    const batch = takeBatch(remaining)
+    const batch = await readBatch(db, manifest, projectId, remaining, skipped)
     const body: { project?: Row; files: WireFile[]; cursor?: unknown } = {
       files: batch.map(toWire),
     }
