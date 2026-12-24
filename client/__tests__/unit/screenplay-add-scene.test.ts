@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react"
-import { useState } from "react"
+import { useState, type KeyboardEvent } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { createScreenplayKeymap, type KeymapHandlers } from "@/components/editor/screenplay/keymap"
 import { useScreenplayElements } from "@/components/editor/screenplay/useScreenplayElements"
 import type { FullProject, Scene } from "@/services/project"
 
@@ -49,6 +50,22 @@ describe("adding a screenplay scene", () => {
     await act(async () => result.current.handleAddNewScene())
     expect(result.current.project.scenes?.map((item) => item.id)).toEqual(expected)
     expect(result.current.project.scenes?.map((item) => item.order_index)).toEqual([0, 1, 2])
+  })
+
+  it.each([
+    ["nothing", null],
+    ["a deleted line", "gone"],
+    ["a line in the last scene", "two-line"],
+  ])("double Enter goes after the line it was pressed in when focus state says %s", async (_name, active) => {
+    const { result } = setup(active)
+    const keymap = createScreenplayKeymap({ ...result.current, handleFinalizeUpdate: vi.fn() } as KeymapHandlers)
+    const event = { preventDefault: vi.fn(), currentTarget: document.createElement("div") } as unknown as KeyboardEvent<HTMLDivElement>
+    const context = { elementId: "one-line", isScene: false, elementType: "ACTION" } as const
+    await act(async () => {
+      keymap.enter(event, context)
+      keymap.enter(event, context)
+    })
+    expect(result.current.project.scenes?.map((item) => item.id)).toEqual(["one", "new", "two"])
   })
 
   it("keeps a line turned into a heading after its scene", async () => {

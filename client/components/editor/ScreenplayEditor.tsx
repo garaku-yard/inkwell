@@ -884,7 +884,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
             onRailSelect={handleRailSelect}
             railStorageKey="editor.rail.screenplay"
             isEmpty={flattenedScriptItems.length === 0}
-            emptyState={<ScreenplayEmptyState onAddNewScene={handleAddNewScene} />}
+            emptyState={<ScreenplayEmptyState onAddNewScene={() => handleAddNewScene()} />}
           />
       </EditorWorkspace>
     </ProjectShell>
