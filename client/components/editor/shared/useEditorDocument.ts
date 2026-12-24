@@ -2,8 +2,33 @@
 
 import { startTransition, useCallback, useEffect, useRef } from "react"
 import type { Dispatch, SetStateAction } from "react"
+import { flushSync } from "react-dom"
 
 import { createSceneElement, getFullProject, type Scene } from "@/services/project"
+
+/** Typing reaches the page around it after this pause... */
+const TEXT_SETTLE_MS = 120
+/** ...or this long into an unbroken run of keys. */
+const TEXT_MAX_WAIT_MS = 1000
+
+/** Keys that act on the document's structure instead of a line's text. */
+const STRUCTURAL_KEY = /^(Enter|Tab|Escape|Arrow|Home|End|Page)/
+
+interface TypedText { content: string; isUnit: boolean }
+
+function applyText(units: Scene[], id: string, { content, isUnit }: TypedText): Scene[] {
+  return units.map((unit) => {
+    if (isUnit) return unit.id === id ? { ...unit, scene_heading: content } : unit
+    // Untouched units keep their identity so memoized lines can skip.
+    if (!unit.elements?.some((element) => element.id === id)) return unit
+    return {
+      ...unit,
+      elements: unit.elements.map((element) => (
+        element.id === id ? { ...element, content } : element
+      )),
+    }
+  })
+}
 
 interface UseEditorDocumentOptions {
   projectId: string
@@ -57,37 +82,68 @@ export function useEditorDocument({
     }
   }, [emptyUnitElementContent, emptyUnitElementType, projectId, setUnits, units, userId])
 
-  const handleContentChange = useCallback((id: string, content: string, isUnit: boolean) => {
-    if (updateStateOnChange) {
-      setUnits((current) => current.map((unit) => {
-        if (isUnit) return unit.id === id ? { ...unit, scene_heading: content } : unit
-        // Untouched units keep their identity so memoized lines can skip.
-        if (!unit.elements?.some((element) => element.id === id)) return unit
-        return {
-          ...unit,
-          elements: unit.elements.map((element) => (
-            element.id === id ? { ...element, content } : element
-          )),
-        }
-      }))
+  // Text the browser shows but `units` doesn't have yet.
+  const typed = useRef(new Map<string, TypedText>())
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const waitingSince = useRef(0)
+
+  const applyTyped = useCallback(() => {
+    if (settleTimer.current) clearTimeout(settleTimer.current)
+    settleTimer.current = null
+    if (typed.current.size === 0) return
+    const texts = [...typed.current]
+    typed.current.clear()
+    setUnits((current) => texts.reduce((units, [id, text]) => applyText(units, id, text), current))
+  }, [setUnits])
+
+  // Splitting, inserting, exporting and the like read `units`, so they start
+  // from a key or a click that first brings it up to date.
+  useEffect(() => {
+    const catchUp = () => { if (typed.current.size > 0) flushSync(applyTyped) }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || STRUCTURAL_KEY.test(event.key)) catchUp()
     }
+    document.addEventListener("keydown", onKeyDown, true)
+    document.addEventListener("pointerdown", catchUp, true)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true)
+      document.removeEventListener("pointerdown", catchUp, true)
+      if (settleTimer.current) clearTimeout(settleTimer.current)
+      settleTimer.current = null
+    }
+  }, [applyTyped])
+
+  const handleContentChange = useCallback((id: string, content: string, isUnit: boolean) => {
+    typed.current.delete(id)
+    if (updateStateOnChange) setUnits((current) => applyText(current, id, { content, isUnit }))
     if (!skipTemporaryIds || !id.startsWith("new-")) scheduleSave(id, content, isUnit)
     broadcastEdit(id, content, isUnit)
   }, [broadcastEdit, scheduleSave, setUnits, skipTemporaryIds, updateStateOnChange])
 
   /** handleContentChange for a contentEditable line. The browser has already
-   *  drawn the text, so the page around it (word counts, pagination) can catch
-   *  up between keystrokes. Not for a controlled input or textarea: those need
-   *  their value back at once. */
+   *  drawn the text, so the page around it (word counts, pagination) catches up
+   *  when the keys pause: redrawing it for every letter makes a held key run on
+   *  after it is released. Saving is scheduled at once. Not for a controlled
+   *  input or textarea: those need their value back at once. */
   const handleTextChange = useCallback((id: string, content: string, isUnit: boolean) => {
-    startTransition(() => handleContentChange(id, content, isUnit))
-  }, [handleContentChange])
+    if (updateStateOnChange) {
+      const now = performance.now()
+      if (typed.current.size === 0) waitingSince.current = now
+      typed.current.set(id, { content, isUnit })
+      if (settleTimer.current) clearTimeout(settleTimer.current)
+      const left = Math.max(0, waitingSince.current + TEXT_MAX_WAIT_MS - now)
+      settleTimer.current = setTimeout(() => startTransition(applyTyped), Math.min(TEXT_SETTLE_MS, left))
+    }
+    if (!skipTemporaryIds || !id.startsWith("new-")) scheduleSave(id, content, isUnit)
+    broadcastEdit(id, content, isUnit)
+  }, [applyTyped, broadcastEdit, scheduleSave, skipTemporaryIds, updateStateOnChange])
 
   const refreshDocument = useCallback(async () => {
     if (!userId) return
+    applyTyped()
     const fresh = await getFullProject(projectId, userId)
     setUnits(fresh.scenes ?? [])
-  }, [projectId, setUnits, userId])
+  }, [applyTyped, projectId, setUnits, userId])
 
   return { handleContentChange, handleTextChange, refreshDocument }
 }
