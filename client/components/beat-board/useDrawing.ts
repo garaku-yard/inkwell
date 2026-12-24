@@ -9,6 +9,7 @@ import {
   type DrawingKind,
 } from "@/services/beat-board"
 import { toCanvasPoint } from "./canvasGeometry"
+import { createLiveValue, type LiveValue } from "./liveValue"
 
 /** "select" is the normal board: the drawing layer is inert and cards behave as
  *  usual. Everything else takes the pointer. */
@@ -21,8 +22,9 @@ export interface UseDrawingResult {
   setColor: (c: string) => void
   width: number
   setWidth: (w: number) => void
-  /** The stroke being drawn right now — rendered but not yet persisted. */
-  draft: Drawing | null
+  /** The stroke being drawn right now — rendered but not yet persisted. Live,
+   *  so a pen move re-renders the stroke and nothing else. */
+  draft: LiveValue<Drawing>
   onPointerDown: (e: React.PointerEvent) => void
   onPointerMove: (e: React.PointerEvent) => void
   onPointerUp: () => void
@@ -55,19 +57,12 @@ export function useDrawing({ projectId, surfaceRef, drawings, setDrawings }: Opt
   const [tool, setTool] = useState<DrawTool>("select")
   const [color, setColor] = useState("#1f2420")
   const [width, setWidth] = useState(3)
-  // The in-flight stroke lives in a ref; `draft` only mirrors it for rendering.
-  // Reading it from state instead loses strokes: pointerdown→move→up can land in
-  // a single React batch, so the state the up-handler closes over is still the
-  // pre-stroke value and the shape is silently dropped. A ref is current the
-  // moment it's written, which is what a gesture needs.
-  const draftRef = useRef<Drawing | null>(null)
-  const [draft, setDraft] = useState<Drawing | null>(null)
+  // The in-flight stroke lives outside React state. In state it loses strokes:
+  // pointerdown→move→up can land in a single React batch, so the state the
+  // up-handler closes over is still the pre-stroke value and the shape is
+  // silently dropped. The live value is current the moment it's written.
+  const [draft] = useState(createLiveValue<Drawing>)
   const drawingRef = useRef(false)
-
-  const setDraftBoth = useCallback((d: Drawing | null) => {
-    draftRef.current = d
-    setDraft(d)
-  }, [])
 
   /** Screen → canvas coordinates, via the same helper every other gesture on
    *  the board uses — shapes must land where the cards they annotate live. */
@@ -85,15 +80,15 @@ export function useDrawing({ projectId, surfaceRef, drawings, setDrawings }: Opt
       const data: DrawingData = { points: [p], color, width }
       // A local-only id: the draft is replaced by the persisted shape (with its
       // real id) on release, so this never reaches the database.
-      setDraftBoth({ id: "__draft__", kind: tool, data, order: drawings.length })
+      draft.set({ id: "__draft__", kind: tool, data, order: drawings.length })
     },
-    [tool, projectId, toCanvas, color, width, drawings.length, setDraftBoth],
+    [tool, projectId, toCanvas, color, width, drawings.length, draft],
   )
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (!drawingRef.current) return
-      const prev = draftRef.current
+      const prev = draft.get()
       if (!prev) return
       const p = toCanvas(e)
       const pts = prev.data.points
@@ -101,21 +96,21 @@ export function useDrawing({ projectId, surfaceRef, drawings, setDrawings }: Opt
       if (prev.kind === "pen") {
         const last = pts[pts.length - 1]
         if (last && Math.hypot(p.x - last.x, p.y - last.y) < MIN_SAMPLE_DISTANCE) return
-        setDraftBoth({ ...prev, data: { ...prev.data, points: [...pts, p] } })
+        draft.set({ ...prev, data: { ...prev.data, points: [...pts, p] } })
         return
       }
       // line/arrow/rect/ellipse are two points: origin and wherever the pointer
       // is now.
-      setDraftBoth({ ...prev, data: { ...prev.data, points: [pts[0], p] } })
+      draft.set({ ...prev, data: { ...prev.data, points: [pts[0], p] } })
     },
-    [toCanvas, setDraftBoth],
+    [toCanvas, draft],
   )
 
   const onPointerUp = useCallback(() => {
     if (!drawingRef.current) return
     drawingRef.current = false
-    const shape = draftRef.current
-    setDraftBoth(null)
+    const shape = draft.get()
+    draft.set(null)
     if (!shape || !projectId) return
 
     // A tap with no drag isn't a shape — don't persist a dot the user can't see
@@ -140,7 +135,7 @@ export function useDrawing({ projectId, surfaceRef, drawings, setDrawings }: Opt
         console.error("failed to save drawing", err)
       }
     })()
-  }, [projectId, setDrawings, setDraftBoth])
+  }, [projectId, setDrawings, draft])
 
   /** Erase optimistically, but restore the shape if the delete didn't land —
    *  otherwise it stays gone on screen and returns on the next load, which reads

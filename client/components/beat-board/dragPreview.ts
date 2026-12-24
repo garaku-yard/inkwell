@@ -1,43 +1,22 @@
 import { useSyncExternalStore } from "react"
 
-/** Where the card being dragged is right now, before it is committed to state. */
-export type DragPreview = { beatId: string; x: number; y: number } | null
+import { createLiveValue, useLiveValue, type LiveValue } from "./liveValue"
 
-/**
- * A tiny external store for the in-flight drag position.
- *
- * Moving a card through the page's `beats` state re-rendered the whole page
- * (lanes, sidebar, every card) on every frame. This store sits outside React
- * state, so only its subscribers re-render while a card moves: the card itself
- * and the connection lines. `beats` is written once, on release.
- */
-export function createDragPreview() {
-  let value: DragPreview = null
-  const listeners = new Set<() => void>()
-  return {
-    get: () => value,
-    set(next: DragPreview) {
-      value = next
-      listeners.forEach((listener) => listener())
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener)
-      return () => { listeners.delete(listener) }
-    },
-  }
-}
+/** Where the card being moved or resized is right now, before it is committed
+ *  to `beats`, which is written once, on release. */
+export type DragPreview = { beatId: string; x: number; y: number; width: number; height: number }
 
-export type DragPreviewStore = ReturnType<typeof createDragPreview>
+export type DragPreviewStore = LiveValue<DragPreview>
+
+export const createDragPreview = () => createLiveValue<DragPreview>()
 
 const noPreview = () => null
 
 /** The whole preview, for layers that draw around any moving card. */
-export function useDragPreview(store: DragPreviewStore): DragPreview {
-  return useSyncExternalStore(store.subscribe, store.get, noPreview)
-}
+export const useDragPreview = (store: DragPreviewStore): DragPreview | null => useLiveValue(store)
 
-/** The preview position for one card, or null. Other cards don't re-render. */
-export function useBeatDragPosition(store: DragPreviewStore, beatId: string): DragPreview {
+/** The preview for one card, or null. Other cards don't re-render. */
+export function useBeatDragPreview(store: DragPreviewStore, beatId: string): DragPreview | null {
   return useSyncExternalStore(
     store.subscribe,
     () => { const value = store.get(); return value?.beatId === beatId ? value : null },

@@ -1,11 +1,13 @@
 import type React from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import type { Beat, Connection } from "@/services/beat";
 import type { Drawing } from "@/services/beat-board";
-import { BeatCard } from "./BeatCard";
+import { BeatCard, type BeatCardActions } from "./BeatCard";
 import { DrawingLayer } from "./DrawingLayer";
 import { canvasExtent } from "./canvasGeometry";
-import { useDragPreview, type DragPreviewStore } from "./dragPreview";
+import { useDragPreview, type DragPreview, type DragPreviewStore } from "./dragPreview";
+import { useLiveValue, type LiveValue } from "./liveValue";
 import type { UseDrawingResult } from "./useDrawing";
 import type { ConnectionSide } from "@/app/(private)/projects/beat-board/page";
 
@@ -38,7 +40,7 @@ interface BeatCanvasProps {
   handleConnectionStart: (e: React.MouseEvent, beatId: string, side: ConnectionSide) => void;
   handleConnectionEnd: (beatId: string, side: ConnectionSide) => void;
   handleDeleteConnection: (connectionId: string) => void;
-  tempConnection: { x: number; y: number } | null;
+  tempConnection: LiveValue<{ x: number; y: number }>;
   isConnecting: boolean;
   connectionStart: { beatId: string; side: ConnectionSide } | null;
   onBoardDoubleClick: (e: React.MouseEvent<HTMLDivElement>) => void;
@@ -49,8 +51,10 @@ const GRID_SIZE = 20;
 
 type Side = "top" | "right" | "bottom" | "left";
 
-function connectionPoint(beat: Beat, side: Side, position = beat.position) {
-  const { width, height } = beat;
+/** `live` is the card's box mid-gesture, when it has one. */
+function connectionPoint(beat: Beat, side: Side, live?: DragPreview | null) {
+  const position = live ?? beat.position;
+  const { width, height } = live ?? beat;
   switch (side) {
     case "top": return { x: position.x + width / 2, y: position.y };
     case "right": return { x: position.x + width, y: position.y + height / 2 };
@@ -65,7 +69,7 @@ function ConnectionLines({ beats, connections, dragPreview, onDelete }: {
   beats: Beat[]; connections: Connection[]; dragPreview: DragPreviewStore; onDelete: (connectionId: string) => void;
 }) {
   const preview = useDragPreview(dragPreview);
-  const at = (beat: Beat) => (preview?.beatId === beat.id ? preview : beat.position);
+  const at = (beat: Beat) => (preview?.beatId === beat.id ? preview : null);
   return <>{connections.map((connection) => {
     const fromBeat = beats.find((b) => b.id === connection.fromId);
     const toBeat = beats.find((b) => b.id === connection.toId);
@@ -83,21 +87,38 @@ function ConnectionLines({ beats, connections, dragPreview, onDelete }: {
   })}</>;
 }
 
+/** The arrow being pulled out of a card, following the pointer. */
+function PendingConnection({ from, end }: { from: { x: number; y: number }; end: LiveValue<{ x: number; y: number }> }) {
+  const to = useLiveValue(end);
+  return to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="stroke-primary" strokeWidth="2" strokeDasharray="5,5" />;
+}
+
 export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, isLoading, ...props }: BeatCanvasProps) {
 
-  const extent = canvasExtent(beats, drawings);
+  const extent = useMemo(() => canvasExtent(beats, drawings), [beats, drawings]);
 
-  // A render helper, not a component: a component declared in here would be a
-  // new type every render, so the handles remounted on every drag frame.
-  const connectionHandle = (beatId: string, side: ConnectionSide, position: React.CSSProperties) => (
-    <div
-      key={side}
-      className="connection-handle absolute w-3 h-3 bg-primary border border-background rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-crosshair hover:bg-primary/80"
-      style={position}
-      onMouseDown={(e) => props.handleConnectionStart(e, beatId, side)}
-      onMouseUp={() => props.isConnecting && props.handleConnectionEnd(beatId, side)}
-    />
-  );
+  // The page's handlers are new on every render. The cards get one object that
+  // never changes and calls whichever handlers are current.
+  const latest = useRef(props);
+  useEffect(() => { latest.current = props; });
+  const [actions] = useState<BeatCardActions>(() => ({
+    mouseDown: (e, id) => latest.current.onMouseDownOnBeat(e, id),
+    dragStart: (e, id) => latest.current.onDragStartOnBeat(e, id),
+    dragEnd: () => latest.current.onDragEndOnBeat(),
+    resizeMouseDown: (e, id) => latest.current.onResizeMouseDown(e, id),
+    changeField: (id, field, value) => latest.current.handleFieldChange(id, field, value),
+    editField: (id, field) => latest.current.handleDoubleClick(id, field),
+    blurField: () => latest.current.handleFieldBlur(),
+    setColorPickerOpen: (id) => latest.current.setColorPickerOpen(id),
+    changeColor: (id, color) => latest.current.handleChangeColor(id, color),
+    deleteBeat: (id) => latest.current.handleDeleteBeat(id),
+    uploadImage: (id) => latest.current.handleUploadImage(id),
+    startConnection: (e, id, side) => latest.current.handleConnectionStart(e, id, side),
+    endConnection: (id, side) => { if (latest.current.isConnecting) latest.current.handleConnectionEnd(id, side); },
+  }));
+
+  const { connectionStart } = props;
+  const startBeat = connectionStart && beats.find((b) => b.id === connectionStart.beatId);
 
   return (
     <div
@@ -143,20 +164,22 @@ export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, 
             </marker>
           </defs>
           <ConnectionLines beats={beats} connections={connections} dragPreview={props.dragPreview} onDelete={props.handleDeleteConnection} />
-          {props.isConnecting && props.tempConnection && props.connectionStart && (() => {
-            const startBeat = beats.find(b => b.id === props.connectionStart?.beatId);
-            if (!startBeat) return null;
-            const startPoint = connectionPoint(startBeat, props.connectionStart.side);
-            return <line x1={startPoint.x} y1={startPoint.y} x2={props.tempConnection.x} y2={props.tempConnection.y} className="stroke-primary" strokeWidth="2" strokeDasharray="5,5" />;
-          })()}
+          {props.isConnecting && connectionStart && startBeat && (
+            <PendingConnection from={connectionPoint(startBeat, connectionStart.side)} end={props.tempConnection} />
+          )}
         </svg>
         {beats.map((beat) => (
-          <BeatCard key={beat.id} beat={beat} {...props}>
-            {connectionHandle(beat.id, "top", { top: "-6px", left: "50%", transform: "translateX(-50%)" })}
-            {connectionHandle(beat.id, "right", { top: "50%", right: "-6px", transform: "translateY(-50%)" })}
-            {connectionHandle(beat.id, "bottom", { bottom: "-6px", left: "50%", transform: "translateX(-50%)" })}
-            {connectionHandle(beat.id, "left", { top: "50%", left: "-6px", transform: "translateY(-50%)" })}
-          </BeatCard>
+          <BeatCard
+            key={beat.id}
+            beat={beat}
+            editingField={props.editingField?.beatId === beat.id ? props.editingField.field : null}
+            colorPickerOpen={props.colorPickerOpen === beat.id}
+            isDragged={props.draggedBeat === beat.id}
+            isMoving={props.movingBeatId === beat.id}
+            isResizing={props.isResizing === beat.id}
+            dragPreview={props.dragPreview}
+            actions={actions}
+          />
         ))}
         {/* Sits above the cards so a stroke can cross one, which is what marking
             up a board means. It only takes the pointer when a tool is actually
