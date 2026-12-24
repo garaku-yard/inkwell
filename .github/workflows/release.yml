@@ -1,12 +1,15 @@
 name: Release
 
-# Fires on any `v*` tag push. Builds Windows, Linux, and macOS in parallel and
-# drops the installers into a published GitHub Release named after the tag.
+# A `v*` tag push builds Windows, Linux, and macOS in parallel into one draft
+# release, and publishes it once every build has succeeded.
+# Run by hand (Actions → Release → Run workflow), it is a rehearsal: the same
+# builds, kept as workflow artifacts. No release, no notification.
 # macOS bundles are ad-hoc signed until Developer ID signing is configured.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 # Guard against two runs stepping on each other if a tag is force-pushed.
 concurrency:
@@ -21,12 +24,17 @@ env:
   ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
-  # Written once so all four platform jobs give the release the same notes.
-  notes:
-    name: Release notes
+  # Written once so all four platform jobs share the same notes and the same
+  # draft. Left to themselves, parallel builds can each create a draft.
+  draft:
+    name: Draft release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       body: ${{ steps.notes.outputs.body }}
+      release_id: ${{ steps.draft.outputs.release_id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,8 +55,33 @@ jobs:
             echo "RELEASE_NOTES_EOF"
           } >> "$GITHUB_OUTPUT"
 
+      # Title is the bare tag (studio rule: a release is titled with its
+      # version only). Orbit posts the notes to Discord on publish.
+      - name: Create the draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ steps.notes.outputs.body }}
+        run: |
+          releases="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | "\(.id) \(.draft)"')"
+          if grep -q ' false$' <<< "$releases"; then
+            echo "::error::$GITHUB_REF_NAME is already published. Ship a patch version instead."
+            exit 1
+          fi
+          # A full re-run finds the draft of the earlier attempt.
+          id="$(head -n 1 <<< "$releases" | cut -d ' ' -f 1)"
+          if [[ -z "$id" ]]; then
+            id="$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" -f body="$BODY" \
+              -F draft=true --jq .id)"
+          fi
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
   build:
-    needs: notes
+    needs: draft
+    # A rehearsal has no draft, so that job is skipped rather than successful.
+    if: ${{ !cancelled() && (needs.draft.result == 'success' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       matrix:
@@ -134,13 +167,43 @@ jobs:
           projectPath: ./client
           tauriScript: npx tauri
           args: --bundles ${{ matrix.bundles }}
-          tagName: ${{ github.ref_name }}
-          # Title is the bare tag (studio rule: a release is titled with its
-          # version only). Orbit posts the notes to Discord on publish.
-          releaseName: ${{ github.ref_name }}
-          releaseBody: ${{ needs.notes.outputs.body }}
-          # Published, not held as a draft. Every tag so far built cleanly and
-          # then sat unpublished, so the repo showed six tags and no releases —
-          # the artefacts existed but nobody could reach them.
-          releaseDraft: false
-          prerelease: false
+          # Empty in a rehearsal, which makes the action build without uploading.
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          releaseBody: ${{ needs.draft.outputs.body }}
+
+      - name: Keep the rehearsal installers
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rehearsal ${{ matrix.label }}
+          path: |
+            client/src-tauri/target/release/bundle/appimage/*.AppImage
+            client/src-tauri/target/release/bundle/deb/*.deb
+            client/src-tauri/target/release/bundle/nsis/*.exe
+            client/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs only when every build succeeded. If one fails, the draft waits: re-run
+  # the failed job and this follows.
+  publish:
+    name: Publish release
+    needs: [draft, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: ${{ needs.draft.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that nothing is missing
+        run: scripts/check-release-assets.sh "$RELEASE_ID"
+
+      # "Latest" is the release installed copies are offered as an update.
+      - name: Publish
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true --jq .html_url

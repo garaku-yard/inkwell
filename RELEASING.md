@@ -47,7 +47,18 @@ change. The tag is what publishes.
    cd client && npx tauri build --bundles deb
    ```
 
-3. **Write the notes, merge the PR, then tag `main` with an annotated tag.**
+3. **Rehearse the build.** GitHub → Actions → "Release" → "Run workflow", on
+   the release branch (or `gh workflow run release.yml --ref <branch>`). It
+   builds all four platforms exactly as a release would, and publishes nothing.
+   PR CI never builds the installers, so this is where a broken Windows or macOS
+   build shows up. Download the installers from the run's page (kept for 7 days)
+   and open the ones you can: launch, open a project, type, close, reopen.
+
+   Opening a rehearsal build upgrades that machine's database, and older
+   versions can't open it afterwards. Back it up first (see
+   [What users will see](#what-users-will-see) for its location).
+
+4. **Write the notes, merge the PR, then tag `main` with an annotated tag.**
    The tag message's first line is ignored; its **body becomes the release
    notes** (`scripts/release-notes.sh` appends the Install section). The tag
    name must start with `v`, which is what the workflow watches for.
@@ -64,8 +75,9 @@ change. The tag is what publishes.
    check the facts against the commits since the last tag. A tag with no body
    falls back to the `feat`/`fix`/`perf` commit subjects.
 
-4. **Watch the workflow.** GitHub → Actions → "Release". A notes job runs
-   first, then four builds in parallel:
+5. **Watch the workflow.** GitHub → Actions → "Release". It creates a draft
+   release with the notes, then runs four builds in parallel that add their
+   files to it:
    - `Build Linux` on `ubuntu-22.04` (AppImage + deb)
    - `Build Windows` on `windows-latest` (NSIS installer)
    - `Build macOS (Apple Silicon)` on `macos-latest` (dmg)
@@ -75,12 +87,13 @@ change. The tag is what publishes.
    [Auto-updates](#auto-updates)). If a build fails, see
    [Troubleshooting](#troubleshooting).
 
-5. **Nothing more: the release publishes itself.** It goes public as soon as
-   the **first** build finishes and creates it, and Discord is notified then.
-   The other builds attach their files as they finish, so for a while some
-   platforms have no installer. The release is complete only when every build
-   job is green. When they have all finished, the release at GitHub → Releases
-   is titled with the bare tag and has these assets:
+6. **Nothing more: the release publishes itself** once all four builds are
+   green and `scripts/check-release-assets.sh` finds every file. Discord is
+   notified then. If a build fails, nothing is public: use "Re-run failed jobs"
+   and it publishes when they pass. A release that is still a draft after the
+   run ended means a job is red.
+
+   The published release is titled with the bare tag and has these assets:
 
    | Platform | File |
    | --- | --- |
@@ -91,13 +104,7 @@ change. The tag is what publishes.
    | macOS (Intel) | `Inkwell_X.Y.Z_x64.dmg` |
    | Updater | `latest.json` |
 
-   It used to stop at a draft awaiting a manual publish, and every release
-   through v0.3.0 duly sat unpublished — the repo advertised six tags and no
-   downloads while the artefacts existed the whole time. If you want that
-   behaviour back for a particular release, flip `releaseDraft` in
-   `.github/workflows/release.yml`.
-
-6. **Update the Arch package.** Bump `packaging/arch/PKGBUILD` to the new
+7. **Update the Arch package.** Bump `packaging/arch/PKGBUILD` to the new
    AppImage in a PR, then push it to the AUR; see
    [After each release](#after-each-release).
 
@@ -147,8 +154,9 @@ leaves the frontend out of the binary).
 
 **Want to retry without bumping the version.**
 Only if the release never published: once it has, Discord has announced it,
-so ship a patch version instead. Otherwise delete the tag locally and
-remotely, then recreate it:
+so ship a patch version instead. Otherwise delete the draft release on GitHub
+(it keeps the old notes and files) and the tag, locally and remotely, then
+recreate the tag:
 
 ```sh
 git tag -d v0.1.0
@@ -286,10 +294,10 @@ correct baseline.
 
 ## Checklist
 
-- [ ] Version bumped in `client/src-tauri/tauri.conf.json`
-- [ ] Changes committed
-- [ ] Tag pushed (`v*` format)
-- [ ] GH Actions release workflow green
-- [ ] Release notes edited
-- [ ] Draft published
-- [ ] AUR `pkgver` + `.SRCINFO` bumped and pushed
+- [ ] Version bumped in all four places, both lockfiles refreshed
+- [ ] Changelog entry added
+- [ ] Rehearsal green, installers tried
+- [ ] Release PR merged
+- [ ] Annotated tag pushed (`v*` format) with the notes as its body
+- [ ] Release workflow green and the release public
+- [ ] Arch `PKGBUILD` bumped (and the AUR, once the package is there)
