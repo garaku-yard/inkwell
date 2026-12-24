@@ -182,10 +182,11 @@ large first pull never skips files sharing a timestamp — bounded per page by f
 count AND byte budget with `has_more`. Tombstone GC reuses the daily cron.
 
 **Client (`local/vault-sync.ts`).** A per-file **manifest** (`vault_manifest:
-path → content hash at last sync` = the common base). Each sync walks the vault,
-hashes every file, diffs against the manifest to classify created/modified/deleted;
-only changed files are pushed (batched under the request cap), then the pulled
-delta is applied to disk and the manifest advanced. The manifest is the **echo
+path → content hash at last sync` = the common base). Each sync walks the vault and
+compares size + mtime with the manifest. Files that differ are read and hashed one
+batch at a time, and only once the server answers; the changed ones are pushed
+(batched under the request cap), then the pulled delta is applied to disk and the
+manifest advanced. The manifest is the **echo
 guard** — a pulled file's hash is recorded as we write it, so the watcher firing on
 our own write never looks like a fresh local edit. Conflicts resolve
 last-sync-wins, but an UNSYNCED local edit is never overwritten by an apply (kept
