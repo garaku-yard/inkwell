@@ -18,6 +18,7 @@ import { useTheme } from "@/lib/ThemeContext"
 import { getPendingInvites } from "@/services/invites"
 import { listIncomingOrgInvites } from "@/services/organization"
 import { INVITES_CHANGED_EVENT } from "@/lib/realtime/user-notifications"
+import { onWindowReturn } from "@/lib/window-return"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
 import { Button } from "@/components/ui/button"
 import {
@@ -62,16 +63,15 @@ export function AppHeaderActions({ inviteCount = 0 }: AppHeaderActionsProps) {
     // the badge updates instantly. Focus + a slow poll are backstops for when
     // the socket is unavailable (desktop build, reconnecting, self-host).
     const onChange = () => void refresh()
-    const interval = setInterval(onChange, 45_000)
+    // Skipped while the window is hidden: coming back refreshes it anyway.
+    const interval = setInterval(() => { if (!document.hidden) onChange() }, 45_000)
     window.addEventListener(INVITES_CHANGED_EVENT, onChange)
-    window.addEventListener("focus", onChange)
-    document.addEventListener("visibilitychange", onChange)
+    const stopWindowReturn = onWindowReturn(onChange)
     return () => {
       cancelled = true
       clearInterval(interval)
       window.removeEventListener(INVITES_CHANGED_EVENT, onChange)
-      window.removeEventListener("focus", onChange)
-      document.removeEventListener("visibilitychange", onChange)
+      stopWindowReturn()
     }
   }, [isAuthenticated])
 

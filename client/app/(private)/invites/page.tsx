@@ -25,6 +25,7 @@ import {
 } from "@/services/organization"
 import { useWorkspace } from "@/lib/WorkspaceContext"
 import { INVITES_CHANGED_EVENT, emitInvitesChanged } from "@/lib/realtime/user-notifications"
+import { onWindowReturn } from "@/lib/window-return"
 
 const formatRelativeTime = (dateString: string) => {
   const date = new Date(dateString)
@@ -75,13 +76,11 @@ export default function InvitesPage() {
     // spinner flash on refresh.
     const onChange = () => load(false)
     window.addEventListener(INVITES_CHANGED_EVENT, onChange)
-    window.addEventListener("focus", onChange)
-    document.addEventListener("visibilitychange", onChange)
+    const stopWindowReturn = onWindowReturn(onChange)
     return () => {
       cancelled = true
       window.removeEventListener(INVITES_CHANGED_EVENT, onChange)
-      window.removeEventListener("focus", onChange)
-      document.removeEventListener("visibilitychange", onChange)
+      stopWindowReturn()
     }
   }, [])
 
