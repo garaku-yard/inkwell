@@ -1,13 +1,15 @@
 import type React from "react"
 
 import {
-  createDoubleTapDetector,
+  createDoubleTap,
   isCaretAtElementEnd,
   isCaretAtElementStart,
   isElementEmpty,
+  type DoubleTap,
   type Keymap,
 } from "@/lib/editor/keymap"
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
+import type { ProjectElement } from "@/services/project"
 
 /**
  * Screenplay-specific keyboard rules. The generic engine in
@@ -26,7 +28,7 @@ export interface KeymapHandlers {
     type: ToolbarScriptElementType,
     targetElementId?: string,
     isTargetScene?: boolean,
-  ) => void
+  ) => Promise<ProjectElement | null>
   handleDeleteScene: (sceneId: string) => void
   handleDeleteElement: (elementId: string) => void
   handleSelectAll: (e: React.KeyboardEvent<HTMLDivElement>) => void
@@ -37,7 +39,8 @@ export interface KeymapHandlers {
   ) => void
   handleNavigateToPrevious?: (elementId: string) => void
   handleNavigateToNext?: (elementId: string) => void
-  handleAddNewScene?: (fromId?: string) => void
+  /** `replacing` is the line the first Enter added, which the scene replaces. */
+  handleAddNewScene?: (fromId?: string, replacing?: Promise<ProjectElement | null>) => void
 }
 
 /** Caller-supplied per-event context the keymap handlers consume. */
@@ -47,11 +50,19 @@ export interface ScreenplayKeyContext {
   elementType: ToolbarScriptElementType | "SCENE_HEADING"
 }
 
-/** Window for double-Enter detection. Two Enters within this many ms
- *  start a fresh scene; a single Enter falls through to the normal
- *  insert-next-element flow after the same delay so we can't fire both
- *  for what was meant to be a double-tap. */
+/** Two Enters within this many ms start a fresh scene. */
 const DOUBLE_ENTER_THRESHOLD = 300
+
+/** The first Enter of a possible pair: the line it was pressed in, and the line
+ *  it is adding. */
+export interface ScreenplayEnter {
+  elementId: string
+  added: Promise<ProjectElement | null>
+}
+
+/** One per editor mount, outside the keymap: that is rebuilt between the two
+ *  Enters, and two open editors must not share a gesture. */
+export const createScreenplayEnterTap = () => createDoubleTap<ScreenplayEnter>(DOUBLE_ENTER_THRESHOLD)
 
 /** Element type to insert when the user presses Enter inside an
  *  element of the given type. Drives the per-key dispatch instead of a
@@ -101,34 +112,31 @@ const NUMBER_KEY_TO_ELEMENT: Record<string, ToolbarScriptElementType> = {
 
 export function createScreenplayKeymap(
   handlers: KeymapHandlers,
+  enterTap: DoubleTap<ScreenplayEnter>,
 ): Keymap<ScreenplayKeyContext> {
-  // Per-keymap closure state — owning the Enter timer here prevents
-  // two simultaneous editor mounts from sharing it, which would let a
-  // tap in one tab cancel a pending insert in the other.
-  const enterDetector = createDoubleTapDetector(DOUBLE_ENTER_THRESHOLD)
 
   const handleEnter = (
     e: React.KeyboardEvent<HTMLDivElement>,
     { elementId, isScene, elementType }: ScreenplayKeyContext,
   ) => {
     e.preventDefault()
-    const currentContent = e.currentTarget.innerHTML
+    // A held key is not a run of double Enters.
+    if (e.repeat) return
+    const line = e.currentTarget
 
-    const wasDouble = enterDetector.scheduleOrDoubleTap(() => {
-      handlers.handleFinalizeUpdate(elementId, currentContent, isScene)
-      if (isScene) {
-        handlers.handleInsertElement("ACTION", elementId, true)
-        return
-      }
+    const insertNext = () => {
+      handlers.handleFinalizeUpdate(elementId, line.innerHTML, isScene)
+      if (isScene) return handlers.handleInsertElement("ACTION", elementId, true)
       const nextType = NEXT_ELEMENT_AFTER_ENTER[elementType as ToolbarScriptElementType]
-      if (nextType) {
-        handlers.handleInsertElement(nextType, elementId, false)
-      }
-    })
-
-    if (wasDouble && handlers.handleAddNewScene) {
-      handlers.handleAddNewScene(elementId)
+      return nextType ? handlers.handleInsertElement(nextType, elementId, false) : Promise.resolve(null)
     }
+
+    enterTap.tap(
+      () => ({ elementId, added: insertNext() }),
+      (first) => handlers.handleAddNewScene?.(first.elementId, first.added),
+      // Text already typed in the new line makes this a plain Enter.
+      (first) => first.elementId === elementId || isElementEmpty(line),
+    )
   }
 
   const handleTab = (

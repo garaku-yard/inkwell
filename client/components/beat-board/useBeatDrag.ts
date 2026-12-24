@@ -69,7 +69,7 @@ export function useBeatDrag({ beats, setBeats, surfaceRef, snapToGrid, onCommit 
     const move = (event: MouseEvent) => {
       const point = toCanvasPoint(surfaceRef.current, event.clientX, event.clientY)
       position = { x: Math.max(0, point.x - offset.x), y: Math.max(0, point.y - offset.y) }
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; dragPreview.set({ beatId, ...position }) })
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; dragPreview.set({ beatId, ...position, width: beat.width, height: beat.height }) })
     }
 
     const finish = (commit: boolean) => {

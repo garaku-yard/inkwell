@@ -18,15 +18,18 @@ import { ProjectShell } from "./shared/ProjectShell"
 import { EditorToolbar } from "./shared/EditorToolbar"
 import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
+import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
-import { createProseKeymap } from "./prose/keymap"
+import { createDoubleTap } from "@/lib/editor/keymap"
+import { createProseKeymap, DOUBLE_ENTER_THRESHOLD, type ProseEnter } from "./prose/keymap"
+import { ChapterTitle, ProseLine, type ProseLineActions } from "./prose/ProseLine"
 import { exportProjectToText, exportProjectToMarkdown } from "@/lib/export/text-export"
 import { useExportToast } from "@/lib/export/use-export-toast"
 import { parseMarkdownToProse } from "@/lib/import/markdown-prose"
 import { importIntoProject } from "@/lib/import/import-into-project"
 import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
-import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
+import { InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText } from "@/lib/editor/inline-content"
 import { EditorWorkspace } from "./shared/EditorWorkspace"
 import { useEditorRealtime } from "./shared/useEditorRealtime"
@@ -107,9 +110,17 @@ type ProseBlock =
   | { key: string; kind: "emptyChapter"; scene: ProseScene }
   | { key: string; kind: "element"; scene: ProseScene; el: ProjectElement; elIdx: number }
 
-function wordCount(text: string | null | undefined): number {
-  if (!text) return 0
-  return plainInlineText(text).trim().split(/\s+/).filter(Boolean).length
+/** Length and word count of a line's text, kept per element object. Edits
+ *  replace the object, so only the edited line is counted again. */
+const textStats = new WeakMap<ProjectElement, { length: number; words: number }>()
+function statsOf(el: ProjectElement): { length: number; words: number } {
+  let stats = textStats.get(el)
+  if (!stats) {
+    const text = plainInlineText(el.content ?? "")
+    stats = { length: text.length, words: text.trim().split(/\s+/).filter(Boolean).length }
+    textStats.set(el, stats)
+  }
+  return stats
 }
 
 export function ProseEditor({ projectData }: ProseEditorProps) {
@@ -204,7 +215,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
     focusLabel: scenes.find((s) => s.id === activeChapterId)?.scene_heading || "Untitled",
   })
 
-  const { handleContentChange, refreshDocument } = useEditorDocument({
+  const { handleContentChange, handleTextChange, refreshDocument } = useEditorDocument({
     projectId: projectData.id,
     userId: user?.id,
     units: scenes,
@@ -227,9 +238,9 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
   // focused, the rail appends to the chapter currently in view.
   const [activeElement, setActiveElement] = useState<{ sceneId: string; elementId: string | null } | null>(null)
 
-  const totalWords = scenes.reduce((acc, scene) => {
-    return acc + (scene.elements ?? []).reduce((s, el) => s + (parseNovelBlock(el) ? 0 : wordCount(el.content)), 0)
-  }, 0)
+  const totalWords = useMemo(() => scenes.reduce((acc, scene) => {
+    return acc + (scene.elements ?? []).reduce((s, el) => s + (parseNovelBlock(el) ? 0 : statsOf(el).words), 0)
+  }, 0), [scenes])
   const numbers = useMemo(() => novelNumbering({ ...projectData, scenes }), [projectData, scenes])
   const referenceTargets = useMemo(() => [
     ...Array.from(numbers.chapterLabels, ([id, label]) => ({ id, type: "chapter" as const, label })),
@@ -257,7 +268,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
   const sidebarItems = useMemo<EditorSidebarItem[]>(
     () =>
       scenes.map((scene, i) => {
-        const chWords = (scene.elements ?? []).reduce((a, el) => a + wordCount(el.content), 0)
+        const chWords = (scene.elements ?? []).reduce((a, el) => a + statsOf(el).words, 0)
         const here = peersByElement.get(scene.id)
         return {
           id: scene.id,
@@ -277,6 +288,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
     setTimeout(() => {
       chapterRefs.current.get(newScene.id)?.scrollIntoView({ behavior: "smooth", block: "center" })
     }, 100)
+    return newScene
   }
 
   // Import Markdown / plain text as new chapters appended to this project.
@@ -311,10 +323,8 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
       content: NOVEL_BLOCK_KINDS.includes(type as NovelBlockKind) ? JSON.stringify(defaultNovelBlock(type as NovelBlockKind)) : type === "scene_break" ? "* * *" : "",
       afterIndex: afterIdx,
     })
-    if (!el) return
-    setTimeout(() => {
-      document.getElementById(`el-${el.id}`)?.focus()
-    }, 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
+    return el
   }
 
   // Change an element's type in place (slash on an empty line: "turn this into X").
@@ -384,6 +394,8 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
       }
       const idx = ids.indexOf(elementId)
       const prevId = idx > 0 ? ids[idx - 1] : null
+      // Before the delete, so the caret doesn't wait for it to be stored.
+      if (prevId) focusContentEditableAtEnd(document.getElementById(`el-${prevId}`))
 
       try {
         await deleteElement(sceneId, elementId)
@@ -395,24 +407,32 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
           variant: "destructive",
         })
       }
-      if (prevId) {
-        setTimeout(() => {
-          document.getElementById(`el-${prevId}`)?.focus()
-        }, 50)
-      }
     },
     [deleteElement, scenes, toast],
   )
 
+  const [enterTap] = useState(() => createDoubleTap<ProseEnter>(DOUBLE_ENTER_THRESHOLD))
   const keyMap = useMemo(
     () =>
       createProseKeymap({
         scenes,
-        insertParagraphAfter: (sceneId, afterIdx) =>
-          void handleAddElement(sceneId, "paragraph", afterIdx),
+        enterTap,
+        insertParagraphAfter: (sceneId, afterIdx) => handleAddElement(sceneId, "paragraph", afterIdx).catch((err) => {
+          console.error("Failed to add a paragraph:", err)
+          toast({ title: "Couldn't add a paragraph", description: "Try again.", variant: "destructive" })
+          return null
+        }),
         insertElementAfter: (sceneId, type, afterIdx) =>
           void handleAddElement(sceneId, type, afterIdx),
-        insertNewChapter: () => void handleAddChapter(),
+        insertNewChapter: (sceneId, added) => void (async () => {
+          const paragraph = await added
+          if (paragraph) await deleteElement(sceneId, paragraph.id).catch(console.error)
+          const chapter = await handleAddChapter()
+          if (chapter) focusWhenMounted(`head-${chapter.id}`)
+        })().catch((err) => {
+          console.error("Failed to add a chapter:", err)
+          toast({ title: "Couldn't add a chapter", description: "Try again.", variant: "destructive" })
+        }),
         deleteEmptyElement: (sceneId, elementId) =>
           void handleDeleteElement(sceneId, elementId),
       }),
@@ -420,7 +440,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
     // recreating the keymap when scenes changes is cheap and keeps the
     // navigation lookup honest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [scenes, handleDeleteElement],
+    [scenes, enterTap, handleDeleteElement],
   )
 
   const handleElementKeyDown = useCallback(
@@ -459,7 +479,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
         return block?.kind === "glossary" || block?.kind === "index" ? 280 : 180
       }
       if (el.element_type === "scene_break") return compact ? 48 : small ? 64 : 80
-      const len = plainInlineText(el.content ?? "").length
+      const len = statsOf(el).length
       if (el.element_type === "chapter_heading") {
         return (compact ? 30 : small ? 44 : 56) + Math.max(1, Math.ceil(len / CHARS_PER_LINE)) * (compact ? 24 : small ? 28 : 34)
       }
@@ -535,6 +555,24 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
     }
   }
 
+  // One object for every line that never changes and calls whichever handlers
+  // are current; see ProseLine.
+  const latestLineActions = useRef<ProseLineActions | null>(null)
+  useEffect(() => {
+    latestLineActions.current = {
+      change: (id, content) => handleTextChange(id, content, false),
+      rename: (id, title) => handleTextChange(id, title, true),
+      keyDown: handleElementKeyDown,
+      focus: (sceneId, elementId) => setActiveElement({ sceneId, elementId }),
+    }
+  })
+  const [lineActions] = useState<ProseLineActions>(() => ({
+    change: (...args) => latestLineActions.current?.change(...args),
+    rename: (...args) => latestLineActions.current?.rename(...args),
+    keyDown: (...args) => latestLineActions.current?.keyDown(...args),
+    focus: (...args) => latestLineActions.current?.focus(...args),
+  }))
+
   /** Render one body element with its per-type prose styling. */
   const renderElement = (scene: ProseScene, el: ProjectElement, elIdx: number) => {
     const onFocus = () => setActiveElement({ sceneId: scene.id, elementId: el.id })
@@ -560,98 +598,20 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
         </div>
       )
     }
-    if (el.element_type === "chapter_heading") {
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          onFocus={onFocus}
-          className={cn("font-semibold outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50", compact ? "text-[1.2em] mt-6 mb-2" : small ? "text-xl mt-8 mb-3" : "text-xl mt-10 mb-3")}
-          data-placeholder="Heading 1"
-        />
+    // First-line indent, except right after a break or heading.
+    const opens = elIdx === 0 ||
+      ["chapter_heading", "heading_2", "heading_3", "scene_heading_stinger", "dialogue", "scene_break"].includes(
+        (scene.elements ?? [])[elIdx - 1]?.element_type ?? "",
       )
-    }
-    if (el.element_type === "heading_2") {
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          onFocus={onFocus}
-          className={cn("font-semibold outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50", compact ? "text-[1.1em] mt-4 mb-1" : small ? "text-lg mt-6 mb-2" : "text-lg mt-8 mb-2")}
-          data-placeholder="Heading 2"
-        />
-      )
-    }
-    if (el.element_type === "heading_3") {
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          onFocus={onFocus}
-          className={cn("font-semibold outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50", compact ? "text-[1em] mt-3 mb-1" : "text-base mt-6 mb-1")}
-          data-placeholder="Heading 3"
-        />
-      )
-    }
-    if (el.element_type === "scene_heading_stinger") {
-      // Stage-direction-style opener: small caps, italic, hairline rule.
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          onFocus={onFocus}
-          className={cn("italic tracking-wider uppercase text-foreground/80 border-b border-border/40 outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:not-italic empty:before:normal-case empty:before:tracking-normal", compact ? "mt-6 mb-3 pb-1" : "mt-12 mb-6 pb-2")}
-          data-placeholder="Stinger…"
-        />
-      )
-    }
-    if (el.element_type === "dialogue") {
-      // Hanging indent + opening curly quote, set apart from prose.
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          onFocus={onFocus}
-          className={cn("outline-none before:content-['“'] before:mr-1 before:text-muted-foreground/60 empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:pl-0 empty:before:mr-0", compact ? "min-h-[1.2rem] pl-5 -indent-3" : "min-h-[1.75rem] pl-10 -indent-6 leading-relaxed")}
-          data-placeholder="Dialogue…"
-        />
-      )
-    }
-    // paragraph — first-line indent except right after a break/heading
     return (
-      <InlineTextEditable
+      <ProseLine
         key={el.id}
-        id={`el-${el.id}`}
-        value={el.content}
-        onValueChange={(next) => handleContentChange(el.id, next, false)}
-        onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-        onFocus={onFocus}
-        className={cn(
-          "outline-none", compact ? "min-h-[1.2rem] mb-2" : "min-h-[1.75rem]",
-          elIdx === 0 ||
-            ["chapter_heading", "heading_2", "heading_3", "scene_heading_stinger", "dialogue", "scene_break"].includes(
-              (scene.elements ?? [])[elIdx - 1]?.element_type ?? "",
-            )
-            ? ""
-            : pageType.indent,
-          "empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:pl-0",
-        )}
-        data-placeholder={elIdx === 0 ? "Start writing…" : ""}
+        element={el}
+        sceneId={scene.id}
+        index={elIdx}
+        density={compact ? "compact" : small ? "small" : "regular"}
+        indent={opens ? "" : pageType.indent}
+        actions={lineActions}
       />
     )
   }
@@ -668,12 +628,11 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
           <p className={cn("tracking-[0.2em] uppercase select-none text-muted-foreground", compact && "font-bold", !compact && "text-center", pageType.label)}>
             Chapter {b.chapterIdx + 1}
           </p>
-          <StableContentEditable
-            id={`head-${b.scene.id}`}
-            value={b.scene.scene_heading ?? ""}
-            onValueChange={(next) => handleContentChange(b.scene.id, next, true)}
+          <ChapterTitle
+            sceneId={b.scene.id}
+            title={b.scene.scene_heading ?? ""}
             className={cn("font-semibold leading-tight outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50", !compact && "text-center", pageType.chapter)}
-            data-placeholder="Untitled"
+            actions={lineActions}
           />
         </div>
       )
@@ -699,7 +658,7 @@ export function ProseEditor({ projectData }: ProseEditorProps) {
   }
 
   const commands: EditorCommand[] = [
-    { id: "new-unit", label: "New chapter", group: "Document", run: () => handleAddChapter() },
+    { id: "new-unit", label: "New chapter", group: "Document", run: async () => { await handleAddChapter() } },
     { id: "paragraph", label: "Insert paragraph", group: "Insert", run: () => handleRailSelect("paragraph") },
     { id: "dialogue", label: "Insert dialogue", group: "Insert", run: () => handleRailSelect("dialogue") },
     { id: "heading-2", label: "Insert heading 2", group: "Insert", run: () => handleRailSelect("heading_2") },

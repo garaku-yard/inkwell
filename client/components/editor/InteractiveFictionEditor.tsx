@@ -13,6 +13,7 @@ import { PresencePips } from "./shared/PresencePips"
 import { EditorToolbar } from "./shared/EditorToolbar"
 import { EditorAssistant } from "./shared/EditorWorkspace"
 import { useElementAutosave } from "./shared/useElementAutosave"
+import { focusContentEditableAtEnd } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
 import { createIFKeymap } from "./if/keymap"
 import { PassageAutocomplete } from "./if/PassageAutocomplete"
@@ -477,6 +478,8 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
       const ids = (passage.elements ?? []).map((el) => el.id)
       const idx = ids.indexOf(elementId)
       const prevId = idx > 0 ? ids[idx - 1] : null
+      // Before the delete, so the caret doesn't wait for it to be stored.
+      if (prevId) focusContentEditableAtEnd(document.getElementById(`el-${prevId}`))
 
       try {
         await deleteElement(passageId, elementId)
@@ -487,11 +490,6 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
           description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
           variant: "destructive",
         })
-      }
-      if (prevId) {
-        setTimeout(() => {
-          document.getElementById(`el-${prevId}`)?.focus()
-        }, 50)
       }
     },
     [deleteElement, passages, toast],

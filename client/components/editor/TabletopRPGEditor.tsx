@@ -21,6 +21,7 @@ import { ProjectShell } from "./shared/ProjectShell"
 import { EditorToolbar } from "./shared/EditorToolbar"
 import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
+import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
 import { createRPGKeymap, type RPGElementType } from "./ttrpg/keymap"
 import { SlashMenu } from "./ttrpg/SlashMenu"
@@ -303,7 +304,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
       defaultContent = JSON.stringify(defaultTtrpgBlock(type.slice(6) as "clock" | "read_aloud" | "keyed_location" | "cross_reference"))
     }
     const el = await insertElement(sectionId, type, defaultContent, afterIdx)
-    if (el) setTimeout(() => document.getElementById(`el-${el.id}`)?.focus(), 50)
+    if (el) focusWhenMounted(`el-${el.id}`)
   }
 
   const saveStatSchema = async (schema: StatSchema) => {
@@ -336,6 +337,8 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
       }
       const idx = ids.indexOf(elementId)
       const prevId = idx > 0 ? ids[idx - 1] : null
+      // Before the delete, so the caret doesn't wait for it to be stored.
+      if (prevId) focusContentEditableAtEnd(document.getElementById(`el-${prevId}`))
 
       try {
         await deleteElement(sectionId, elementId)
@@ -346,11 +349,6 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
           description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
           variant: "destructive",
         })
-      }
-      if (prevId) {
-        setTimeout(() => {
-          document.getElementById(`el-${prevId}`)?.focus()
-        }, 50)
       }
     },
     [deleteElement, sections, toast],
