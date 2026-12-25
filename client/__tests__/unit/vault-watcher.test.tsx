@@ -1,5 +1,6 @@
 /** Outside edits must reach the open note, and must never cost the writer text. */
 import { act, render, renderHook } from "@testing-library/react"
+import { undo } from "@codemirror/commands"
 import { EditorView } from "@codemirror/view"
 import type { WatchEvent } from "@tauri-apps/plugin-fs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -260,6 +261,30 @@ describe("MarkdownEditor", () => {
     expect(view.state.selection.main.head).toBe(view.state.doc.length)
     view.dispatch({ changes: { from: 0, insert: "x" } })
     expect(onChange).toHaveBeenCalledOnce()
+  })
+
+  it("never undoes into the note that was open before", () => {
+    const onChange = vi.fn()
+    const { container, rerender } = render(
+      <MarkdownEditor documentId={1} value="alpha" onChange={onChange} />,
+    )
+    const view = EditorView.findFromDOM(container.querySelector<HTMLElement>(".cm-editor")!)!
+    view.dispatch({ changes: { from: 5, insert: " typed" } })
+    onChange.mockClear()
+    rerender(<MarkdownEditor documentId={2} value="beta" onChange={onChange} />)
+    expect(undo(view)).toBe(false)
+    expect(view.state.doc.toString()).toBe("beta")
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("keeps undo working when the open note reloads from disk", () => {
+    const { container, rerender } = render(
+      <MarkdownEditor documentId={1} value={"top\nend"} onChange={() => {}} />,
+    )
+    const view = EditorView.findFromDOM(container.querySelector<HTMLElement>(".cm-editor")!)!
+    rerender(<MarkdownEditor documentId={1} value={"new top\nend"} onChange={() => {}} />)
+    expect(undo(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe("top\nend")
   })
 
   it.each([

@@ -78,6 +78,7 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
     content,
     setContent,
     buffer,
+    openedId,
     isLoading,
     error,
     setError,
@@ -688,6 +689,7 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
               >
                 <MarkdownEditor
                   ref={markdownEditor}
+                  documentId={openedId}
                   value={content}
                   onChange={onContentChange}
                   onWikilinkClick={(target) => void onWikilinkClick(target)}

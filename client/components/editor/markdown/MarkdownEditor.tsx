@@ -46,6 +46,10 @@ export function changedRange(
 }
 
 interface MarkdownEditorProps {
+  /** Identifies the open document. When it changes, `value` is a different
+   *  document and gets its own undo history, so undo can never bring back
+   *  text from the one before. */
+  documentId?: string | number
   /** Current document value. Treat this like a controlled textarea: pass
    *  state down, mirror onChange calls back up. */
   value: string
@@ -86,11 +90,12 @@ export interface MarkdownEditorHandle {
  * markdown source string, and the editor only updates it via onChange.
  *
  * The CM6 view is created once on mount. When the parent rewrites `value`
- * (e.g. the user switches notes), we detect the divergence and dispatch the
- * changed range into the existing view instead of recreating it, so
- * the undo history + view state stay intact across navigations.
+ * (e.g. the note changed on disk), we detect the divergence and dispatch the
+ * changed range into the existing view instead of recreating it, so the undo
+ * history and caret survive. A new `documentId` replaces the whole state.
  */
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor({
+  documentId,
   value,
   onChange,
   onWikilinkClick,
@@ -142,11 +147,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   // needing to unmount + remount the editor.
   const vaultPathCompartment = useRef(new Compartment())
 
-  useEffect(() => {
-    if (!host.current) return
-
-    const state = EditorState.create({
-      doc: value,
+  const createState = (doc: string) =>
+    EditorState.create({
+      doc,
       extensions: [
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -181,7 +184,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       ],
     })
 
-    const view = new EditorView({ state, parent: host.current })
+  const shownDocumentId = useRef(documentId)
+
+  useEffect(() => {
+    if (!host.current) return
+    const view = new EditorView({ state: createState(value), parent: host.current })
     viewRef.current = view
 
     return () => {
@@ -197,6 +204,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
   useEffect(() => {
     const view = viewRef.current
     if (!view) return
+    if (shownDocumentId.current !== documentId) {
+      shownDocumentId.current = documentId
+      view.setState(createState(value))
+      view.scrollDOM.scrollTop = 0
+      return
+    }
     const current = view.state.doc.toString()
     // CodeMirror holds LF only, so compare like with like.
     const next = value.replace(/\r\n?/g, "\n")
@@ -205,7 +218,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       changes: changedRange(current, next),
       annotations: loadedFromParent.of(true),
     })
-  }, [value])
+    // createState only reads refs and vaultPath, which has its own effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, documentId])
 
   // Propagate vault path changes into the live Facet without recreating
   // the editor. Firing a reconfigure dispatch triggers the live-preview
