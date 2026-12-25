@@ -6,6 +6,25 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.9.2 keeps screenplay scenes whole and gets Inky reading your notes
+
+If you write screenplays, update to this version. Turning a scene heading into
+another kind of line made that scene's lines disappear until you reopened the
+script, which then showed the heading twice. The lines now join the scene above
+and keep their comments. The first heading in a script stays a heading, because
+there is no scene above it. A script that already shows a heading twice is not
+repaired.
+
+Inky's Knowledge index now works on desktop. Connect a vault to a project, build
+the index, and Inky can find notes by meaning, not just by title. Before, it
+always finished with 0 notes and no error. The first build downloads a 22 MB
+model, and after that indexing works offline. Indexing runs on your computer.
+When you chat, the passages that match your question are sent to your AI
+provider with it, and the Knowledge window now says so.
+
+In the Linux AppImage, a second caret no longer appears under the toolbar after
+you switch vault notes.
+
 ## v0.9.1 protects vault notes and follows edits made elsewhere
 
 If you keep a vault, update to this version. Pressing Ctrl+Z right after

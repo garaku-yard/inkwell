@@ -1,6 +1,6 @@
 [package]
 name = "inkwell"
-version = "0.9.1"
+version = "0.9.2"
 description = "Inkwell — a local-first writing platform"
 authors = ["Inkwell"]
 license = "PolyForm-Shield-1.0.0"
