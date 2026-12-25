@@ -51,7 +51,7 @@ const CALL_SITES = [
   "app/(private)/dashboard/fdx-import-dialog.tsx",
 ]
 
-/** Pull the named imports out of every `from "@tauri-apps/plugin-fs"` statement. */
+/** Pull the named imports out of every static or dynamic import of the plugin. */
 function fsImportsOf(relPath: string): string[] {
   let src: string
   try {
@@ -60,9 +60,11 @@ function fsImportsOf(relPath: string): string[] {
     return [] // file moved/removed — the sweep below still covers the rest
   }
   const names: string[] = []
-  const re = /import\s*\{([^}]*)\}\s*from\s*["']@tauri-apps\/plugin-fs["']/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(src))) {
+  const statics = src.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']@tauri-apps\/plugin-fs["']/g)
+  const dynamics = src.matchAll(
+    /\{([^{}]*)\}\s*=\s*await\s+import\(\s*["']@tauri-apps\/plugin-fs["']\s*\)/g,
+  )
+  for (const m of [...statics, ...dynamics]) {
     for (const raw of m[1].split(",")) {
       const name = raw.trim().split(/\s+as\s+/)[0].trim()
       if (name) names.push(name)
@@ -87,6 +89,17 @@ describe("tauri fs capabilities", () => {
       }
     }
     expect(missing, `fs commands used without a capability:\n  ${missing.join("\n  ")}`).toEqual([])
+  })
+
+  it("compiles in file watching while the frontend uses it", () => {
+    // `watch` sits behind a cargo feature. Without it the permission is still
+    // valid and the call simply fails at runtime, as it did through v0.9.0.
+    const usesWatch = CALL_SITES.some((file) =>
+      fsImportsOf(file).some((api) => api === "watch" || api === "watchImmediate"),
+    )
+    expect(usesWatch).toBe(true)
+    const cargo = readFileSync(join(CLIENT_ROOT, "src-tauri", "Cargo.toml"), "utf8")
+    expect(cargo).toMatch(/^tauri-plugin-fs\s*=\s*\{[^}\n]*features\s*=\s*\[[^\]\n]*"watch"/m)
   })
 
   it("still grants the ones vault sync depends on", () => {
