@@ -6,7 +6,7 @@ import { colorMarkdownRange } from "@/lib/editor/markdown-color"
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown"
 import { languages as codeLanguages } from "@codemirror/language-data"
-import { Compartment, EditorState } from "@codemirror/state"
+import { Annotation, Compartment, EditorState } from "@codemirror/state"
 import { EditorView, highlightActiveLine, keymap } from "@codemirror/view"
 
 import {
@@ -19,11 +19,38 @@ import {
 import { livePreviewPlugin, vaultPathFacet } from "./live-preview"
 import { inkwellTheme } from "./theme"
 
+/** Marks text the parent loaded, as opposed to text the writer typed. */
+const loadedFromParent = Annotation.define<boolean>()
+
+/** The smallest single replacement turning `current` into `next`. Leaving the
+ *  unchanged text alone is what keeps the caret where the writer left it. */
+export function changedRange(
+  current: string,
+  next: string,
+): { from: number; to: number; insert: string } {
+  const shorter = Math.min(current.length, next.length)
+  let from = 0
+  while (from < shorter && current[from] === next[from]) from++
+  let tail = 0
+  while (
+    tail < shorter - from &&
+    current[current.length - 1 - tail] === next[next.length - 1 - tail]
+  ) {
+    tail++
+  }
+  return {
+    from,
+    to: current.length - tail,
+    insert: next.slice(from, next.length - tail),
+  }
+}
+
 interface MarkdownEditorProps {
   /** Current document value. Treat this like a controlled textarea: pass
    *  state down, mirror onChange calls back up. */
   value: string
-  /** Fired on every document edit with the new string. */
+  /** Fired with the new string when the writer edits the document. Not fired
+   *  for text that arrived through `value`. */
   onChange: (next: string) => void
   /** Called with the target title when the user clicks an Obsidian-style
    *  `[[Wikilink]]`. Implementers typically open the note or create it
@@ -59,8 +86,8 @@ export interface MarkdownEditorHandle {
  * markdown source string, and the editor only updates it via onChange.
  *
  * The CM6 view is created once on mount. When the parent rewrites `value`
- * (e.g. the user switches notes), we detect the divergence and dispatch a
- * full-doc replace into the existing view instead of recreating it, so
+ * (e.g. the user switches notes), we detect the divergence and dispatch the
+ * changed range into the existing view instead of recreating it, so
  * the undo history + view state stay intact across navigations.
  */
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(function MarkdownEditor({
@@ -142,7 +169,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         highlightActiveLine(),
         inkwellTheme,
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
+          // Reporting loaded text as an edit would rewrite the file just for
+          // opening it (CodeMirror turns CRLF into LF).
+          const typed = update.transactions.some(
+            (tr) => tr.docChanged && !tr.annotation(loadedFromParent),
+          )
+          if (typed) {
             onChangeRef.current(update.state.doc.toString())
           }
         }),
@@ -166,9 +198,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const view = viewRef.current
     if (!view) return
     const current = view.state.doc.toString()
-    if (current === value) return
+    // CodeMirror holds LF only, so compare like with like.
+    const next = value.replace(/\r\n?/g, "\n")
+    if (current === next) return
     view.dispatch({
-      changes: { from: 0, to: current.length, insert: value },
+      changes: changedRange(current, next),
+      annotations: loadedFromParent.of(true),
     })
   }, [value])
 

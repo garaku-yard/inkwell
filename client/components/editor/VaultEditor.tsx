@@ -62,8 +62,8 @@ interface VaultEditorProps {
  * - Top bar: folder path, mode switcher, save status, note actions.
  *
  * Autosaves every 600 ms while the user types; flushes synchronously on
- * note navigation so nothing is ever lost. No wikilinks, backlinks, graph
- * view, or filesystem watcher yet — those live in follow-up chunks.
+ * note navigation. Edits made outside the app flow in through
+ * `useVaultWatcher`, which never replaces unsaved text.
  */
 export function VaultEditor({ projectData }: VaultEditorProps) {
   const markdownEditor = useRef<MarkdownEditorHandle>(null)
@@ -77,9 +77,7 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
     setSelected,
     content,
     setContent,
-    dirty,
-    setDirty,
-    selectedFilenameRef,
+    buffer,
     isLoading,
     error,
     setError,
@@ -209,22 +207,18 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
   const { scheduleSave, flushPending, cancelPending } = useVaultAutosave({
     projectId,
     storage,
-    selected,
-    content,
-    dirty,
-    setDirty,
+    buffer,
     setError,
-    selectedFilenameRef,
   })
 
   const onContentChange = useCallback((next: string) => {
+    buffer.edit(next)
     setContent(next)
-    setDirty(true)
-    if (selectedFilenameRef.current) scheduleSave(selectedFilenameRef.current, next)
-  }, [scheduleSave, setContent, setDirty, selectedFilenameRef])
+    if (buffer.filename) scheduleSave(buffer.filename, next)
+  }, [buffer, scheduleSave, setContent])
 
   const onSelectNote = async (note: VaultNote) => {
-    if (note.filename === selectedFilenameRef.current) return
+    if (note.filename === buffer.filename) return
     await flushPending()
     await openNote(note)
   }
@@ -317,10 +311,9 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
     cancelPending()
     try {
       await storage.vault.deleteNote(projectId, selected.filename)
-      selectedFilenameRef.current = null
+      buffer.close()
       setSelected(null)
       setContent("")
-      setDirty(false)
       await refreshNotes()
       setDeleteOpen(false)
     } catch (err) {
@@ -352,7 +345,7 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
         selected.filename,
         trimmed,
       )
-      selectedFilenameRef.current = updated.filename
+      buffer.rename(updated.filename)
       setSelected(updated)
       await refreshNotes()
     } catch (err) {
@@ -365,11 +358,10 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
     vaultPath,
     projectId,
     storage,
-    selectedFilenameRef,
-    dirty,
+    buffer,
     onSidebarRefresh: refreshNotes,
     onBacklinksReload: setBacklinks,
-    onContentReload: (_filename, body) => setContent((prev) => (prev === body ? prev : body)),
+    onContentReload: setContent,
   })
 
   // Resolve a clicked [[Wikilink]] to a real note. If a note with that
@@ -501,12 +493,13 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
         : `\n\n[${label}](${linkPath})\n`
 
       await flushPending()
-      onContentChange((content ?? "") + snippet)
+      // Read the buffer, not the render: the file picker was open meanwhile.
+      onContentChange(buffer.text + snippet)
     } catch (err) {
       console.error("Attach failed:", err)
       setError(err instanceof Error ? err.message : "Could not attach file.")
     }
-  }, [content, flushPending, onContentChange, selected, setError, vaultPath])
+  }, [buffer, flushPending, onContentChange, selected, setError, vaultPath])
 
   const onPickFolder = async () => {
     if (!isTauri()) {
@@ -533,6 +526,7 @@ export function VaultEditor({ projectData }: VaultEditorProps) {
     const list = await refreshNotes()
     if (list.length > 0) void openNote(list[0])
     else {
+      buffer.close()
       setSelected(null)
       setContent("")
     }
