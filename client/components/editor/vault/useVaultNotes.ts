@@ -23,6 +23,9 @@ interface UseVaultNotesResult {
   /** The open note's filename, latest text and saved state, always current
    *  even between renders. Stable for the life of the editor. */
   buffer: NoteBuffer
+  /** Changes each time a note is opened, but not when the open one is renamed
+   *  or reloaded. Tells the editor when to start a new undo history. */
+  openedId: number
   isLoading: boolean
   error: string | null
   setError: React.Dispatch<React.SetStateAction<string | null>>
@@ -48,6 +51,7 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
   const [selected, setSelected] = useState<VaultNote | null>(null)
   const [content, setContent] = useState<string>("")
   const [buffer] = useState(() => new NoteBuffer())
+  const [openedId, setOpenedId] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -70,6 +74,7 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
         buffer.load(note.filename, body)
         setSelected(note)
         setContent(body)
+        setOpenedId((id) => id + 1)
       } catch (err) {
         console.error("Vault readNote failed:", err)
         setError(`Could not open "${note.title}".`)
@@ -111,6 +116,7 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
     content,
     setContent,
     buffer,
+    openedId,
     isLoading,
     error,
     setError,
