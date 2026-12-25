@@ -1,26 +1,21 @@
 import type React from "react"
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
-import type { Storage, VaultNote } from "@/lib/storage"
+import type { Storage } from "@/lib/storage"
+import type { NoteBuffer } from "./note-buffer"
 
 interface UseVaultAutosaveOptions {
   projectId: string
   storage: Storage
-  selected: VaultNote | null
-  content: string
-  dirty: boolean
-  setDirty: React.Dispatch<React.SetStateAction<boolean>>
+  buffer: NoteBuffer
   setError: React.Dispatch<React.SetStateAction<string | null>>
-  selectedFilenameRef: React.RefObject<string | null>
 }
 
 interface UseVaultAutosaveResult {
   /** Schedule a save for `filename` with the given body. The debounce
    *  fires 600 ms after the last call, matching the original inline
-   *  delay. Caller should also flip `dirty` to true via setDirty (the
-   *  hook doesn't do it because callers update content + dirty in the
-   *  same React tick). */
+   *  delay. The caller records the edit in `buffer` first. */
   scheduleSave: (filename: string, body: string) => void
   /** Synchronously cancel any pending debounced save and write the
    *  current content immediately. Used on note navigation, folder
@@ -34,25 +29,34 @@ interface UseVaultAutosaveResult {
 }
 
 /** Owns the vault's debounced save dispatcher, the synchronous flush
- *  helper, and the global Ctrl/Cmd+S keyboard listener. The hook does
- *  NOT own selected / content / dirty — those live in useVaultNotes
- *  because openNote resets them; this hook reads them as inputs and
- *  drives writes. */
+ *  helper, and the global Ctrl/Cmd+S keyboard listener. The hook
+ *  does not own the note: `buffer` lives in useVaultNotes, and this hook
+ *  reads it and drives writes. */
 export function useVaultAutosave({
   projectId,
   storage,
-  selected,
-  content,
-  dirty,
-  setDirty,
+  buffer,
   setError,
-  selectedFilenameRef,
 }: UseVaultAutosaveOptions): UseVaultAutosaveResult {
+  // One write at a time, in order, so an older body can never land last.
+  const lastWrite = useRef<Promise<void>>(Promise.resolve())
+  const write = useCallback(
+    (filename: string, body: string): Promise<void> => {
+      const run = lastWrite.current.then(async () => {
+        buffer.beginWrite(filename, body)
+        await storage.vault.writeNote(projectId, filename, body)
+        buffer.finishWrite(filename, body)
+      })
+      lastWrite.current = run.catch(() => {})
+      return run
+    },
+    [buffer, projectId, storage],
+  )
+
   const debouncedSave = useDebouncedCallback(
     async (filename: string, body: string) => {
       try {
-        await storage.vault.writeNote(projectId, filename, body)
-        setDirty(false)
+        await write(filename, body)
       } catch (err) {
         console.error("Vault writeNote failed:", err)
         setError("Autosave failed. Check that the vault folder is writable.")
@@ -62,11 +66,10 @@ export function useVaultAutosave({
   )
 
   const flushPending = useCallback(async () => {
-    if (!dirty || !selected) return
+    if (!buffer.dirty || !buffer.filename) return
     debouncedSave.cancel()
-    await storage.vault.writeNote(projectId, selected.filename, content)
-    setDirty(false)
-  }, [content, debouncedSave, dirty, projectId, selected, storage, setDirty])
+    await write(buffer.filename, buffer.text)
+  }, [buffer, debouncedSave, write])
 
   const scheduleSave = useCallback(
     (filename: string, body: string) => {
@@ -90,10 +93,6 @@ export function useVaultAutosave({
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [flushPending])
-
-  // Make selectedFilenameRef available so consumers that wire raw
-  // keystroke handlers can decide which file to schedule against.
-  void selectedFilenameRef
 
   return { scheduleSave, flushPending, cancelPending }
 }

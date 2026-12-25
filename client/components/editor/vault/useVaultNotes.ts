@@ -1,7 +1,8 @@
 import type React from "react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { getStorage, type Storage, type VaultNote } from "@/lib/storage"
+import { NoteBuffer } from "./note-buffer"
 
 interface UseVaultNotesResult {
   /** Vault directory the user picked at project creation, or null when
@@ -15,17 +16,13 @@ interface UseVaultNotesResult {
    *  after the last note has been deleted. */
   selected: VaultNote | null
   setSelected: React.Dispatch<React.SetStateAction<VaultNote | null>>
-  /** Body of the currently-open note as the editor sees it. Authoritative
-   *  for unsaved typing — the on-disk copy lags behind by up to one
-   *  autosave debounce tick. */
+  /** Body of the currently-open note, for rendering. `buffer` is the
+   *  authority on unsaved typing. */
   content: string
   setContent: React.Dispatch<React.SetStateAction<string>>
-  dirty: boolean
-  setDirty: React.Dispatch<React.SetStateAction<boolean>>
-  /** Most-recently-loaded filename. Owned as a ref so the autosave hook
-   *  can read the latest filename without re-binding its debounce on
-   *  every navigation (which would silently swallow pending writes). */
-  selectedFilenameRef: React.RefObject<string | null>
+  /** The open note's filename, latest text and saved state, always current
+   *  even between renders. Stable for the life of the editor. */
+  buffer: NoteBuffer
   isLoading: boolean
   error: string | null
   setError: React.Dispatch<React.SetStateAction<string | null>>
@@ -33,14 +30,14 @@ interface UseVaultNotesResult {
    *  fresh list so callers like the create-note flow can navigate
    *  directly to a newly-written file without an extra round trip. */
   refresh: () => Promise<VaultNote[]>
-  /** Loads `note.filename` from disk and resets selected/content/dirty.
+  /** Loads `note.filename` from disk and resets selected/content/buffer.
    *  No-op if read fails (the error message lands on `error`). */
   openNote: (note: VaultNote) => Promise<void>
   storage: Storage
 }
 
 /** Owns the vault's note list, vault path, and the currently-open note
- *  (selected + content + dirty + filename ref). The autosave / watcher
+ *  (selected + content + buffer). The autosave / watcher
  *  / backlinks / tags / graph hooks all read from this state but don't
  *  mutate it directly — they receive setters / refs via props. */
 export function useVaultNotes(projectId: string): UseVaultNotesResult {
@@ -50,13 +47,9 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
   const [notes, setNotes] = useState<VaultNote[]>([])
   const [selected, setSelected] = useState<VaultNote | null>(null)
   const [content, setContent] = useState<string>("")
-  const [dirty, setDirty] = useState<boolean>(false)
+  const [buffer] = useState(() => new NoteBuffer())
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  // Track the most recently-loaded filename so the autosave hook can't
-  // stomp on a file the user has already navigated away from.
-  const selectedFilenameRef = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -74,16 +67,15 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
     async (note: VaultNote) => {
       try {
         const body = await storage.vault.readNote(projectId, note.filename)
-        selectedFilenameRef.current = note.filename
+        buffer.load(note.filename, body)
         setSelected(note)
         setContent(body)
-        setDirty(false)
       } catch (err) {
         console.error("Vault readNote failed:", err)
         setError(`Could not open "${note.title}".`)
       }
     },
-    [projectId, storage],
+    [buffer, projectId, storage],
   )
 
   // Initial load — discover the vault path, list notes, open the first
@@ -118,9 +110,7 @@ export function useVaultNotes(projectId: string): UseVaultNotesResult {
     setSelected,
     content,
     setContent,
-    dirty,
-    setDirty,
-    selectedFilenameRef,
+    buffer,
     isLoading,
     error,
     setError,
