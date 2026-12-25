@@ -1,5 +1,5 @@
 import type React from "react"
-import { useCallback, useMemo, type RefObject } from "react"
+import { useCallback, useMemo, useRef, type RefObject } from "react"
 
 import {
   createScene,
@@ -8,7 +8,7 @@ import {
   type Scene,
   type ProjectElement,
 } from "@/services/project"
-import { deleteScriptElement, updateScriptElement, deleteScene } from "@/services/editor"
+import { deleteScriptElement, updateScriptElement, deleteScene, dissolveScene } from "@/services/editor"
 import type { ToolbarScriptElementType } from "@/lib/helpers/screenplay-config"
 import { cueTypeAt } from "@/lib/screenplay/speech"
 import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
@@ -82,6 +82,9 @@ export function useScreenplayElements({
   // New material counts as revised: it carries the active set from creation.
   const newFormatting = useMemo(() => (revision ? { revision } : undefined), [revision])
   const newSceneContent = revision ? writeDocumentMetadata("", { revision }) : ""
+
+  // Scenes being turned into lines, so a second click can't do it twice.
+  const dissolving = useRef(new Set<string>())
 
   // Dual dialogue pairs with the speech just before it. Placed where there is
   // no first speaker, a Dual cue is stored as a plain character cue instead,
@@ -259,66 +262,58 @@ export function useScreenplayElements({
 
       // Case 2: Transform Scene → Element
       if (sceneToTransform && newType !== "SCENE_HEADING") {
-        const content = sceneToTransform.scene_heading
-        const sceneIndex = project.scenes?.findIndex((s) => s.id === activeElementId) ?? 0
-        const targetSceneId =
-          sceneIndex > 0
-            ? project.scenes![sceneIndex - 1].id
-            : project.scenes && project.scenes.length > 1
-              ? project.scenes[1].id
-              : null
-
-        if (!targetSceneId) {
+        const dissolved = sceneToTransform
+        const scenes = project.scenes ?? []
+        const targetScene = scenes[scenes.indexOf(dissolved) - 1]
+        if (!targetScene) {
           toast({
-            title: "Cannot transform",
-            description:
-              "Need at least one other scene to transform this scene to an element.",
-            variant: "destructive",
+            title: "The first heading stays a heading",
+            description: "Every line belongs to a scene, and there is none above this one.",
           })
           return
         }
+        if (dissolving.current.has(dissolved.id)) return
+        dissolving.current.add(dissolved.id)
 
-        const targetScene = project.scenes?.find((s) => s.id === targetSceneId)
-        const insertIndex = targetScene?.elements?.length || 0
-        newType = resolveCueType(targetScene?.elements ?? [], insertIndex, newType)
+        const targetElements = targetScene.elements ?? []
+        const lineType = resolveCueType(targetElements, targetElements.length, newType)
 
-        const newElementData = {
-          scene_id: targetSceneId,
-          element_type: newType as ToolbarScriptElementType,
-          content: content,
-          line_number: insertPosition(targetScene?.elements ?? [], insertIndex),
+        dissolveScene(project.id, dissolved.id, targetScene.id, {
+          element_type: lineType,
+          content: dissolved.scene_heading,
           formatting: newFormatting,
-        }
-
-        createElement(project.id, userId, newElementData)
-          .then((createdElement) => {
+        })
+          .then((added) => {
             setProject((prevProject) => {
-              const newScenes =
-                prevProject.scenes
-                  ?.filter((scene) => scene.id !== activeElementId)
-                  ?.map((scene) => {
-                    if (scene.id !== targetSceneId) return scene
-                    return {
-                      ...scene,
-                      elements: [...(scene.elements || []), createdElement],
-                    }
-                  }) || []
-
-              return { ...prevProject, scenes: newScenes }
+              const own = new Map(
+                prevProject.scenes?.find((scene) => scene.id === dissolved.id)?.elements?.map((el) => [el.id, el]),
+              )
+              // The editor's copy of a moved line can be newer than the stored one.
+              const lines = added.map((el) => ({ ...el, ...own.get(el.id), scene_id: el.scene_id, line_number: el.line_number }))
+              return {
+                ...prevProject,
+                scenes: prevProject.scenes
+                  ?.filter((scene) => scene.id !== dissolved.id)
+                  .map((scene) => (scene.id === targetScene.id
+                    ? { ...scene, elements: [...(scene.elements ?? []), ...lines] }
+                    : scene)),
+              }
             })
 
-            scrollToElement(createdElement.id)
-            focusElementAtEnd(createdElement.id, 100)
-            setActiveElementType(newType as ToolbarScriptElementType)
+            onSceneDeleted?.(dissolved)
+            scrollToElement(added[0].id)
+            focusElementAtEnd(added[0].id, 100)
+            setActiveElementType(lineType as ToolbarScriptElementType)
           })
           .catch((err) => {
-            console.error("Failed to create element from scene:", err)
+            console.error("Failed to turn the heading into a line:", err)
             toast({
-              title: "Error",
-              description: "Failed to transform scene. Please try again.",
+              title: "Couldn't change the heading",
+              description: "Please try again.",
               variant: "destructive",
             })
           })
+          .finally(() => dissolving.current.delete(dissolved.id))
         return
       }
 
@@ -380,6 +375,7 @@ export function useScreenplayElements({
       newFormatting,
       newSceneContent,
       onRevised,
+      onSceneDeleted,
     ],
   )
 
