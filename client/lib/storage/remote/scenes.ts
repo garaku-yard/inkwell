@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api"
 
-import type { Scene, SceneStorage } from "@/lib/storage"
+import type { ProjectElement, Scene, SceneStorage } from "@/lib/storage"
+import { elements } from "./elements"
 import { projectsHelpers } from "./shared"
 
 // ─── Scenes ───────────────────────────────────────────────────────────────
@@ -34,5 +35,36 @@ export const scenes: SceneStorage = {
 
   delete: async (sceneId) => {
     await apiClient<void>(`scenes/${sceneId}`, { method: "DELETE" })
+  },
+
+  dissolve: async (projectId, sceneId, intoSceneId, heading) => {
+    // The API can't move a line between scenes, so the lines are copied and get
+    // new ids; comments on them don't follow. If a copy fails, the copies are
+    // removed and the scene is left as it was. Once the delete is sent they
+    // stay: it may have worked even when its reply is lost, and a line shown
+    // twice is better than one that is gone.
+    const [lines, target] = await Promise.all([
+      elements.listForScene(sceneId, ""),
+      elements.listForScene(intoSceneId, ""),
+    ])
+    const start = target.reduce((max, el) => Math.max(max, el.line_number), 0) + 1
+    const added: ProjectElement[] = []
+    try {
+      for (const el of [heading, ...lines]) {
+        added.push(await elements.create({
+          projectId,
+          sceneId: intoSceneId,
+          elementType: el.element_type,
+          content: el.content,
+          elementOrder: start + added.length,
+          formatting: el.formatting,
+        }))
+      }
+    } catch (err) {
+      await Promise.allSettled(added.map((el) => elements.delete(el.id)))
+      throw err
+    }
+    await scenes.delete(sceneId)
+    return added
   },
 }
