@@ -36,3 +36,12 @@ export const deleteScriptElement = (elementId: string): Promise<void> =>
 
 export const deleteScene = (sceneId: string): Promise<void> =>
   getStorage().scenes.delete(sceneId)
+
+/** Turns a scene's heading into a line at the end of `intoSceneId`, followed by
+ *  the scene's own lines, and deletes the scene. Resolves to the added lines. */
+export const dissolveScene = (
+  projectId: string,
+  sceneId: string,
+  intoSceneId: string,
+  heading: { element_type: string; content: string; formatting?: Record<string, string> },
+): Promise<ProjectElement[]> => getStorage().scenes.dissolve(projectId, sceneId, intoSceneId, heading)

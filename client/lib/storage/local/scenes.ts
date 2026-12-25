@@ -1,4 +1,5 @@
 import type { SceneStorage } from "@/lib/storage"
+import { elements } from "./elements"
 import { enqueueTombstones, getDb, markDirty, newId, now, toScene, type SceneRow } from "./shared"
 
 // ─── Scenes ───────────────────────────────────────────────────────────────
@@ -93,5 +94,36 @@ export const scenes: SceneStorage = {
       [ts, ts, sceneId],
     )
     await enqueueTombstones(db, "element", "script_elements", "scene_id", sceneId, ts)
+  },
+
+  dissolve: async (projectId, sceneId, intoSceneId, heading) => {
+    const db = await getDb()
+    const lines = await elements.listForScene(sceneId, "")
+    const last = await db.select<Array<{ line: number | null }>>(
+      "SELECT MAX(line_number) AS line FROM script_elements WHERE scene_id = ? AND deleted_at IS NULL",
+      [intoSceneId],
+    )
+    const line = await elements.create({
+      projectId,
+      sceneId: intoSceneId,
+      elementType: heading.element_type,
+      content: heading.content,
+      elementOrder: (last[0]?.line ?? 0) + 1,
+      formatting: heading.formatting,
+    })
+    // The lines keep their ids, so comments on them stay attached. The scene
+    // goes last: deleting it takes every line still in it.
+    const moved = []
+    for (const [index, el] of lines.entries()) {
+      const line_number = line.line_number + index + 1
+      await db.execute(
+        "UPDATE script_elements SET scene_id = ?, line_number = ?, updated_at = ? WHERE id = ?",
+        [intoSceneId, line_number, now(), el.id],
+      )
+      await markDirty(db, "element", projectId, el.id)
+      moved.push({ ...el, scene_id: intoSceneId, line_number })
+    }
+    await scenes.delete(sceneId)
+    return [line, ...moved]
   },
 }
