@@ -1,59 +1,78 @@
 /** Local sentence embeddings for vault-as-knowledge retrieval.
  *
- *  Wraps `@huggingface/transformers` running all-MiniLM-L6-v2 in the webview.
- *  Inference is local — note text and chat queries are embedded on-device and
- *  the vectors never leave the machine. The library is dynamic-imported on
- *  first use, so users who never wire a vault as knowledge pay nothing.
+ *  Runs all-MiniLM-L6-v2 in a web worker (`./embedding-worker`). Inference is
+ *  local: note text and chat queries are embedded on this machine. The worker
+ *  starts on first use, so users who never wire a vault as knowledge pay
+ *  nothing.
  *
- *  Network caveat: this is NOT fully offline on first use. With
- *  `allowLocalModels = false` and no app-bundled weights, the ~22MB model is
- *  fetched from the HuggingFace hub (`huggingface.co`) and the ONNX WASM
- *  runtime from a CDN (`cdn.jsdelivr.net`) the first time {@link embed} runs;
- *  both are cached by the library afterwards, so subsequent indexing/querying
- *  works offline. So the *first* index build requires a network connection.
- *  (Bundling the model + WASM for a true zero-network first run is a tracked
- *  follow-up — it needs a real Tauri runtime pass to verify the local paths.) */
+ *  The engine ships with the app. The ~22MB model does not: it is fetched from
+ *  the HuggingFace hub (`huggingface.co`) the first time {@link embed} runs and
+ *  cached after that, so only the first index build needs a connection. */
 
-/** HuggingFace model id. all-MiniLM-L6-v2 emits 384-dim normalised vectors. */
-const MODEL_ID = "Xenova/all-MiniLM-L6-v2"
+import type { EmbedReply, EmbedRequest } from "./embedding-worker"
 
-/** Output dimensionality of {@link MODEL_ID}. */
+/** Output dimensionality of the embedding model. */
 export const EMBED_DIM = 384
 
-/** Minimal shape of the feature-extraction pipeline we depend on, so this
- *  module doesn't pull the library's heavy types into every importer. */
-type Extractor = (
-  texts: string[],
-  opts: { pooling: "mean"; normalize: boolean },
-) => Promise<{ tolist(): number[][] }>
-
-let extractorPromise: Promise<Extractor> | null = null
-
-/** Lazily loads (and caches) the embedding pipeline. The first call triggers
- *  the library + model download; subsequent calls reuse the singleton. */
-function getExtractor(): Promise<Extractor> {
-  if (!extractorPromise) {
-    extractorPromise = (async () => {
-      const { pipeline, env } = await import("@huggingface/transformers")
-      // Models come from the HuggingFace hub; there are no app-bundled ones.
-      env.allowLocalModels = false
-      const extractor = await pipeline("feature-extraction", MODEL_ID)
-      return extractor as unknown as Extractor
-    })()
+/** The model could not be made ready. The message is fit to show a writer. */
+export class EmbeddingModelError extends Error {
+  constructor(options?: ErrorOptions) {
+    super(
+      "Couldn't load the model that indexes your notes. It downloads the first time, so check your connection and try again.",
+      options,
+    )
+    this.name = "EmbeddingModelError"
   }
-  return extractorPromise
+}
+
+interface Waiting {
+  resolve: (vectors: number[][]) => void
+  reject: (err: Error) => void
+}
+
+let worker: Worker | null = null
+let nextId = 0
+const waiting = new Map<number, Waiting>()
+
+function getWorker(): Worker {
+  if (worker) return worker
+  const started = new Worker(new URL("./embedding-worker.ts", import.meta.url), { type: "module" })
+  started.onmessage = ({ data }: MessageEvent<EmbedReply>) => {
+    const request = waiting.get(data.id)
+    waiting.delete(data.id)
+    if (!request) return
+    if ("vectors" in data) return request.resolve(data.vectors)
+    const cause = new Error(data.error)
+    console.error(`Embedding failed (${data.stage}):`, data.error)
+    request.reject(data.stage === "load" ? new EmbeddingModelError({ cause }) : cause)
+  }
+  // The worker itself failed to start or crashed: fail what is waiting, and
+  // start a fresh one next time.
+  started.onerror = (event) => {
+    console.error("Embedding worker failed:", event.message)
+    started.terminate()
+    worker = null
+    for (const request of waiting.values()) request.reject(new EmbeddingModelError({ cause: event.message }))
+    waiting.clear()
+  }
+  worker = started
+  return started
 }
 
 /** Embeds a batch of texts into normalised 384-dim vectors.
  *
  *  @param texts - Strings to embed (chunks, or a single query).
  *  @returns One {@link Float32Array} per input, in the same order. Empty input
- *    returns an empty array without loading the model. */
+ *    returns an empty array without loading the model.
+ *  @throws {@link EmbeddingModelError} when the model can't be loaded. */
 export async function embed(texts: string[]): Promise<Float32Array[]> {
   if (texts.length === 0) return []
-  const extractor = await getExtractor()
-  const output = await extractor(texts, { pooling: "mean", normalize: true })
-  return output.tolist().map((row) => Float32Array.from(row))
+  const vectors = await new Promise<number[][]>((resolve, reject) => {
+    const id = nextId++
+    waiting.set(id, { resolve, reject })
+    getWorker().postMessage({ id, texts } satisfies EmbedRequest)
+  })
+  return vectors.map((row) => Float32Array.from(row))
 }
 
 /** Embeds a single text and returns its vector. Convenience over {@link embed}
