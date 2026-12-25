@@ -206,6 +206,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     if (!view) return
     if (shownDocumentId.current !== documentId) {
       shownDocumentId.current = documentId
+      // Replacing the text strands an unfocused editor's selection on its
+      // empty box, where WebKitGTK 2.50 paints a second caret. Drop it first,
+      // but leave a caret in another field alone.
+      const selection = document.getSelection()
+      if (!view.hasFocus && view.contentDOM.contains(selection?.anchorNode ?? null)) {
+        selection?.removeAllRanges()
+      }
       view.setState(createState(value))
       view.scrollDOM.scrollTop = 0
       return
