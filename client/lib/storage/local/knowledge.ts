@@ -31,8 +31,7 @@ import { vault } from "./vault"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-/** djb2 hash of a chunk's text, hex-encoded. Lets `indexNote` skip a note
- *  whose chunks are byte-for-byte unchanged since the last embed. */
+/** djb2 hash of a chunk's text, hex-encoded, stored with each row. */
 function hashText(text: string): string {
   let h = 5381
   for (let i = 0; i < text.length; i++) {
@@ -141,9 +140,17 @@ async function isVaultWired(vaultProjectId: string): Promise<boolean> {
   return rows.length > 0
 }
 
-/** Re-embeds a single note's chunks. Deletes the note's existing rows and
- *  re-inserts, unless the chunk set is byte-for-byte unchanged (hash match),
- *  in which case it's a cheap no-op. */
+/** Index writes run one at a time, so two saves of a note can't interleave. */
+let indexing: Promise<unknown> = Promise.resolve()
+function inOrder<T>(work: () => Promise<T>): Promise<T> {
+  const run = indexing.then(work)
+  indexing = run.catch(() => {})
+  return run
+}
+
+/** Brings one note's rows in line with `content`, embedding only passages it
+ *  has no vector for yet. Nothing stored is touched until the new vectors are
+ *  ready, so a failure leaves the note searchable as it was. */
 async function reindexNote(
   vaultProjectId: string,
   filename: string,
@@ -151,51 +158,53 @@ async function reindexNote(
 ): Promise<void> {
   const db = await getDb()
   const chunks = chunkNote(content)
-
-  const existing = await db.select<Array<{ chunk_idx: number; content_hash: string }>>(
-    "SELECT chunk_idx, content_hash FROM note_embeddings WHERE project_id = ? AND filename = ? ORDER BY chunk_idx",
+  const existing = await db.select<Array<{ chunk_idx: number; text: string; vector: string }>>(
+    "SELECT chunk_idx, text, vector FROM note_embeddings WHERE project_id = ? AND filename = ?",
     [vaultProjectId, filename],
   )
-  const unchanged =
-    existing.length === chunks.length &&
-    chunks.every((c, i) => existing[i]?.content_hash === hashText(c.text))
-  if (unchanged) return
+  const stored = new Map(existing.map((row) => [row.chunk_idx, row.text]))
+  const vectors = new Map(existing.map((row) => [row.text, row.vector]))
 
-  await db.execute(
-    "DELETE FROM note_embeddings WHERE project_id = ? AND filename = ?",
-    [vaultProjectId, filename],
-  )
-  if (chunks.length === 0) return
+  const missing = [...new Set(chunks.map((c) => c.text))].filter((text) => !vectors.has(text))
+  const embedded = await embed(missing)
+  missing.forEach((text, i) => vectors.set(text, serializeVec(embedded[i])))
 
-  const vectors = await embed(chunks.map((c) => c.text))
   const ts = now()
-  for (let i = 0; i < chunks.length; i++) {
+  for (const chunk of chunks) {
+    if (stored.get(chunk.idx) === chunk.text) continue
     await db.execute(
       `INSERT OR REPLACE INTO note_embeddings
          (project_id, filename, chunk_idx, text, vector, content_hash, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        vaultProjectId,
-        filename,
-        chunks[i].idx,
-        chunks[i].text,
-        serializeVec(vectors[i]),
-        hashText(chunks[i].text),
-        ts,
-      ],
+      [vaultProjectId, filename, chunk.idx, chunk.text, vectors.get(chunk.text)!, hashText(chunk.text), ts],
     )
   }
+  await db.execute(
+    "DELETE FROM note_embeddings WHERE project_id = ? AND filename = ? AND chunk_idx >= ?",
+    [vaultProjectId, filename, chunks.length],
+  )
 }
 
-/** Save-path hook: embed a note iff its vault is wired as knowledge. Safe to
- *  call fire-and-forget — it self-guards and never throws into the caller. */
+/** Latest saved body per note still waiting to be indexed. */
+const unindexed = new Map<string, string>()
+
+/** Save-path hook: embed a note iff its vault is wired as knowledge. Runs in
+ *  the background; saves that pile up behind a slow one collapse into the last. */
 export async function indexNoteOnSave(
   vaultProjectId: string,
   filename: string,
   content: string,
 ): Promise<void> {
   if (!(await isVaultWired(vaultProjectId))) return
-  await reindexNote(vaultProjectId, filename, content)
+  const key = `${vaultProjectId}:${filename}`
+  const queued = unindexed.has(key)
+  unindexed.set(key, content)
+  if (queued) return
+  await inOrder(async () => {
+    const latest = unindexed.get(key)
+    unindexed.delete(key)
+    if (latest !== undefined) await reindexNote(vaultProjectId, filename, latest)
+  })
 }
 
 /** Drops a note's embedding rows (note deleted/renamed away). */
@@ -204,10 +213,10 @@ export async function removeNoteFromIndex(
   filename: string,
 ): Promise<void> {
   const db = await getDb()
-  await db.execute(
+  await inOrder(() => db.execute(
     "DELETE FROM note_embeddings WHERE project_id = ? AND filename = ?",
     [vaultProjectId, filename],
-  )
+  ))
 }
 
 /** Drops every embedding row under a deleted folder (prefix match). */
@@ -216,10 +225,10 @@ export async function removeNotesUnderFromIndex(
   folderRel: string,
 ): Promise<void> {
   const db = await getDb()
-  await db.execute(
+  await inOrder(() => db.execute(
     "DELETE FROM note_embeddings WHERE project_id = ? AND (filename = ? OR filename LIKE ?)",
     [vaultProjectId, folderRel, `${folderRel}/%`],
-  )
+  ))
 }
 
 /** Re-points a renamed note's embedding rows at its new filename. Content is
@@ -230,10 +239,10 @@ export async function renameNoteInIndex(
   newFilename: string,
 ): Promise<void> {
   const db = await getDb()
-  await db.execute(
+  await inOrder(() => db.execute(
     "UPDATE note_embeddings SET filename = ? WHERE project_id = ? AND filename = ?",
     [newFilename, vaultProjectId, oldFilename],
-  )
+  ))
 }
 
 // ─── Public Storage surface ──────────────────────────────────────────────
@@ -283,12 +292,11 @@ export const knowledge: KnowledgeStorage = {
     const notes = await vault.listNotes(vaultProjectId)
     const total = notes.length
     for (let i = 0; i < notes.length; i++) {
-      try {
-        const content = await vault.readNote(vaultProjectId, notes[i].filename)
-        await reindexNote(vaultProjectId, notes[i].filename, content)
-      } catch {
-        // Skip unreadable notes; they just won't be retrievable.
-      }
+      const { filename } = notes[i]
+      // An unreadable note is skipped and just won't be retrievable. A model
+      // that won't load is not the note's fault, so that error gets out.
+      const content = await vault.readNote(vaultProjectId, filename).catch(() => null)
+      if (content !== null) await inOrder(() => reindexNote(vaultProjectId, filename, content))
       onProgress?.({ done: i + 1, total })
     }
     return knowledge.getIndexStatus(vaultProjectId)

@@ -304,7 +304,12 @@ export const ai: AiStorage = {
           .reverse()
           .find((m) => m.role === "user")?.content
         const chunks = lastUser
-          ? await knowledge.retrieve(projectId, lastUser, RETRIEVAL_K)
+          ? await knowledge.retrieve(projectId, lastUser, RETRIEVAL_K).catch((err) => {
+              // The chat still works without the notes, and the model can
+              // read them by title through its tools.
+              console.error("Knowledge retrieval failed:", err)
+              return []
+            })
           : []
         const systemMsg = buildKnowledgeSystem(chunks)
         if (systemMsg) conversation.unshift(systemMsg)
