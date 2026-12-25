@@ -6,6 +6,23 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.9.1 protects vault notes and follows edits made elsewhere
+
+If you keep a vault, update to this version. Pressing Ctrl+Z right after
+switching notes could replace the note you had just opened with the text of the
+one before it, and autosave then saved that to disk. Each note now has its own
+undo history, which starts when you open it.
+
+Notes you edit outside Inkwell now show up on their own. Change a file in
+another editor, pull with git, or let sync or an agent write to the folder, and
+the open note, the sidebar and the backlinks catch up. This was always meant to
+work on desktop, but it never did.
+
+Text you have not saved yet is never replaced. If the same note changes
+elsewhere while you are typing in it, your version is the one that is kept.
+
+Opening a note with Windows line endings no longer rewrites the file.
+
 ## v0.9.0 keeps every line and takes screenplays into production
 
 Your writing is safer. Autosave could drop a line when you typed in one and
