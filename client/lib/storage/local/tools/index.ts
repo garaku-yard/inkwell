@@ -22,6 +22,7 @@ import { createProject } from "./create-project"
 import { createCharacterTool } from "./create-character"
 import { createScene } from "./create-scene"
 import { deleteScene } from "./delete-scene"
+import { listOrganizations } from "./list-organizations"
 import { listProjects } from "./list-projects"
 import { listCharacters } from "./list-characters"
 import { listScenes } from "./list-scenes"
@@ -58,6 +59,7 @@ export type { UndoEntry } from "./undo"
  *  around, read, then write. */
 const ENTRIES: ToolEntry[] = [
   listProjects,
+  listOrganizations,
   listScenes,
   readScene,
   exportSectionMarkdown,

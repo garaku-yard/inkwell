@@ -1,8 +1,11 @@
+import type { Organization } from "@/services/organization"
 import type { ProjectCategory } from "@/services/project"
 
+import { organizations } from "../organizations"
 import { projects } from "../projects"
 import { LOCAL_USER_ID } from "../shared"
 import { workspaces } from "../workspaces"
+import { canCreateIn, organizationLine } from "./list-organizations"
 import type { ToolArgs, ToolEntry } from "./types"
 
 /** Formats a tool may create.
@@ -48,6 +51,28 @@ async function ensureWorkspaceFor(category: ProjectCategory): Promise<boolean> {
   return true
 }
 
+/** The org a call asked for, or the reason it can't be used. A bad id is
+ *  refused, never treated as "personal": the project would land somewhere the
+ *  writer didn't ask for, and nothing would say so. */
+async function requestedOrg(orgId: unknown): Promise<Organization | string | null> {
+  if (orgId === undefined || orgId === null || orgId === "") return null
+  const orgs = await organizations.list()
+  const org = orgs.find((candidate) => candidate.id === orgId)
+  if (!org) {
+    const choices = orgs.length > 0
+      ? `The writer's organisations:\n${orgs.map(organizationLine).join("\n")}`
+      : "The writer has no organisations on this device."
+    return (
+      `Nothing was created: no organisation has the id "${String(orgId)}". ${choices}\n` +
+      "An organisation from an Inkwell account only shows while signed in and online."
+    )
+  }
+  if (!canCreateIn(org)) {
+    return `Nothing was created: the writer is a viewer in ${org.name}, so they can't add projects to it.`
+  }
+  return org
+}
+
 /** Starts a new project. Account-scoped: it makes the thing the other tools
  *  act on, so it can't require one to have been chosen first. */
 export const createProject: ToolEntry = {
@@ -75,6 +100,12 @@ export const createProject: ToolEntry = {
           type: "string",
           description: "Optional one-line description.",
         },
+        org_id: {
+          type: "string",
+          description:
+            "The id of the organisation the project belongs to, from " +
+            "list_organizations. Leave it out for a personal project.",
+        },
       },
       required: ["title", "category"],
     },
@@ -97,12 +128,24 @@ export const createProject: ToolEntry = {
       )
     }
 
+    const org = await requestedOrg(args.org_id)
+    if (typeof org === "string") return org
+
     const project = await projects.create({
       title,
       description: stringArg(args, "description") || undefined,
       owner_id: LOCAL_USER_ID,
       category,
+      org_id: org?.id,
     })
+
+    // An org's dashboard shows every format, so it needs no workspace for this one.
+    if (org) {
+      return (
+        `Created the ${category} project "${project.title}" in ${org.name}. Its id is ` +
+        `${project.id} — call use_project with it to start writing.`
+      )
+    }
 
     let where = ""
     try {

@@ -186,6 +186,7 @@ describe("tool registry", () => {
     const specs = toolSpecsFor({ knowledge: true })
     expect(specs.map((s) => s.name)).toEqual([
       "list_projects",
+      "list_organizations",
       "list_scenes",
       "read_scene",
       "export_section_markdown",
@@ -363,6 +364,18 @@ describe("list_projects", () => {
   })
 })
 
+describe("list_organizations", () => {
+  it("lists each organisation with its id and role, projects or not", async () => {
+    h.orgList.mockResolvedValue([{ id: "o1", name: "Garaku Yard", member_role: "owner" }])
+    await expect(tool("list_organizations").run({}, ctx)).resolves.toBe("- Garaku Yard, owner (id o1)")
+    expect(tool("list_organizations")).toMatchObject({ scope: "account", mutates: false })
+  })
+
+  it("says so plainly when there are none", async () => {
+    await expect(tool("list_organizations").run({}, ctx)).resolves.toContain("no organisations")
+  })
+})
+
 describe("list_scenes", () => {
   it("numbers the scenes in reading order and labels an untitled one", async () => {
     const out = await tool("list_scenes").run({}, ctx)
@@ -510,6 +523,38 @@ describe("create_project", () => {
       tool("create_project").run({ category: "novel" }, ctx),
     ).resolves.toBe("Give the project a title.")
     expect(h.createProject).not.toHaveBeenCalled()
+  })
+
+  describe("in an organisation", () => {
+    beforeEach(() => {
+      h.orgList.mockResolvedValue([
+        { id: "o1", name: "Garaku Yard", member_role: "owner" },
+        { id: "o2", name: "Reading Room", member_role: "viewer" },
+      ])
+    })
+
+    it("creates the project there and adds no personal workspace", async () => {
+      const out = await tool("create_project").run({ title: "Red Sky", category: "comic_script", org_id: "o1" }, ctx)
+      expect(h.createProject).toHaveBeenCalledWith(expect.objectContaining({ org_id: "o1" }))
+      expect(h.wsCreate).not.toHaveBeenCalled()
+      expect(out).toContain("in Garaku Yard")
+      expect(out).toContain("new-project")
+    })
+
+    it("creates nothing for an unknown organisation, and names the real ones", async () => {
+      for (const org_id of ["Garaku", 7]) {
+        const out = await tool("create_project").run({ title: "Red Sky", category: "novel", org_id }, ctx)
+        expect(out).toContain("Nothing was created")
+        expect(out).toContain("Garaku Yard, owner (id o1)")
+      }
+      expect(h.createProject).not.toHaveBeenCalled()
+    })
+
+    it("creates nothing where the writer is only a viewer", async () => {
+      const out = await tool("create_project").run({ title: "Red Sky", category: "novel", org_id: "o2" }, ctx)
+      expect(out).toContain("viewer in Reading Room")
+      expect(h.createProject).not.toHaveBeenCalled()
+    })
   })
 
   it("works without a project chosen, being account-scoped", () => {
