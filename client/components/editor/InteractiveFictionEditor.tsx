@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react"
-import { Plus, Link2, GitBranch, PenLine, AlertCircle, Check, CheckCircle2, Play, RotateCcw, ChevronLeft, AlignLeft, Split, Braces, StickyNote, Activity, Zap } from "lucide-react"
+import { Plus, Link2, GitBranch, PenLine, AlertCircle, Check, Play, RotateCcw, ChevronLeft, AlignLeft, Split, Braces, StickyNote, Activity, Zap } from "lucide-react"
 import { PassageGraph } from "./PassageGraph"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -15,11 +15,12 @@ import { EditorAssistant } from "./shared/EditorWorkspace"
 import { useElementAutosave } from "./shared/useElementAutosave"
 import { focusContentEditableAtEnd } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
+import { PassageElement, type PassageActions } from "./if/PassageElement"
+import { parseLinks } from "@/lib/interactive-fiction/links"
 import { createIFKeymap } from "./if/keymap"
 import { PassageAutocomplete } from "./if/PassageAutocomplete"
 import { CharacterManagerDialog } from "./if/CharacterManagerDialog"
 import { StoryToolsDialog } from "./if/StoryToolsDialog"
-import { TriggerBlockEditor } from "./if/TriggerBlockEditor"
 import { updateScriptElement } from "@/services/editor"
 import { exportProjectToText } from "@/lib/export/text-export"
 import { exportProjectToTwee } from "@/lib/export/if-twee"
@@ -28,7 +29,7 @@ import { parseTweeToIF } from "@/lib/import/twee"
 import { importIntoProject } from "@/lib/import/import-into-project"
 import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
-import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
+import { InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText, readInlineRuns } from "@/lib/editor/inline-content"
 import {
   EditorSidebar,
@@ -62,7 +63,6 @@ import {
   renamePassageLinks,
   serializePassageMetadata,
   serializeTriggerBlock,
-  triggerFromLegacyText,
   type IFExecutionError,
   type IFExecutionEvent,
   type IFPassageMetadata,
@@ -112,23 +112,6 @@ const IF_RAIL_ITEMS: RailEntry[] = [
   { type: "trigger", label: "Event trigger", icon: Zap },
   { type: "note", label: "Author note", icon: StickyNote },
 ]
-
-// Parse all [[text -> target]] or [[target]] links from a string.
-// Tolerant of null/undefined content because elements loaded from the
-// database (or freshly created via handleAddElement) can have an
-// empty content field that arrives as undefined through the storage
-// abstraction in some code paths.
-function parseLinks(text: string | null | undefined): string[] {
-  if (!text) return []
-  text = plainInlineText(text)
-  const re = /\[\[(?:[^\]]*?->\s*)?([^\]|>]+?)(?:\s*\|[^\]]*)?\]\]/g
-  const targets: string[] = []
-  let m
-  while ((m = re.exec(text)) !== null) {
-    targets.push(m[1].trim())
-  }
-  return targets
-}
 
 // Tokenize a body string into alternating plain-text + link segments
 // for the play-mode renderer. Mirrors parseLinks but keeps the
@@ -285,17 +268,22 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
     renameStartRef.current.delete(passageId)
     const next = nextName.trim()
     if (!previous || !next || previous.toLowerCase() === next.toLowerCase()) return
-    const changed: Array<{ id: string; content: string }> = []
+    // Worked out here, not in the setPassages callback: React may run that
+    // later, and the renamed links would then show but never be saved.
+    const renamed = new Map(passages.flatMap((passage) => passage.elements ?? []).flatMap((element) => {
+      const content = renamePassageLinks(element.content, previous, next)
+      return content === element.content ? [] : [[element.id, content] as const]
+    }))
+    if (renamed.size === 0) return
     setPassages((current) => current.map((passage) => ({
       ...passage,
       elements: (passage.elements ?? []).map((element) => {
-        const content = renamePassageLinks(element.content, previous, next)
-        if (content !== element.content) changed.push({ id: element.id, content })
-        return content === element.content ? element : { ...element, content }
+        const content = renamed.get(element.id)
+        return content === undefined ? element : { ...element, content }
       }),
     })))
-    await Promise.all(changed.map((item) => updateElementContent(item.id, user?.id ?? "", item.content)))
-  }, [user?.id])
+    await Promise.all([...renamed].map(([id, content]) => updateElementContent(id, user?.id ?? "", content)))
+  }, [passages, user?.id])
 
   // Opening a project with no passages leaves nothing selected. If passages
   // then appear — imported, or written by an agent through the MCP bridge —
@@ -318,7 +306,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
     focusId: activePassageId,
     focusLabel: activePassage?.scene_heading || "Untitled",
   })
-  const { handleContentChange, refreshDocument } = useEditorDocument({
+  const { handleContentChange, handleTextChange, refreshDocument } = useEditorDocument({
     projectId: projectData.id,
     userId: user?.id,
     units: passages,
@@ -356,10 +344,10 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
   )
 
   // Build a set of all passage names for link validation
-  const passageNames = new Set(passages.map(p => p.scene_heading.toLowerCase().trim()))
+  const passageNames = useMemo(() => new Set(passages.map(p => p.scene_heading.toLowerCase().trim())), [passages])
 
-  const totalLinks = passages.reduce((acc, p) =>
-    acc + (p.elements ?? []).reduce((a, el) => a + parseLinks(el.content).length, 0), 0)
+  const totalLinks = useMemo(() => passages.reduce((acc, p) =>
+    acc + (p.elements ?? []).reduce((a, el) => a + parseLinks(el.content).length, 0), 0), [passages])
 
   // A passage created with no elements would render an empty-state placeholder
   // whose keystrokes were never persisted (a real body element was only created
@@ -710,181 +698,46 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
     void handleAddElement(type as IFElementType)
   }
 
-  /** Render one passage element with its per-type IF styling + link badges. */
-  const renderIFElement = (el: ProjectElement) => {
-    if (el.element_type === "body") {
-      const legacyTrigger = triggerFromLegacyText(el.content)
-      return (
-        <div>
-          {legacyTrigger && (
-            <div className="mb-2 flex items-center justify-between gap-3 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs">
-              <span>This reads like a trigger note, but it does not run yet.</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 shrink-0"
-                onClick={() => {
-                  const content = serializeTriggerBlock(legacyTrigger)
-                  void updateScriptElement(el.id, { elementType: "trigger", content }).then((updated) => {
-                    setPassages((current) => current.map((passage) => ({
-                      ...passage,
-                      elements: (passage.elements ?? []).map((item) => item.id === el.id ? updated : item),
-                    })))
-                    toast({ title: "Trigger converted", description: "Add the ordered actions that should run when this event fires." })
-                  }).catch((error) => toast({ title: "Couldn't convert trigger", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }))
-                }}
-              >
-                <Zap className="mr-1 h-3 w-3" /> Convert
-              </Button>
-            </div>
-          )}
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => {
-              handleContentChange(el.id, next, false)
-              setAutocomplete(computeAutocompleteContext(el.id))
-            }}
-            onKeyDown={(e) => handleKeyDown(e, el)}
-            className="outline-none text-base leading-relaxed min-h-[1.5rem] empty:before:content-['Passage\00a0text…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
+  // One object that never changes and calls whichever handlers are current; see
+  // PassageElement.
+  const latestActions = useRef<PassageActions | null>(null)
+  useEffect(() => {
+    latestActions.current = {
+      change: (id, content) => handleTextChange(id, content, false),
+      changeLinked: (id, content) => {
+        handleTextChange(id, content, false)
+        setAutocomplete(computeAutocompleteContext(id))
+      },
+      input: (id, content) => handleContentChange(id, content, false),
+      keyDown: handleKeyDown,
+      convertTrigger: (id, trigger) => {
+        void updateScriptElement(id, { elementType: "trigger", content: serializeTriggerBlock(trigger) }).then((updated) => {
+          setPassages((current) => current.map((passage) => ({
+            ...passage,
+            elements: (passage.elements ?? []).map((item) => item.id === id ? updated : item),
+          })))
+          toast({ title: "Trigger converted", description: "Add the ordered actions that should run when this event fires." })
+        }).catch((error) => toast({ title: "Couldn't convert trigger", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }))
+      },
+      openPassage: navigateToPassage,
+      createPassage: (name) => void handleAddPassage(name),
     }
+  })
+  const [actions] = useState<PassageActions>(() => ({
+    change: (...args) => latestActions.current?.change(...args),
+    changeLinked: (...args) => latestActions.current?.changeLinked(...args),
+    input: (...args) => latestActions.current?.input(...args),
+    keyDown: (...args) => latestActions.current?.keyDown(...args),
+    convertTrigger: (...args) => latestActions.current?.convertTrigger(...args),
+    openPassage: (...args) => latestActions.current?.openPassage(...args),
+    createPassage: (...args) => latestActions.current?.createPassage(...args),
+  }))
 
-    if (el.element_type === "choice") {
-      const targets = parseLinks(el.content)
-      return (
-        <div>
-          <StableContentEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => {
-              handleContentChange(el.id, next, false)
-              setAutocomplete(computeAutocompleteContext(el.id))
-            }}
-            onKeyDown={(e) => handleKeyDown(e, el)}
-            className="outline-none font-mono text-sm text-primary bg-primary/5 border border-primary/20 rounded-md px-3 py-1.5 min-h-[2rem] leading-relaxed"
-          />
-          {targets.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-1.5 pl-1">
-              {targets.map((target, i) => {
-                const exists = passageNames.has(target.toLowerCase().trim())
-                return (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      if (exists) navigateToPassage(target)
-                      else void handleAddPassage(target)
-                    }}
-                    className={cn(
-                      "flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors cursor-pointer",
-                      exists
-                        ? "border-green-500/30 text-green-700 dark:text-green-400 bg-green-500/5 hover:bg-green-500/10"
-                        : "border-destructive/40 text-destructive bg-destructive/5 hover:bg-destructive/10 font-semibold underline underline-offset-2"
-                    )}
-                    aria-label={exists ? `Go to "${target}"` : `Missing passage "${target}" — click to create`}
-                    title={
-                      exists
-                        ? `Go to "${target}"`
-                        : `Click to create passage "${target}"`
-                    }
-                  >
-                    {exists
-                      ? <CheckCircle2 className="h-2.5 w-2.5" />
-                      : <AlertCircle className="h-2.5 w-2.5" />}
-                    {!exists && <span className="sr-only">Missing: </span>}
-                    {target}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )
-    }
-
-    if (el.element_type === "conditional") {
-      const targets = parseLinks(el.content)
-      return (
-        <div>
-          <StableContentEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, el)}
-            className="outline-none font-mono text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 rounded-md px-3 py-2 min-h-[2rem] leading-relaxed"
-          />
-          {targets.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-1.5 pl-1">
-              {targets.map((target, i) => {
-                const exists = passageNames.has(target.toLowerCase().trim())
-                return (
-                  <button
-                    key={i}
-                    onClick={() => exists && navigateToPassage(target)}
-                    className={cn(
-                      "flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors",
-                      exists
-                        ? "border-green-500/30 text-green-700 dark:text-green-400 bg-green-500/5 hover:bg-green-500/10 cursor-pointer"
-                        : "border-destructive/40 text-destructive bg-destructive/5 cursor-default font-semibold underline underline-offset-2"
-                    )}
-                    aria-label={exists ? `Go to "${target}"` : `Missing passage "${target}"`}
-                  >
-                    {exists ? <CheckCircle2 className="h-2.5 w-2.5" /> : <AlertCircle className="h-2.5 w-2.5" />}
-                    {!exists && <span className="sr-only">Missing: </span>}
-                    {target}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )
-    }
-
-    if (el.element_type === "set") {
-      return (
-        <div>
-          <div className="text-xs uppercase tracking-widest text-muted-foreground/50 mb-0.5 pl-1 select-none">Variable</div>
-          <StableContentEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, el)}
-            className="outline-none font-mono text-xs text-violet-700 dark:text-violet-400 bg-violet-500/5 border border-violet-500/20 rounded-md px-3 py-1.5 min-h-[1.5rem] leading-relaxed"
-          />
-        </div>
-      )
-    }
-
-    if (el.element_type === "trigger") {
-      return (
-        <TriggerBlockEditor
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-        />
-      )
-    }
-
-    if (el.element_type === "note") {
-      return (
-        <div className="opacity-60 hover:opacity-100 transition-opacity">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground/50 mb-0.5 pl-1 select-none">Author note</div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            className="outline-none text-sm italic text-muted-foreground bg-muted/40 border border-border/50 rounded-md px-3 py-1.5 min-h-[1.5rem] leading-relaxed empty:before:content-['Note\00a0(not\00a0shown\00a0in\00a0game)…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-
-    return null
-  }
+  /** Only choices and conditionals mark their links as found or missing. */
+  const missingLinks = (el: ProjectElement) =>
+    el.element_type === "choice" || el.element_type === "conditional"
+      ? parseLinks(el.content).filter((target) => !passageNames.has(target.toLowerCase())).join("\n")
+      : ""
 
   /** Render any write-view block — passage header, empty placeholder, or element. */
   const renderBlock = (b: IFBlock) => {
@@ -911,7 +764,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
             <StableContentEditable
               id={`head-${b.passage.id}`}
               value={b.passage.scene_heading ?? ""}
-              onValueChange={(next) => handleContentChange(b.passage.id, next, true)}
+              onValueChange={(next) => handleTextChange(b.passage.id, next, true)}
               onFocus={() => renameStartRef.current.set(b.passage.id, b.passage.scene_heading)}
               onBlur={(event) => void finishPassageRename(b.passage.id, event.currentTarget.textContent ?? "")}
               className="text-xl font-bold outline-none pb-2 border-b empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
@@ -956,7 +809,7 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
         />
       )
     }
-    return <div className="mb-2">{renderIFElement(b.el)}</div>
+    return <div className="mb-2"><PassageElement element={b.el} missingLinks={missingLinks(b.el)} actions={actions} /></div>
   }
 
   return (
