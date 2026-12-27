@@ -124,6 +124,25 @@ describe("writing a rulebook", () => {
     expect(screen.queryByRole("listbox")).toBeNull()
   })
 
+  it("keys used by the open slash menu don't also act on the line", async () => {
+    node("el-b1").focus()
+    await type("el-b1", "/c")
+    window.getSelection()!.selectAllChildren(node("el-b1"))
+    window.getSelection()!.collapseToEnd()
+    expect(screen.getAllByRole("option").length).toBeGreaterThan(1)
+    await act(async () => { fireEvent.keyDown(node("el-b1"), { key: "ArrowDown" }) })
+    expect(document.activeElement).toBe(node("el-b1"))
+    expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true")
+
+    await type("el-b1", "/call")
+    fireEvent.keyDown(node("el-b1"), { key: "Enter" })
+    await pause(200)
+    expect(h.createElement.mock.calls.map(([, , , input]) => input.element_type)).toEqual(["callout"])
+
+    fireEvent.keyDown(node("el-b1"), { key: "Enter" })
+    expect(h.createElement).toHaveBeenCalledTimes(2)
+  })
+
   it("a random table switches to its preview and back", async () => {
     const card = node("el-dice").closest(".rounded-lg") as HTMLElement
     fireEvent.click(within(card).getByRole("button", { name: "Preview" }))
