@@ -79,4 +79,16 @@ describe("useEditorMutations", () => {
     await act(async () => { await result.current.insertElement("unit-1", { elementType: "paragraph", afterIndex: 1 }) })
     expect(result.current.units[0].elements?.map((element) => [element.id, element.line_number])).toEqual([["a", 0], ["c", 2], ["new", 3]])
   })
+
+  it("inserts a unit at a taken position and moves later ones down", async () => {
+    const units = [initial[0], { ...initial[0], id: "unit-2", order_index: 1 }]
+    createScene.mockResolvedValue({ ...initial[0], id: "between", order_index: 1, elements: undefined })
+    const { result } = renderHook(() => {
+      const [current, setUnits] = useState(units)
+      return { current, ...useEditorMutations({ projectId: "project-1", userId: "user-1", units: current, setUnits }) }
+    })
+    await act(async () => { await result.current.createUnit({ orderIndex: 1 }) })
+    expect(createScene).toHaveBeenCalledWith("project-1", "user-1", expect.objectContaining({ order_index: 1 }))
+    expect(result.current.current.map((unit) => [unit.id, unit.order_index])).toEqual([["unit-1", 0], ["between", 1], ["unit-2", 2]])
+  })
 })

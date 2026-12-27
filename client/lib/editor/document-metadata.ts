@@ -34,6 +34,8 @@ export interface DocumentMetadata {
   revisionBefore?: string
   /** Text cut from this scene during that set, when no line was left to carry it. */
   revisionCut?: string
+  /** A comic page that is a splash or a double-page spread. */
+  pageLayout?: "splash" | "spread"
 }
 
 interface MetadataEnvelope {
@@ -75,6 +77,7 @@ export function readDocumentMetadata(content: string): DocumentMetadata {
   for (const field of ["targetLines", "targetSyllables", "tempo", "capo"] as const) {
     if (typeof source[field] === "number" && Number.isFinite(source[field])) result[field] = source[field]
   }
+  if (source.pageLayout === "splash" || source.pageLayout === "spread") result.pageLayout = source.pageLayout
   if (Array.isArray(source.tags)) result.tags = source.tags.filter((tag): tag is string => typeof tag === "string")
   return result
 }

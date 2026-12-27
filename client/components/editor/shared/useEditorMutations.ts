@@ -4,7 +4,7 @@ import { useCallback } from "react"
 import type { Dispatch, SetStateAction } from "react"
 
 import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
-import { nextSceneOrder } from "@/lib/editor/scene-order"
+import { nextSceneOrder, placeCreatedScene } from "@/lib/editor/scene-order"
 import { deleteScriptElement } from "@/services/editor"
 import {
   createScene,
@@ -23,6 +23,8 @@ interface UseEditorMutationsOptions {
 interface CreateUnitInput {
   title?: string
   content?: string
+  /** Position to take, moving the unit there and later ones down. Last by default. */
+  orderIndex?: number
 }
 
 interface InsertElementInput {
@@ -36,15 +38,15 @@ interface InsertElementInput {
 /** Shared structural writes for Scene[]-backed editors. Format code chooses
  * element types, seed content, focus behavior, transformations, and error UI. */
 export function useEditorMutations({ projectId, userId, units, setUnits }: UseEditorMutationsOptions) {
-  const createUnit = useCallback(async ({ title = "", content = "" }: CreateUnitInput = {}) => {
+  const createUnit = useCallback(async ({ title = "", content = "", orderIndex }: CreateUnitInput = {}) => {
     if (!userId) return null
     const created = await createScene(projectId, userId, {
       scene_heading: title,
       content,
-      order_index: nextSceneOrder(units),
+      order_index: orderIndex ?? nextSceneOrder(units),
     })
     const unit = { ...created, elements: created.elements ?? [] }
-    setUnits((current) => [...current, unit])
+    setUnits((current) => (orderIndex === undefined ? [...current, unit] : placeCreatedScene(current, { ...unit, order_index: orderIndex })))
     return unit
   }, [projectId, setUnits, units, userId])
 
