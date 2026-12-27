@@ -79,6 +79,12 @@ function BeatPages({ beat, editingField, actions }: Pick<BeatCardProps, "beat" |
   )
 }
 
+/** A picture kept on this device is whole already; an uploaded one is a path on
+ *  the server. */
+function pictureSrc(url: string): string {
+  return url.startsWith("/") ? `${getApiBaseUrl()}${url}` : url
+}
+
 /** Memoized: a change to one card must not re-render the others. Pass only
  *  values that are about this card, plus the unchanging `actions`. */
 export const BeatCard = memo(function BeatCard({
@@ -127,15 +133,15 @@ export const BeatCard = memo(function BeatCard({
         onMouseDown={(e) => actions.resizeMouseDown(e, beat.id)}
       />
       {beat.imageUrl && (
-        <div className="absolute inset-0 rounded-lg overflow-hidden">
+        <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={/^https?:\/\//.test(beat.imageUrl) ? beat.imageUrl : `${getApiBaseUrl()}${beat.imageUrl}`}
+            src={pictureSrc(beat.imageUrl)}
             alt={beat.title}
             draggable={false}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/60" />
         </div>
       )}
       <div className="mb-1 flex items-start justify-between">
@@ -209,7 +215,7 @@ export const BeatCard = memo(function BeatCard({
           )}
         </div>
       )}
-      <div className={cn("mt-2 flex items-center justify-between text-xs", image ? "relative z-10 text-white/90 drop-shadow" : "text-muted-foreground", tinted && "text-foreground/75")}>
+      <div className={cn("mt-2 flex items-center justify-between text-xs", image ? "relative z-10 mt-auto text-white/90 drop-shadow" : "text-muted-foreground", tinted && "text-foreground/75")}>
         <BeatPages beat={beat} editingField={editingField} actions={actions} />
         {!tinted && !blank && !image && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: shades.ink }} />}
       </div>

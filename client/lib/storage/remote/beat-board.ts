@@ -1,4 +1,4 @@
-import { apiClient } from "@/lib/api"
+import { apiClient, getApiBaseUrl } from "@/lib/api"
 
 import type {
   Beat,
@@ -22,6 +22,19 @@ export const beatBoard: BeatBoardStorage = {
     apiClient<Beat>(`beats/${beatId}`, { method: "PATCH", body: patch }),
   deleteBeat: async (beatId) => {
     await apiClient<void>(`beats/${beatId}`, { method: "DELETE" })
+  },
+
+  // Not through apiClient, which only sends JSON.
+  savePicture: async (picture) => {
+    const body = new FormData()
+    body.append("image", picture, "picture.jpg")
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/beats/upload-image`, {
+      method: "POST",
+      credentials: "include",
+      body,
+    })
+    if (!response.ok) throw new Error("Failed to upload image")
+    return ((await response.json()) as { imageUrl: string }).imageUrl
   },
 
   createConnection: (projectId, input) =>

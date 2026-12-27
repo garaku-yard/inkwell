@@ -3,9 +3,16 @@ import { beatBoard } from "../beat-board"
 import { projects } from "../projects"
 import { scenes } from "../scenes"
 import { getDb, LOCAL_USER_ID, markDirty, now } from "../shared"
+import type { Beat } from "@/lib/storage"
 import type { ToolArgs, ToolEntry } from "./types"
 
 const str = (args: ToolArgs, key: string) => typeof args[key] === "string" ? args[key].trim() : ""
+
+/** A beat without its picture, which is stored as text far longer than the rest
+ *  of the board. The agent only learns that there is one. */
+function forAgent({ imageUrl, ...beat }: Beat) {
+  return imageUrl ? { ...beat, hasPicture: true } : beat
+}
 
 export const reorderSections: ToolEntry = {
   spec: { name: "reorder_sections", description: "Set the complete section order for the open project. Pass every section ID once, in the desired order.",
@@ -48,7 +55,7 @@ export const exportSectionMarkdown: ToolEntry = {
 export const listBeats: ToolEntry = {
   spec: { name: "list_beats", description: "List beat board cards with IDs, text, act, order and canvas position.", parameters: { type: "object", properties: {} } },
   mutates: false, label: () => "Listing beats",
-  async run(_args, ctx) { return JSON.stringify((await beatBoard.getBoard(ctx.projectId)).beats) },
+  async run(_args, ctx) { return JSON.stringify((await beatBoard.getBoard(ctx.projectId)).beats.map(forAgent)) },
 }
 
 export const updateBeatTool: ToolEntry = {
@@ -70,7 +77,7 @@ export const updateBeatTool: ToolEntry = {
       patch.act = Number(args.act)
     }
     if (!Object.keys(patch).length) return "Give a title, description or act to update."
-    return JSON.stringify(await beatBoard.updateBeat(beat.id, patch))
+    return JSON.stringify(forAgent(await beatBoard.updateBeat(beat.id, patch)))
   },
 }
 
@@ -82,6 +89,6 @@ export const moveBeat: ToolEntry = {
     const beat = (await beatBoard.getBoard(ctx.projectId)).beats.find((item) => item.id === str(args, "beat_id"))
     if (!beat) return "That beat is not on this project's board."
     if (typeof args.x !== "number" || typeof args.y !== "number" || !Number.isFinite(args.x) || !Number.isFinite(args.y)) return "x and y must be finite numbers."
-    return JSON.stringify(await beatBoard.updateBeat(beat.id, { position: { x: args.x, y: args.y } }))
+    return JSON.stringify(forAgent(await beatBoard.updateBeat(beat.id, { position: { x: args.x, y: args.y } })))
   },
 }

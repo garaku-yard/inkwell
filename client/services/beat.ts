@@ -1,6 +1,7 @@
 /** Beat service — thin wrappers around the Storage abstraction for beat cards
  *  and connections on the beat board. */
 import { getStorage } from "@/lib/storage"
+import { shrinkPicture } from "@/lib/photo"
 import type { Drawing, Lane, OutlineItem } from "./beat-board"
 
 export interface BeatBoardData {
@@ -46,6 +47,10 @@ export const deleteBeat = (beatId: string): Promise<void> =>
 
 export const updateBeat = (beatId: string, beatData: Partial<Beat>): Promise<Beat> =>
   getStorage().beatBoard.updateBeat(beatId, beatData)
+
+/** Shrinks a chosen picture and keeps it; returns the beat's `imageUrl`. */
+export const saveBeatPicture = async (file: File): Promise<string> =>
+  getStorage().beatBoard.savePicture(await shrinkPicture(file))
 
 export const createConnection = (
   projectId: string,
