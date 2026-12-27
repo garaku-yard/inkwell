@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useMemo, useRef } from "react"
-import { Files, LayoutGrid, Plus, Square, User, MessageSquare, Captions, Zap, ArrowRightLeft } from "lucide-react"
+import { Files, LayoutGrid, Plus, Square, User, MessageSquare, Captions, Zap, ArrowRightLeft, StickyNote } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/AuthContext"
@@ -16,6 +16,7 @@ import { dispatchKey } from "@/lib/editor/keymap"
 import { LetteringNumber, LetteringTypeMenu, WordGuide } from "./comic/LetteringControls"
 import {
   BALLOON_WORD_GUIDE,
+  COMIC_NOTES,
   PANEL_WORD_GUIDE,
   continuedLettering,
   nextLetteringType,
@@ -23,8 +24,10 @@ import {
   withLetteringType,
   type PageLettering,
 } from "@/lib/comic/lettering"
+import { FrontMatterDialog } from "./comic/FrontMatterDialog"
 import { PageFlowDialog } from "./comic/PageFlowDialog"
 import { PageLayoutMenu } from "./comic/PageLayoutMenu"
+import { withFrontMatter, type ComicFrontMatter } from "@/lib/comic/front-matter"
 import { comicPages, headingHasLabel, type ComicPage, type PageLayout } from "@/lib/comic/pages"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { updateScriptElement } from "@/services/editor"
@@ -48,6 +51,7 @@ import { PagedSheets } from "./shared/PagedSheets"
 import { type RailEntry } from "./shared/EditorToolRail"
 import { paginate } from "@/lib/editor/paginate"
 import {
+  updateProject,
   updateSceneContent,
   type ProjectElement,
   type FullProject,
@@ -60,6 +64,7 @@ import {
 // caption     — narration caption box
 // sfx         — sound effect
 // transition  — page/scene transition (e.g. CUT TO—)
+// artist_note, letterer_note — directions to the team, never lettered
 type ComicElementType = KeymapComicElementType
 
 interface ComicScriptEditorProps {
@@ -85,6 +90,11 @@ const COMIC_RAIL_ITEMS: RailEntry[] = [
   { type: "caption", label: "Caption", icon: Captions },
   { type: "sfx", label: "SFX", icon: Zap },
   { type: "transition", label: "Transition", icon: ArrowRightLeft },
+  {
+    label: "Notes",
+    icon: StickyNote,
+    items: Object.entries(COMIC_NOTES).map(([type, label]) => ({ type, label, icon: StickyNote })),
+  },
 ]
 
 function panelCount(elements: ProjectElement[]): number {
@@ -94,6 +104,7 @@ function panelCount(elements: ProjectElement[]): number {
 export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
   const { user } = useAuth()
   const [pages, setPages] = useState(() => projectData.scenes ?? [])
+  const [metadata, setMetadata] = useState(projectData.metadata)
   const [isAIChatOpen, setIsAIChatOpen] = useState(false)
   const pageRefs = useRef<Map<string, HTMLElement | null>>(new Map())
   const { saveStatus, scheduleSave } = useElementAutosave({ userId: user?.id })
@@ -223,6 +234,13 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     [deleteElement, pages, toast],
   )
 
+  const saveFrontMatter = async (matter: ComicFrontMatter) => {
+    if (!user?.id) throw new Error("Sign in again to save the front matter.")
+    const next = withFrontMatter(metadata, matter)
+    const saved = await updateProject(projectData.id, user.id, { metadata: next })
+    setMetadata(saved.metadata ?? next)
+  }
+
   const setPageLayout = async (page: ComicScene, layout: PageLayout) => {
     if (!user?.id) return
     const apply = (content: string) => setPages((current) => current.map((item) => (item.id === page.id ? { ...item, content } : item)))
@@ -325,6 +343,8 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         case "panel":
           return 64
         case "caption":
+        case "artist_note":
+        case "letterer_note":
           return 56
         case "sfx":
           return 44
@@ -441,6 +461,22 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         </div>
       )
     }
+    const note = COMIC_NOTES[el.element_type]
+    if (note) {
+      return (
+        <div className="mt-3 rounded-sm bg-muted/50 px-3 py-2">
+          <div className="text-xs text-muted-foreground mb-0.5 select-none">{note}</div>
+          <InlineTextEditable
+            id={`el-${el.id}`}
+            value={el.content}
+            onValueChange={(next) => handleContentChange(el.id, next, false)}
+            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
+            className="outline-none text-sm leading-relaxed min-h-[1.4rem] empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
+            data-placeholder={el.element_type === "artist_note" ? "For the artist…" : "For the letterer…"}
+          />
+        </div>
+      )
+    }
     if (el.element_type === "transition") {
       return (
         <div className="mt-4 text-right">
@@ -546,6 +582,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
           isAIOpen={isAIChatOpen}
           leading={<>
             <InlineFormattingToolbar />
+            <FrontMatterDialog title={projectData.title} metadata={metadata} pages={pages} onSave={saveFrontMatter} />
             <PageFlowDialog
               pages={pages}
               onOpenPage={(id) => pageRefs.current.get(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
@@ -557,7 +594,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
               onClick: () => void runExport({
                 extension: "txt",
                 projectTitle: projectData.title,
-                run: () => exportProjectToText({ ...projectData, scenes: pages }),
+                run: () => exportProjectToText({ ...projectData, metadata, scenes: pages }),
               }),
             },
             {
@@ -567,7 +604,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
                 projectTitle: projectData.title,
                 run: async () => {
                   const { exportComicScriptToPDF } = await import("@/lib/export/comic-script")
-                  return exportComicScriptToPDF({ ...projectData, scenes: pages })
+                  return exportComicScriptToPDF({ ...projectData, metadata, scenes: pages })
                 },
               }),
             },
@@ -578,7 +615,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
                 projectTitle: projectData.title,
                 run: async () => {
                   const { exportComicScriptToDOCX } = await import("@/lib/export/comic-script")
-                  return exportComicScriptToDOCX({ ...projectData, scenes: pages })
+                  return exportComicScriptToDOCX({ ...projectData, metadata, scenes: pages })
                 },
               }),
             },

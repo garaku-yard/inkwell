@@ -17,6 +17,8 @@ export type ComicElementType =
   | "caption"
   | "sfx"
   | "transition"
+  | "artist_note"
+  | "letterer_note"
 
 /** Smart "what comes next" cycle when the user presses Enter. Mirrors
  *  Marvel/DC scripting conventions: panel description → character cue
@@ -30,6 +32,8 @@ const NEXT_ELEMENT_AFTER_ENTER: Record<ComicElementType, ComicElementType> = {
   caption: "caption",
   sfx: "character",
   transition: "panel",
+  artist_note: "character",
+  letterer_note: "character",
 }
 
 /** Tab cycles to the next element type the same way Enter does. Comic
@@ -40,7 +44,7 @@ const NEXT_ELEMENT_AFTER_ENTER: Record<ComicElementType, ComicElementType> = {
 const NEXT_ELEMENT_ON_TAB: Record<ComicElementType, ComicElementType> = NEXT_ELEMENT_AFTER_ENTER
 
 /** mod+digit shortcuts to insert a specific element type after the
- *  current one. Cover all six types so writers don't have to mouse to
+ *  current one. Cover every type so writers don't have to mouse to
  *  the toolbar. */
 const NUMBER_KEY_TO_ELEMENT: Record<string, ComicElementType> = {
   "1": "panel",
@@ -49,6 +53,8 @@ const NUMBER_KEY_TO_ELEMENT: Record<string, ComicElementType> = {
   "4": "caption",
   "5": "sfx",
   "6": "transition",
+  "7": "artist_note",
+  "8": "letterer_note",
 }
 
 export interface ComicKeyContext {

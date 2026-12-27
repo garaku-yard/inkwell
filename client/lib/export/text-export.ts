@@ -6,6 +6,7 @@ import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import { parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
 import { comicPages, pageScriptHeading } from "@/lib/comic/pages"
+import { frontMatterLines, readFrontMatter } from "@/lib/comic/front-matter"
 import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
@@ -101,6 +102,12 @@ export function exportProjectToText(project: FullProject): Promise<SaveResult> {
  *  PDF and Word exports carry. */
 export function projectToComicText(project: FullProject): string {
   const lines: string[] = [project.title, "=".repeat(project.title.length), ""]
+  const matter = readFrontMatter(project.metadata)
+  const opening = [matter.issue, matter.credits, matter.draft, matter.contact].flatMap(frontMatterLines)
+  if (opening.length > 0) lines.push(...opening, "")
+  for (const [heading, text] of [["CAST", matter.cast], ["RECAP", matter.recap]] as const) {
+    if (text) lines.push(heading, "-".repeat(heading.length), "", ...frontMatterLines(text), "")
+  }
   const pages = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
   const numbered = comicPages(pages)
   pages.forEach((page, index) => {

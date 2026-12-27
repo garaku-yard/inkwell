@@ -37,6 +37,13 @@ const CAPTION_TYPES: LetteringType[] = [
 export const BALLOON_WORD_GUIDE = 25
 export const PANEL_WORD_GUIDE = 50
 
+/** Notes to the team, by element type. They sit in the script but are never
+ *  lettered, so they take no number and add no words. */
+export const COMIC_NOTES: Record<string, string> = {
+  artist_note: "Artist note",
+  letterer_note: "Letterer note",
+}
+
 interface LetteringElement {
   id: string
   element_type: string
@@ -85,9 +92,11 @@ export function continuedLettering(
   return { lettering: id }
 }
 
-/** What an exported script prints before an item's text. */
+/** What an exported script prints before an item's or a note's text. */
 export function letteringPrefix(element: Pick<LetteringElement, "element_type" | "formatting">): string {
   if (element.element_type === "sfx") return "SFX: "
+  const note = COMIC_NOTES[element.element_type]
+  if (note) return `${note.toUpperCase()}: `
   const script = letteringTypeOf(element)?.script
   if (element.element_type === "caption") return script ? `CAPTION (${script}): ` : "CAPTION: "
   return script ? `(${script}) ` : ""
