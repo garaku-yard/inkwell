@@ -1,8 +1,9 @@
+import { changedPositions } from "@/lib/editor/scene-order"
 import { projectToMarkdown } from "@/lib/export/text-export"
 import { beatBoard } from "../beat-board"
 import { projects } from "../projects"
 import { scenes } from "../scenes"
-import { getDb, LOCAL_USER_ID, markDirty, now } from "../shared"
+import { LOCAL_USER_ID } from "../shared"
 import type { Beat } from "@/lib/storage"
 import type { ToolArgs, ToolEntry } from "./types"
 
@@ -28,13 +29,7 @@ export const reorderSections: ToolEntry = {
     if (!Array.isArray(ids) || ids.length !== existing.length ||
       new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string") ||
       ids.some((id) => !existing.some((section) => section.id === id))) return "Pass every section ID in this project exactly once. Call list_scenes first."
-    const db = await getDb()
-    const ts = now()
-    for (let index = 0; index < ids.length; index++) {
-      await db.execute("UPDATE scenes SET order_index = ?, updated_at = ? WHERE id = ? AND project_id = ? AND deleted_at IS NULL",
-        [index, ts, ids[index], ctx.projectId])
-      await markDirty(db, "scene", ctx.projectId, ids[index] as string)
-    }
+    await scenes.setPositions(ctx.projectId, changedPositions(existing, ids))
     return JSON.stringify(ids.map((id, index) => ({ id, heading: existing.find((section) => section.id === id)?.scene_heading, order: index })))
   },
 }

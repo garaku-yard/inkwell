@@ -33,6 +33,12 @@ export const scenes: SceneStorage = {
     return response.scene
   },
 
+  setPositions: async (_projectId, positions) => {
+    for (const { id, order_index } of positions) {
+      await apiClient(`scenes/${encodeURIComponent(id)}`, { method: "PATCH", body: { order_index } })
+    }
+  },
+
   delete: async (sceneId) => {
     await apiClient<void>(`scenes/${sceneId}`, { method: "DELETE" })
   },

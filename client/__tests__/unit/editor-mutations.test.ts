@@ -5,14 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useEditorMutations } from "@/components/editor/shared/useEditorMutations"
 import type { Scene } from "@/services/project"
 
-const { createScene, createSceneElement, deleteScriptElement } = vi.hoisted(() => ({
+const { createScene, createSceneElement, deleteScene, deleteScriptElement, setScenePositions } = vi.hoisted(() => ({
+  deleteScene: vi.fn(),
+  setScenePositions: vi.fn(),
   createScene: vi.fn(),
   createSceneElement: vi.fn(),
   deleteScriptElement: vi.fn(),
 }))
 
 vi.mock("@/services/project", () => ({ createScene, createSceneElement }))
-vi.mock("@/services/editor", () => ({ deleteScriptElement }))
+vi.mock("@/services/editor", () => ({ deleteScene, deleteScriptElement, setScenePositions }))
 
 const initial: Scene[] = [{
   id: "unit-1",
@@ -90,5 +92,44 @@ describe("useEditorMutations", () => {
     await act(async () => { await result.current.createUnit({ orderIndex: 1 }) })
     expect(createScene).toHaveBeenCalledWith("project-1", "user-1", expect.objectContaining({ order_index: 1 }))
     expect(result.current.current.map((unit) => [unit.id, unit.order_index])).toEqual([["unit-1", 0], ["between", 1], ["unit-2", 2]])
+  })
+
+  const three = () => {
+    const units = ["a", "b", "c"].map((id, order_index) => ({ ...initial[0], id, order_index }))
+    return renderHook(() => {
+      const [current, setUnits] = useState(units)
+      return { ids: current.map((unit) => unit.id).join(""), ...useEditorMutations({ projectId: "project-1", userId: "user-1", units: current, setUnits }) }
+    }).result
+  }
+
+  it("moves a unit, and puts it back when that can't be stored", async () => {
+    const result = three()
+    await act(async () => { await result.current.moveUnit("a", 2) })
+    expect(result.current.ids).toBe("bca")
+    expect(setScenePositions).toHaveBeenCalledWith("project-1", [{ id: "b", order_index: 0 }, { id: "c", order_index: 1 }, { id: "a", order_index: 2 }])
+    setScenePositions.mockRejectedValueOnce(new Error("offline"))
+    await act(async () => { await expect(result.current.moveUnit("a", 0)).rejects.toThrow("offline") })
+    expect(result.current.ids).toBe("bca")
+  })
+
+  it("stores moves one after another", async () => {
+    const result = three()
+    let finish = () => {}
+    setScenePositions.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve }))
+    await act(async () => { void result.current.moveUnit("a", 1) })
+    await act(async () => { void result.current.moveUnit("a", 2) })
+    expect(result.current.ids).toBe("bca")
+    expect(setScenePositions).toHaveBeenCalledTimes(1)
+    await act(async () => finish())
+    expect(setScenePositions).toHaveBeenCalledTimes(2)
+  })
+
+  it("deletes a unit, and puts it back when that can't be stored", async () => {
+    const result = three()
+    await act(async () => { await result.current.deleteUnit("a") })
+    expect(result.current.ids).toBe("bc")
+    deleteScene.mockRejectedValueOnce(new Error("offline"))
+    await act(async () => { await expect(result.current.deleteUnit("b")).rejects.toThrow("offline") })
+    expect(result.current.ids).toBe("bc")
   })
 })

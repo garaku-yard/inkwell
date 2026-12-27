@@ -1,6 +1,6 @@
 /** Editor service — thin wrappers around the Storage abstraction for the
  *  create/update/delete flows used by the editor UI. */
-import { getStorage } from "@/lib/storage"
+import { getStorage, type ScenePosition } from "@/lib/storage"
 import type { ProjectElement } from "./project"
 
 export interface CreateElementRequest {
@@ -36,6 +36,9 @@ export const deleteScriptElement = (elementId: string): Promise<void> =>
 
 export const deleteScene = (sceneId: string): Promise<void> =>
   getStorage().scenes.delete(sceneId)
+
+export const setScenePositions = (projectId: string, positions: ScenePosition[]): Promise<void> =>
+  getStorage().scenes.setPositions(projectId, positions)
 
 /** Turns a scene's heading into a line at the end of `intoSceneId`, followed by
  *  the scene's own lines, and deletes the scene. Resolves to the added lines. */

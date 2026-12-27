@@ -9,7 +9,7 @@ vi.mock("@/lib/storage/local/shared", async (importOriginal) => ({
   getDb: h.getDb,
 }))
 
-import { nextSceneOrder, placeCreatedScene, sceneOrderAfter } from "@/lib/editor/scene-order"
+import { changedPositions, nextSceneOrder, placeCreatedScene, sceneOrderAfter, withPositions } from "@/lib/editor/scene-order"
 import { sceneNumbers } from "@/lib/screenplay/scene-numbers"
 import { scenes } from "@/lib/storage/local/scenes"
 import type { Scene } from "@/services/project"
@@ -90,6 +90,29 @@ describe("scene positions", () => {
     list = await add(list, "A2", list[0].id)
     const numbers = sceneNumbers(list, (scene) => locked.get(scene.id))
     expect(list.map((scene) => numbers.get(scene.id))).toEqual(["1", "1A", "2", "3"])
+  })
+})
+
+describe("moving scenes", () => {
+  it("stores the new order and queues only the scenes that moved", async () => {
+    const list = await script("A", "B", "C", "D")
+    current.sqlite.exec("DELETE FROM sync_outbox")
+    const [a, b, c, d] = list.map((scene) => scene.id)
+    const positions = changedPositions(list, [a, c, b, d])
+    await scenes.setPositions(projectId, positions)
+    const stored = await scenes.listForProject(projectId, "local")
+    expect(order(stored)).toEqual([["A", 0], ["C", 1], ["B", 2], ["D", 3]])
+    expect(order(withPositions(list, positions))).toEqual(order(stored))
+    const queued = current.sqlite.prepare("SELECT row_id FROM sync_outbox").all().map((row) => row.row_id)
+    expect(queued.sort()).toEqual([b, c].sort())
+  })
+
+  it("closes the gap a deleted scene left", async () => {
+    let list = await script("A", "B", "C", "D")
+    await scenes.delete(list[1].id)
+    list = list.filter((scene) => scene.scene_heading !== "B")
+    await scenes.setPositions(projectId, changedPositions(list, [list[2].id, list[0].id, list[1].id]))
+    expect(order(await scenes.listForProject(projectId, "local"))).toEqual([["D", 0], ["A", 1], ["C", 2]])
   })
 })
 
