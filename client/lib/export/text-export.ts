@@ -5,6 +5,7 @@ import { parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
 import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import { parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
+import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 function elementText(project: FullProject, el: ProjectElement): string {
@@ -73,6 +74,9 @@ export function exportProjectToText(project: FullProject): Promise<SaveResult> {
   if (project.category === "poetry") {
     return download(`${slug(project.title)}.txt`, projectToVerseText(project))
   }
+  if (project.category === "comic_script") {
+    return download(`${slug(project.title)}.txt`, projectToComicText(project))
+  }
   const lines: string[] = [project.title, "=".repeat(project.title.length), ""]
 
   for (const scene of project.scenes ?? []) {
@@ -90,6 +94,33 @@ export function exportProjectToText(project: FullProject): Promise<SaveResult> {
   }
 
   return download(`${slug(project.title)}.txt`, lines.join("\n"))
+}
+
+/** A comic script as plain text, with the page, panel and lettering labels the
+ *  PDF and Word exports carry. */
+export function projectToComicText(project: FullProject): string {
+  const lines: string[] = [project.title, "=".repeat(project.title.length), ""]
+  const pages = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
+  pages.forEach((page, index) => {
+    const name = page.scene_heading?.trim()
+    const heading = `PAGE ${index + 1}${name ? ` - ${name}` : ""}`
+    lines.push(heading, "-".repeat(heading.length), "")
+    const elements = [...(page.elements ?? [])].sort((a, b) => a.line_number - b.line_number)
+    const { numbers } = pageLettering(elements)
+    let panel = 0
+    for (const el of elements) {
+      const text = plainInlineText(el.content)
+      if (!text.trim()) continue
+      if (el.element_type === "panel") lines.push(`PANEL ${++panel}`, text, "")
+      else if (el.element_type === "character") lines.push(text.toUpperCase())
+      else {
+        const number = numbers.get(el.id)
+        lines.push(`${number === undefined ? "" : `${number}. `}${letteringPrefix(el)}${text}`, "")
+      }
+    }
+    lines.push("")
+  })
+  return lines.join("\n")
 }
 
 /** A readable poem text file with explicit boundaries only for collections. */

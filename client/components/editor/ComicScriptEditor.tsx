@@ -13,6 +13,17 @@ import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
 import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
+import { LetteringNumber, LetteringTypeMenu, WordGuide } from "./comic/LetteringControls"
+import {
+  BALLOON_WORD_GUIDE,
+  PANEL_WORD_GUIDE,
+  continuedLettering,
+  nextLetteringType,
+  pageLettering,
+  withLetteringType,
+  type PageLettering,
+} from "@/lib/comic/lettering"
+import { updateScriptElement } from "@/services/editor"
 import { createComicKeymap, type ComicElementType as KeymapComicElementType } from "./comic/keymap"
 import { exportProjectToText } from "@/lib/export/text-export"
 import { useExportToast } from "@/lib/export/use-export-toast"
@@ -58,7 +69,7 @@ type ComicScene = NonNullable<FullProject["scenes"]>[number]
 type ComicBlock =
   | { key: string; kind: "pageHead"; page: ComicScene; pageIdx: number; panels: number }
   | { key: string; kind: "emptyPage"; page: ComicScene }
-  | { key: string; kind: "element"; page: ComicScene; el: ProjectElement; elIdx: number; panelNum: number }
+  | { key: string; kind: "element"; page: ComicScene; el: ProjectElement; elIdx: number; panelNum: number; lettering: PageLettering }
 
 /** Comic's element vocabulary for the right-edge tool rail. Mirrors the
  *  Marvel/DC script element set the old inline toolbar exposed. */
@@ -154,10 +165,12 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     content: string,
     afterIdx?: number,
   ) => {
+    const above = afterIdx === undefined ? undefined : pages.find((p) => p.id === pageId)?.elements?.[afterIdx]
     return insertDocumentElement(pageId, {
       elementType: type,
       content,
       afterIndex: afterIdx,
+      formatting: above && continuedLettering(above, type),
     })
   }
 
@@ -198,6 +211,30 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     [deleteElement, pages, toast],
   )
 
+  const setLetteringType = useCallback(
+    async (el: ProjectElement, typeId: string) => {
+      const apply = (formatting: Record<string, string>) => setPages((current) => current.map((page) => (
+        page.elements?.some((item) => item.id === el.id)
+          ? { ...page, elements: page.elements.map((item) => (item.id === el.id ? { ...item, formatting } : item)) }
+          : page
+      )))
+      const formatting = withLetteringType(el.formatting, typeId)
+      apply(formatting)
+      try {
+        await updateScriptElement(el.id, { formatting })
+      } catch (err) {
+        console.error("Failed to change lettering type:", err)
+        apply(el.formatting)
+        toast({
+          title: "Couldn't change that type",
+          description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
+          variant: "destructive",
+        })
+      }
+    },
+    [toast],
+  )
+
   const keyMap = useMemo(
     () =>
       createComicKeymap({
@@ -205,10 +242,15 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         insertElementAfter: (pageId, type, afterIdx) =>
           void handleAddElement(pageId, type, afterIdx),
         deleteEmptyElement: (pageId, elementId) => void handleDeleteElement(pageId, elementId),
+        cycleLetteringType: (elementId) => {
+          const el = pages.flatMap((p) => p.elements ?? []).find((item) => item.id === elementId)
+          const next = el && nextLetteringType(el)
+          if (el && next) void setLetteringType(el, next.id)
+        },
       }),
     // handleAddElement intentionally omitted to avoid re-creating the keymap each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pages, handleDeleteElement],
+    [pages, handleDeleteElement, setLetteringType],
   )
 
   const handleKeyDown = useCallback(
@@ -239,10 +281,11 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         blocks.push({ key: `empty-${page.id}`, kind: "emptyPage", page })
         return
       }
+      const lettering = pageLettering(els)
       let panelNum = 0
       els.forEach((el, elIdx) => {
         if (el.element_type === "panel") panelNum++
-        blocks.push({ key: el.id, kind: "element", page, el, elIdx, panelNum })
+        blocks.push({ key: el.id, kind: "element", page, el, elIdx, panelNum, lettering })
       })
     })
     const estimate = (b: ComicBlock): number => {
@@ -282,12 +325,13 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
   }
 
   /** Render one script element with its per-type comic styling. */
-  const renderComicElement = (page: ComicScene, el: ProjectElement, elIdx: number, panelNum: number) => {
+  const renderComicElement = (page: ComicScene, el: ProjectElement, elIdx: number, panelNum: number, lettering: PageLettering) => {
     if (el.element_type === "panel") {
       return (
         <div className={cn("mt-6", elIdx === 0 && "mt-0")}>
           <div className="text-xs font-bold uppercase tracking-widest text-primary mb-1 select-none">
-            Panel {panelNum}
+            Panel {panelNum}{" "}
+            <WordGuide words={lettering.panelWords.get(el.id)} guide={PANEL_WORD_GUIDE} unit="panel" />
           </div>
           <InlineTextEditable
             id={`el-${el.id}`}
@@ -315,7 +359,12 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     }
     if (el.element_type === "balloon") {
       return (
-        <div className="pl-4">
+        <div className="group relative pl-4 pr-28">
+          <LetteringNumber value={lettering.numbers.get(el.id)} />
+          <div className="absolute right-0 top-0 flex flex-col items-end">
+            <LetteringTypeMenu element={el} onSelect={(id) => void setLetteringType(el, id)} quiet />
+            <WordGuide words={lettering.words.get(el.id)} guide={BALLOON_WORD_GUIDE} unit="balloon" />
+          </div>
           <InlineTextEditable
             id={`el-${el.id}`}
             value={el.content}
@@ -328,8 +377,15 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     }
     if (el.element_type === "caption") {
       return (
-        <div className="mt-3 border-l-2 border-muted pl-3">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5 select-none">Caption</div>
+        <div className="group relative mt-3 border-l-2 border-muted pl-3">
+          <LetteringNumber value={lettering.numbers.get(el.id)} />
+          <div className="mb-0.5 flex items-center gap-2">
+            <span className="text-xs uppercase tracking-widest text-muted-foreground/60 select-none">Caption</span>
+            <LetteringTypeMenu element={el} onSelect={(id) => void setLetteringType(el, id)} quiet />
+            <span className="ml-auto flex">
+              <WordGuide words={lettering.words.get(el.id)} guide={BALLOON_WORD_GUIDE} unit="caption" />
+            </span>
+          </div>
           <InlineTextEditable
             id={`el-${el.id}`}
             value={el.content}
@@ -342,7 +398,8 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     }
     if (el.element_type === "sfx") {
       return (
-        <div className="mt-3">
+        <div className="relative mt-3">
+          <LetteringNumber value={lettering.numbers.get(el.id)} />
           <div className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5 select-none">SFX</div>
           <InlineTextEditable
             id={`el-${el.id}`}
@@ -402,7 +459,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         </Button>
       )
     }
-    return renderComicElement(b.page, b.el, b.elIdx, b.panelNum)
+    return renderComicElement(b.page, b.el, b.elIdx, b.panelNum, b.lettering)
   }
 
   return (

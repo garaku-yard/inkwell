@@ -29,6 +29,8 @@ interface InsertElementInput {
   elementType: string
   content?: string
   afterIndex?: number
+  /** Per-element attributes the new element starts with. */
+  formatting?: Record<string, string>
 }
 
 /** Shared structural writes for Scene[]-backed editors. Format code chooses
@@ -48,7 +50,7 @@ export function useEditorMutations({ projectId, userId, units, setUnits }: UseEd
 
   const insertElement = useCallback(async (
     unitId: string,
-    { elementType, content = "", afterIndex }: InsertElementInput,
+    { elementType, content = "", afterIndex, formatting }: InsertElementInput,
   ): Promise<ProjectElement | null> => {
     if (!userId) return null
     const unit = units.find((item) => item.id === unitId)
@@ -58,6 +60,7 @@ export function useEditorMutations({ projectId, userId, units, setUnits }: UseEd
       element_type: elementType,
       content,
       order_index: insertPosition(unit.elements ?? [], insertAt),
+      ...(formatting && { formatting }),
     })
     setUnits((current) => current.map((item) => {
       if (item.id !== unitId) return item

@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf"
 import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 
 import type { FullProject, ProjectElement } from "@/services/project"
+import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
@@ -61,7 +62,7 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
   }
   const paragraph = (
     text: string,
-    options: { bold?: boolean; size?: number; indent?: number; align?: "left" | "right" | "center"; uppercase?: boolean; after?: number } = {},
+    options: { bold?: boolean; size?: number; indent?: number; align?: "left" | "right" | "center"; uppercase?: boolean; after?: number; number?: number } = {},
   ) => {
     const runs = readInlineRuns(text).map(run => ({ ...run, text: options.uppercase ? run.text.toUpperCase() : run.text }))
     const content = runs.map(run => run.text).join("")
@@ -75,6 +76,7 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
     const lines = doc.splitTextToSize(content, width) as string[]
     const lineHeight = size * 1.35
     ensure(lines.length * lineHeight + (options.after ?? 5))
+    if (options.number !== undefined) doc.text(String(options.number), PDF_MARGIN - 12, y, { align: "right" })
     const x = align === "center"
       ? PDF_WIDTH / 2
       : align === "right"
@@ -130,9 +132,12 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
     paragraph(`PAGE ${pageIndex + 1}${suffix ? ` - ${suffix}` : ""}`, { bold: true, size: 13, after: 14 })
 
     let panelNumber = 0
-    for (const element of orderedElements(page.elements)) {
+    const elements = orderedElements(page.elements)
+    const { numbers } = pageLettering(elements)
+    for (const element of elements) {
       const content = element.content ?? ""
       if (!plainInlineText(content).trim()) continue
+      const number = numbers.get(element.id)
       switch (element.element_type) {
         case "panel":
           panelNumber += 1
@@ -143,13 +148,13 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
           paragraph(content, { bold: true, uppercase: true, indent: 72, after: 1 })
           break
         case "balloon":
-          paragraph(content, { indent: 90, after: 7 })
+          paragraph(prefixRuns(letteringPrefix(element), content), { indent: 90, after: 7, number })
           break
         case "caption":
-          paragraph(prefixRuns("CAPTION: ", content), { after: 8 })
+          paragraph(prefixRuns(letteringPrefix(element), content), { after: 8, number })
           break
         case "sfx":
-          paragraph(prefixRuns("SFX: ", content), { bold: true, uppercase: true, after: 8 })
+          paragraph(prefixRuns(letteringPrefix(element), content), { bold: true, uppercase: true, after: 8, number })
           break
         case "transition":
           paragraph(content, { bold: true, uppercase: true, align: "right", after: 10 })
@@ -175,7 +180,7 @@ export function renderComicScriptPdfBytes(project: FullProject): Uint8Array {
 
 function wordParagraph(
   text: string,
-  options: { style?: string; pageBreakBefore?: boolean; keepNext?: boolean } = {},
+  options: { style?: string; pageBreakBefore?: boolean; keepNext?: boolean; number?: number } = {},
 ): string {
   const properties = [
     options.style ? `<w:pStyle w:val="${options.style}"/>` : "",
@@ -183,7 +188,10 @@ function wordParagraph(
     options.keepNext ? "<w:keepNext/>" : "",
   ].join("")
   const runs = readInlineRuns(text).map(run => `<w:r>${run.color ? `<w:rPr><w:color w:val="${run.color.slice(1).toUpperCase()}"/></w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(run.text)}</w:t></w:r>`).join("")
-  return `<w:p>${properties ? `<w:pPr>${properties}</w:pPr>` : ""}${runs}</w:p>`
+  // The style's hanging indent puts the number in the margin and the tab
+  // brings the text back to its usual place.
+  const number = options.number === undefined ? "" : `<w:r><w:t>${options.number}</w:t></w:r><w:r><w:tab/></w:r>`
+  return `<w:p>${properties ? `<w:pPr>${properties}</w:pPr>` : ""}${number}${runs}</w:p>`
 }
 
 function comicDocumentXml(project: FullProject): string {
@@ -202,9 +210,12 @@ function comicDocumentXml(project: FullProject): string {
       keepNext: true,
     }))
     let panelNumber = 0
-    for (const element of orderedElements(page.elements)) {
+    const elements = orderedElements(page.elements)
+    const { numbers } = pageLettering(elements)
+    for (const element of elements) {
       const content = element.content ?? ""
       if (!plainInlineText(content).trim()) continue
+      const number = numbers.get(element.id)
       switch (element.element_type) {
         case "panel":
           panelNumber += 1
@@ -215,13 +226,13 @@ function comicDocumentXml(project: FullProject): string {
           paragraphs.push(wordParagraph(writeUppercaseRuns(content), { style: "Character", keepNext: true }))
           break
         case "balloon":
-          paragraphs.push(wordParagraph(content, { style: "Dialogue" }))
+          paragraphs.push(wordParagraph(prefixRuns(letteringPrefix(element), content), { style: "Dialogue", number }))
           break
         case "caption":
-          paragraphs.push(wordParagraph(prefixRuns("CAPTION: ", content), { style: "Caption" }))
+          paragraphs.push(wordParagraph(prefixRuns(letteringPrefix(element), content), { style: "Caption", number }))
           break
         case "sfx":
-          paragraphs.push(wordParagraph(prefixRuns("SFX: ", writeUppercaseRuns(content)), { style: "Sfx" }))
+          paragraphs.push(wordParagraph(prefixRuns(letteringPrefix(element), writeUppercaseRuns(content)), { style: "Sfx", number }))
           break
         case "transition":
           paragraphs.push(wordParagraph(writeUppercaseRuns(content), { style: "Transition" }))
@@ -248,9 +259,9 @@ const WORD_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="PanelHeading"><w:name w:val="Panel Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="180" w:after="40"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="PanelDescription"><w:name w:val="Panel Description"/><w:basedOn w:val="Normal"/></w:style>
   <w:style w:type="paragraph" w:styleId="Character"><w:name w:val="Character"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="1440"/><w:spacing w:before="120" w:after="20"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Dialogue"><w:name w:val="Dialogue"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="1800" w:right="900"/></w:pPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="Caption"/><w:basedOn w:val="Normal"/><w:rPr><w:i/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Sfx"><w:name w:val="SFX"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Dialogue"><w:name w:val="Dialogue"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="left" w:pos="1800"/></w:tabs><w:ind w:left="1800" w:right="900" w:hanging="2280"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="Caption"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="left" w:pos="0"/></w:tabs><w:ind w:left="0" w:hanging="480"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Sfx"><w:name w:val="SFX"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="left" w:pos="0"/></w:tabs><w:ind w:left="0" w:hanging="480"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Transition"><w:name w:val="Transition"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="right"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
 </w:styles>`
 

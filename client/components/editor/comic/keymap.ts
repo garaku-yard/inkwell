@@ -62,6 +62,8 @@ interface CreateComicKeymapOptions {
   pages: Scene[]
   insertElementAfter: (pageId: string, type: ComicElementType, afterIdx: number) => void
   deleteEmptyElement: (pageId: string, elementId: string) => void
+  /** Moves a balloon or caption on to its next type. */
+  cycleLetteringType: (elementId: string) => void
 }
 
 function flatNavigableIds(pages: Scene[]): string[] {
@@ -151,6 +153,10 @@ export function createComicKeymap(opts: CreateComicKeymapOptions): Keymap<ComicK
       opts.insertElementAfter(ctx.pageId, next, ctx.elementIndex)
     },
     ...Object.fromEntries(numberKeyEntries),
+    "shift+mod+l": (e, ctx) => {
+      e.preventDefault()
+      opts.cycleLetteringType(ctx.elementId)
+    },
     "mod+arrowleft": jumpToPanel("prev"),
     "mod+arrowright": jumpToPanel("next"),
   }
