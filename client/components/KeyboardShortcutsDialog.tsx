@@ -97,6 +97,7 @@ const SECTIONS: ShortcutSection[] = [
       { keys: "Mod + 4", description: "Caption" },
       { keys: "Mod + 5", description: "SFX" },
       { keys: "Mod + 6", description: "Transition" },
+      { keys: "Shift + Mod + L", description: "Change the balloon or caption type" },
       { keys: "Mod + ← / →", description: "Jump to previous / next panel across pages" },
     ],
   },
