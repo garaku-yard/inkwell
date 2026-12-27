@@ -4,16 +4,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { MoreHorizontal, Trash2, GripHorizontal, Upload, Palette } from "lucide-react"
+import { MoreHorizontal, Trash2, GripHorizontal, Upload, Palette, ImageOff } from "lucide-react"
 import { getApiBaseUrl } from "@/lib/api"
+import { cn } from "@/lib/utils"
 import type { Beat } from "@/services/beat"
+import { BEAT_COLORS, DEFAULT_BEAT_COLOR, beatShades } from "./beatColors"
 import { useBeatDragPreview, type DragPreviewStore } from "./dragPreview"
 import type { ConnectionSide } from "./useBeatConnections"
-
-const PRESET_COLORS = [
-  "#fef3c7", "#fed7aa", "#dbeafe", "#dcfce7", "#f3e8ff", "#fce7f3",
-  "#f3f4f6", "#fee2e2", "#ecfdf5", "#fef7cd", "#e0f2fe", "#f1f5f9",
-];
+import type { BeatLook } from "./useBeatLook"
 
 /** Everything a card can ask the board to do. The object never changes, so it
  *  doesn't defeat the card's memo; see BeatCanvas. */
@@ -35,6 +33,7 @@ export interface BeatCardActions {
 
 interface BeatCardProps {
   beat: Beat;
+  look: BeatLook;
   /** The field being edited, when it is on this card. */
   editingField: keyof Beat | null;
   colorPickerOpen: boolean;
@@ -54,24 +53,63 @@ const CONNECTION_HANDLES: Array<{ side: ConnectionSide; style: React.CSSProperti
   { side: "left", style: { top: "50%", left: "-6px", transform: "translateY(-50%)" } },
 ]
 
+/** "p. 1–3", or "p. 8" for a single page. Double-click to change either end. */
+function BeatPages({ beat, editingField, actions }: Pick<BeatCardProps, "beat" | "editingField" | "actions">) {
+  const { startPage, endPage } = beat
+  if (editingField === "startPage" || editingField === "endPage") {
+    const field = (name: "startPage" | "endPage", label: string) => (
+      <Input type="number" min={1} aria-label={label} autoFocus={editingField === name} value={beat[name] || ""}
+        onChange={(e) => actions.changeField(beat.id, name, e.target.value ? parseInt(e.target.value) : null)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") actions.blurField() }}
+        className="h-5 w-10 px-1 py-0 text-center text-xs md:text-xs [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+    )
+    return (
+      // Moving between the two fields is not leaving them.
+      <div className="flex items-center gap-1" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) actions.blurField() }}>
+        p. {field("startPage", "First page")} – {field("endPage", "Last page")}
+      </div>
+    )
+  }
+  const first = startPage || endPage
+  const last = endPage || startPage
+  return (
+    <p title="Double-click to change the pages" onDoubleClick={() => actions.editField(beat.id, "startPage")}>
+      {!first ? "No pages yet" : first === last ? `p. ${first}` : `p. ${first}–${last}`}
+    </p>
+  )
+}
+
 /** Memoized: a change to one card must not re-render the others. Pass only
  *  values that are about this card, plus the unchanging `actions`. */
 export const BeatCard = memo(function BeatCard({
-  beat, editingField, colorPickerOpen, isDragged, isMoving, isResizing, dragPreview, actions,
+  beat, look, editingField, colorPickerOpen, isDragged, isMoving, isResizing, dragPreview, actions,
 }: BeatCardProps) {
   // Only the card being moved or resized re-renders as the pointer moves.
   const preview = useBeatDragPreview(dragPreview, beat.id)
   const { x, y } = preview ?? beat.position
   const { width, height } = preview ?? beat
+  const image = Boolean(beat.imageUrl)
+  const shades = beatShades(beat.color)
+  // Nothing written and no colour picked: drawn as an outline to fill in.
+  const blank = !image && !beat.description && (!beat.title || beat.title === "New Beat") && (beat.color || DEFAULT_BEAT_COLOR) === DEFAULT_BEAT_COLOR
+  const tinted = look === "tinted" && !blank && !image
 
   return (
     <div
       data-beat-card="true"
       onMouseDown={(e) => actions.mouseDown(e, beat.id)}
-      className={`absolute border rounded-lg p-4 shadow-md transition-shadow duration-100 hover:shadow-xl group flex flex-col ${isMoving ? "cursor-grabbing" : "cursor-grab"} ${isDragged ? "opacity-50" : ""}`}
+      className={cn(
+        "absolute group flex flex-col border px-4 py-3.5 text-foreground transition-shadow duration-100 hover:shadow-md",
+        look === "tinted" ? "rounded-xl" : "rounded-md shadow-xs",
+        blank && "border-dashed border-muted-foreground/70 shadow-none",
+        tinted ? "border-transparent" : look === "cards" && "bg-card dark:bg-secondary",
+        isMoving ? "cursor-grabbing" : "cursor-grab",
+        (isDragged || isMoving) && "border-solid border-ring shadow-md",
+        isDragged && "opacity-50",
+      )}
       style={{
         left: x, top: y, width, height,
-        backgroundColor: beat.color, borderColor: isDragged || isMoving ? "#14b8a6" : "#d1d5db",
+        backgroundColor: tinted ? shades.tint : undefined,
         zIndex: isDragged || isMoving || isResizing ? 10 : 2,
       }}
     >
@@ -85,7 +123,7 @@ export const BeatCard = memo(function BeatCard({
         />
       ))}
       <div
-        className="resize-handle absolute -bottom-1 -right-1 w-3 h-3 bg-gray-600 border border-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-nwse-resize hover:bg-gray-800"
+        className="resize-handle absolute -bottom-1 -right-1 w-3 h-3 bg-muted-foreground border border-background rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-nwse-resize hover:bg-foreground"
         onMouseDown={(e) => actions.resizeMouseDown(e, beat.id)}
       />
       {beat.imageUrl && (
@@ -98,26 +136,19 @@ export const BeatCard = memo(function BeatCard({
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              actions.changeField(beat.id, "imageUrl" as keyof Beat, null);
-            }}
-            className="absolute top-2 right-2 bg-destructive text-white p-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity z-10"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
         </div>
       )}
-      <div className={`flex items-start justify-between mb-2 ${beat.imageUrl ? 'relative z-10' : ''}`}>
-        <div className="flex-1 min-w-0" onDoubleClick={() => actions.editField(beat.id, "title")}>
+      <div className="mb-1 flex items-start justify-between">
+        <div className="relative z-10 flex-1 min-w-0" onDoubleClick={() => actions.editField(beat.id, "title")}>
           {editingField === "title" ? (
-            <Input autoFocus onBlur={actions.blurField} value={beat.title} onChange={(e) => actions.changeField(beat.id, "title", e.target.value)} className={`h-auto p-0 text-sm font-semibold border-none bg-transparent focus-visible:ring-0 ${beat.imageUrl ? 'text-white' : 'text-gray-900 dark:text-gray-900'}`} />
+            <Input autoFocus onBlur={actions.blurField} value={beat.title} onChange={(e) => actions.changeField(beat.id, "title", e.target.value)} className={`h-auto p-0 text-sm font-semibold border-none bg-transparent focus-visible:ring-0 ${image ? 'text-white' : ''}`} />
           ) : (
-            <h3 className={`font-semibold text-sm leading-tight truncate ${beat.imageUrl ? 'text-white drop-shadow-lg' : 'text-gray-900 dark:text-gray-900'}`}>{beat.title}</h3>
+            <h3 className={`font-semibold text-sm leading-tight truncate ${image ? 'text-white drop-shadow-lg' : ''}`}>{beat.title}</h3>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        {/* Over the title rather than beside it, so a long title keeps the full
+            width until the pointer is on the card. */}
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-md bg-card/90 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-data-[state=open]:opacity-100">
           <div
             draggable={true}
             onDragStart={(e) => {
@@ -126,23 +157,39 @@ export const BeatCard = memo(function BeatCard({
               actions.dragStart(e, beat.id);
             }}
             onDragEnd={actions.dragEnd}
-            className="p-1 cursor-grab opacity-0 group-hover:opacity-100"
+            className="p-1 cursor-grab"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <GripHorizontal className="h-5 w-5 text-gray-500" />
+            <GripHorizontal className="h-5 w-5 text-muted-foreground" />
           </div>
 
           <Popover open={colorPickerOpen} onOpenChange={(open) => actions.setColorPickerOpen(open ? beat.id : null)}>
-            <PopoverTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100" onClick={(e) => e.stopPropagation()} title="Card colour"><Palette className="h-4 w-4" /></Button></PopoverTrigger>
-            <PopoverContent className="w-64 p-3" align="end"><div className="grid grid-cols-6 gap-2 mt-2">{PRESET_COLORS.map((color) => (<button key={color} className="w-8 h-8 rounded border-2 hover:border-gray-400" style={{ backgroundColor: color, borderColor: beat.color === color ? "#14b8a6" : "#e5e7eb" }} onClick={() => actions.changeColor(beat.id, color)} />))}</div></PopoverContent>
+            <PopoverTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => e.stopPropagation()} title="Card colour"><Palette className="h-4 w-4" /></Button></PopoverTrigger>
+            <PopoverContent className="w-auto p-2" align="end">
+              <div className="flex gap-1" role="group" aria-label="Card colour">
+                {BEAT_COLORS.map((color) => (
+                  <button key={color.id} type="button" aria-label={color.label} title={color.label} aria-pressed={shades.id === color.id}
+                    className="grid h-8 w-8 place-items-center rounded-md outline-none ring-foreground/60 hover:ring-1 focus-visible:ring-2 aria-pressed:ring-2"
+                    style={{ backgroundColor: `var(--beat-${color.id})` }} onClick={() => actions.changeColor(beat.id, color.value)}>
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: `var(--beat-${color.id}-ink)` }} />
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
           </Popover>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => e.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => actions.uploadImage(beat.id)}>
                 <Upload className="h-4 w-4 mr-2" />
-                {beat.imageUrl ? 'Change Image' : 'Upload Image'}
+                {image ? 'Change Image' : 'Upload Image'}
               </DropdownMenuItem>
+              {image && (
+                <DropdownMenuItem onClick={() => actions.changeField(beat.id, "imageUrl" as keyof Beat, null)}>
+                  <ImageOff className="h-4 w-4 mr-2" />
+                  Remove Image
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => actions.deleteBeat(beat.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
                 <Trash2 className="h-4 w-4 mr-2" />
                 Delete Beat
@@ -151,54 +198,20 @@ export const BeatCard = memo(function BeatCard({
           </DropdownMenu>
         </div>
       </div>
-      {!beat.imageUrl && (
+      {!image && (
         <div className="flex-1 overflow-auto" onDoubleClick={() => actions.editField(beat.id, "description")}>
           {editingField === "description" ? (
-            <Textarea autoFocus onBlur={actions.blurField} value={beat.description} onChange={(e) => actions.changeField(beat.id, "description", e.target.value)} className="text-sm w-full h-full bg-transparent border-none outline-none resize-none p-0 focus-visible:ring-0 text-gray-900 dark:text-gray-900" />
+            <Textarea autoFocus onBlur={actions.blurField} value={beat.description} onChange={(e) => actions.changeField(beat.id, "description", e.target.value)} className="text-sm w-full h-full bg-transparent border-none outline-none resize-none p-0 focus-visible:ring-0" />
           ) : (
-            <p className="text-sm text-gray-700 dark:text-gray-900 leading-relaxed whitespace-pre-wrap">{beat.description}</p>
+            <p className={cn("text-sm leading-snug whitespace-pre-wrap", beat.description ? "text-foreground/80" : "italic text-muted-foreground")}>
+              {beat.description || "What happens here?"}
+            </p>
           )}
         </div>
       )}
-      <div className={`mt-2 pt-2 border-t ${beat.imageUrl ? 'border-white/30 relative z-10' : 'border-gray-200 dark:border-gray-300'}`}>
-        <div className="flex items-center gap-2">
-          <span className={`text-xs ${beat.imageUrl ? 'text-white/70' : 'text-gray-400 dark:text-gray-600'}`}>Pg.</span>
-          <div className="flex-1" onDoubleClick={() => actions.editField(beat.id, "startPage")}>
-            {editingField === "startPage" ? (
-              <Input
-                autoFocus
-                onBlur={actions.blurField}
-                type="number"
-                value={beat.startPage || ''}
-                onChange={(e) => actions.changeField(beat.id, "startPage", e.target.value ? parseInt(e.target.value) : null)}
-                className={`h-auto p-0 text-xs border-none bg-transparent focus-visible:ring-0 ${beat.imageUrl ? 'text-white' : 'text-gray-900 dark:text-gray-900'}`}
-                placeholder="1"
-              />
-            ) : (
-              <p className={`text-xs ${beat.imageUrl ? 'text-white/90 drop-shadow' : 'text-gray-500 dark:text-gray-900'}`}>
-                {beat.startPage || "-"}
-              </p>
-            )}
-          </div>
-          <span className={`text-xs ${beat.imageUrl ? 'text-white/70' : 'text-gray-400 dark:text-gray-600'}`}>-</span>
-          <div className="flex-1" onDoubleClick={() => actions.editField(beat.id, "endPage")}>
-            {editingField === "endPage" ? (
-              <Input
-                autoFocus
-                onBlur={actions.blurField}
-                type="number"
-                value={beat.endPage || ''}
-                onChange={(e) => actions.changeField(beat.id, "endPage", e.target.value ? parseInt(e.target.value) : null)}
-                className={`h-auto p-0 text-xs border-none bg-transparent focus-visible:ring-0 ${beat.imageUrl ? 'text-white' : ''}`}
-                placeholder="1"
-              />
-            ) : (
-              <p className={`text-xs ${beat.imageUrl ? 'text-white/90 drop-shadow' : 'text-gray-500'}`}>
-                {beat.endPage || "-"}
-              </p>
-            )}
-          </div>
-        </div>
+      <div className={cn("mt-2 flex items-center justify-between text-xs", image ? "relative z-10 text-white/90 drop-shadow" : "text-muted-foreground", tinted && "text-foreground/75")}>
+        <BeatPages beat={beat} editingField={editingField} actions={actions} />
+        {!tinted && !blank && !image && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: shades.ink }} />}
       </div>
     </div>
   );

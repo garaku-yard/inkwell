@@ -122,6 +122,14 @@ html.window-maximised body {
   --sidebar-border: oklch(0.900 0.006 95);
   --sidebar-ring: oklch(0.50 0.010 145);
   --grid-color: #d0ccbf; /* beat-board dot grid — a few shades below the warm canvas so the dots actually read */
+  /* Beat colours: the card's fill, and an ink that reads on the board. */
+  --beat-ochre: #f0e2bd;   --beat-ochre-ink: #83631a;
+  --beat-clay: #eed5c6;    --beat-clay-ink: #94502f;
+  --beat-rose: #eed6da;    --beat-rose-ink: #8f4557;
+  --beat-plum: #e4d8e6;    --beat-plum-ink: #6f4d78;
+  --beat-slate: #d5dfe3;   --beat-slate-ink: #40616f;
+  --beat-sage: #d9e2cf;    --beat-sage-ink: #4d6b45;
+  --beat-stone: #e0ddd4;   --beat-stone-ink: #5f5a50;
 }
 
 .dark {
@@ -159,6 +167,13 @@ html.window-maximised body {
   --sidebar-border: oklch(1 0 0 / 14%);
   --sidebar-ring: oklch(0.50 0.010 145);
   --grid-color: #3c463f; /* beat-board dot grid — lifted above the dark canvas so the dots actually read */
+  --beat-ochre: #4a3f22;   --beat-ochre-ink: #d8b968;
+  --beat-clay: #50352a;    --beat-clay-ink: #e0a184;
+  --beat-rose: #4e3239;    --beat-rose-ink: #dca3b0;
+  --beat-plum: #43344a;    --beat-plum-ink: #c8a8d2;
+  --beat-slate: #2b3e46;   --beat-slate-ink: #9bbccb;
+  --beat-sage: #33432f;    --beat-sage-ink: #a3c096;
+  --beat-stone: #3b3e39;   --beat-stone-ink: #bdbbb2;
 }
 
 /* ───────────────────────────────────────────────────────────────────

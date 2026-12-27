@@ -19,6 +19,9 @@ import { useBeatBoardData } from "@/components/beat-board/useBeatBoardData"
 import { useDrawing } from "@/components/beat-board/useDrawing"
 import { toCanvasPoint } from "@/components/beat-board/canvasGeometry"
 import { DrawingToolbar } from "@/components/beat-board/DrawingToolbar"
+import { BeatLookMenu } from "@/components/beat-board/BeatLookMenu"
+import { useBeatLook } from "@/components/beat-board/useBeatLook"
+import { DEFAULT_BEAT_COLOR } from "@/components/beat-board/beatColors"
 import { useBeatImageUpload } from "@/components/beat-board/useBeatImageUpload"
 import { useBeatDrag } from "@/components/beat-board/useBeatDrag"
 import { useBeatResize } from "@/components/beat-board/useBeatResize"
@@ -66,6 +69,7 @@ function BeatBoardPageContent() {
   }, [projectId, user?.id])
 
   const [editingField, setEditingField] = useState<{ beatId: string; field: keyof Beat } | null>(null)
+  const [look, setLook] = useBeatLook()
   const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null)
   // The canvas surface inside the scroll container — the element every canvas
   // coordinate is measured against. See canvasGeometry.toCanvasPoint.
@@ -135,7 +139,7 @@ function BeatBoardPageContent() {
       description: "",
       startPage: 1,
       endPage: 1,
-      color: "#fef3c7",
+      color: DEFAULT_BEAT_COLOR,
       position,
       width: 250,
       height: 150,
@@ -291,7 +295,9 @@ function BeatBoardPageContent() {
         color={drawing.color} setColor={drawing.setColor}
         width={drawing.width} setWidth={drawing.setWidth}
       />
+      <BeatLookMenu look={look} onSelect={setLook} />
       <BeatCanvas
+        look={look}
         surfaceRef={surfaceRef} beats={beats} connections={connections} isLoading={isLoading}
         drawings={drawings} drawing={drawing}
         editingField={editingField} colorPickerOpen={colorPickerOpen} draggedBeat={draggedBeat}

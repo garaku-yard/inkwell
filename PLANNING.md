@@ -37,7 +37,7 @@ The detailed professional-capability review is
 
 | Feature | Status | Notes |
 |---|---|---|
-| Beat board (all categories) | ✅ | canvas, story lanes, connections, outline items; owner + collaborator access |
+| Beat board (all categories) | ✅ | canvas in two looks (index cards, tinted paper), story lanes, connections, outline items; owner + collaborator access |
 | Outline editor | ✅ | timeline + structure view |
 | Per-category analytics | ✅ | computed from real scenes/elements |
 | Workspaces | ✅ | switcher, per-category, drag-reorder |
