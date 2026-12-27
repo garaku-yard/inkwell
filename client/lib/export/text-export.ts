@@ -5,6 +5,7 @@ import { parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
 import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { novelBlockText, novelNumbering, novelReferenceLabel, parseNovelBlock } from "@/lib/editor/novel-blocks"
 import { parseTriggerBlock } from "@/lib/interactive-fiction/runtime"
+import { comicPages, pageScriptHeading } from "@/lib/comic/pages"
 import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
@@ -101,18 +102,22 @@ export function exportProjectToText(project: FullProject): Promise<SaveResult> {
 export function projectToComicText(project: FullProject): string {
   const lines: string[] = [project.title, "=".repeat(project.title.length), ""]
   const pages = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)
+  const numbered = comicPages(pages)
   pages.forEach((page, index) => {
-    const name = page.scene_heading?.trim()
-    const heading = `PAGE ${index + 1}${name ? ` - ${name}` : ""}`
+    const heading = pageScriptHeading(numbered[index])
     lines.push(heading, "-".repeat(heading.length), "")
     const elements = [...(page.elements ?? [])].sort((a, b) => a.line_number - b.line_number)
     const { numbers } = pageLettering(elements)
     let panel = 0
     for (const el of elements) {
       const text = plainInlineText(el.content)
+      if (el.element_type === "panel") {
+        // An undescribed panel still holds the lettering below it.
+        lines.push(`PANEL ${++panel}`, ...(text.trim() ? [text] : []), "")
+        continue
+      }
       if (!text.trim()) continue
-      if (el.element_type === "panel") lines.push(`PANEL ${++panel}`, text, "")
-      else if (el.element_type === "character") lines.push(text.toUpperCase())
+      if (el.element_type === "character") lines.push(text.toUpperCase())
       else {
         const number = numbers.get(el.id)
         lines.push(`${number === undefined ? "" : `${number}. `}${letteringPrefix(el)}${text}`, "")

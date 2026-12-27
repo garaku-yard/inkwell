@@ -23,6 +23,10 @@ import {
   withLetteringType,
   type PageLettering,
 } from "@/lib/comic/lettering"
+import { PageFlowDialog } from "./comic/PageFlowDialog"
+import { PageLayoutMenu } from "./comic/PageLayoutMenu"
+import { comicPages, headingHasLabel, type ComicPage, type PageLayout } from "@/lib/comic/pages"
+import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { updateScriptElement } from "@/services/editor"
 import { createComicKeymap, type ComicElementType as KeymapComicElementType } from "./comic/keymap"
 import { exportProjectToText } from "@/lib/export/text-export"
@@ -44,6 +48,7 @@ import { PagedSheets } from "./shared/PagedSheets"
 import { type RailEntry } from "./shared/EditorToolRail"
 import { paginate } from "@/lib/editor/paginate"
 import {
+  updateSceneContent,
   type ProjectElement,
   type FullProject,
 } from "@/services/project"
@@ -67,7 +72,7 @@ type ComicScene = NonNullable<FullProject["scenes"]>[number]
  *  empty-page placeholder, or a single script element. Pagination packs
  *  these onto A4 sheets; every page header opens a fresh sheet. */
 type ComicBlock =
-  | { key: string; kind: "pageHead"; page: ComicScene; pageIdx: number; panels: number }
+  | { key: string; kind: "pageHead"; page: ComicScene; info: ComicPage; panels: number }
   | { key: string; kind: "emptyPage"; page: ComicScene }
   | { key: string; kind: "element"; page: ComicScene; el: ProjectElement; elIdx: number; panelNum: number; lettering: PageLettering }
 
@@ -130,6 +135,8 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     projectId: projectData.id, userId: user?.id, units: pages, setUnits: setPages,
   })
 
+  const numbered = useMemo(() => comicPages(pages), [pages])
+  const totalPages = numbered.at(-1)?.last ?? 0
   const totalPanels = pages.reduce((acc, p) => acc + panelCount(p.elements ?? []), 0)
 
   const activeCommentTarget = useEditorCommentTarget({ units: pages, focusedElementId, activeUnitId: activePageId })
@@ -139,20 +146,25 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
       pages.map((page, i) => {
         const pc = panelCount(page.elements ?? [])
         const here = peersByElement.get(page.id)
+        const info = numbered[i]
+        const meta = [
+          info.layout === "splash" ? "Splash" : info.layout === "spread" ? "Spread" : "",
+          pc > 0 ? `${pc} panel${pc !== 1 ? "s" : ""}` : "",
+        ].filter(Boolean).join(", ")
         return {
           id: page.id,
-          title: page.scene_heading || `Page ${i + 1}`,
-          index: i + 1,
-          meta: pc > 0 ? `${pc} panel${pc !== 1 ? "s" : ""}` : undefined,
+          title: info.title || info.label,
+          index: info.first,
+          meta: meta || undefined,
           commentTargetIds: [page.id, ...(page.elements ?? []).map((e) => e.id)],
           adornment: here && here.length ? <PresencePips peers={here} /> : undefined,
         }
       }),
-    [pages, peersByElement],
+    [numbered, pages, peersByElement],
   )
 
-  const handleAddPage = async () => {
-    const page = await createUnit()
+  const handleAddPage = async (orderIndex?: number) => {
+    const page = await createUnit({ orderIndex })
     if (!page) return
     setTimeout(() => {
       pageRefs.current.get(page.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -210,6 +222,24 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     },
     [deleteElement, pages, toast],
   )
+
+  const setPageLayout = async (page: ComicScene, layout: PageLayout) => {
+    if (!user?.id) return
+    const apply = (content: string) => setPages((current) => current.map((item) => (item.id === page.id ? { ...item, content } : item)))
+    try {
+      const content = writeDocumentMetadata(page.content ?? "", { pageLayout: layout === "standard" ? undefined : layout })
+      apply(content)
+      await updateSceneContent(page.id, user.id, content)
+    } catch (err) {
+      console.error("Failed to change page layout:", err)
+      apply(page.content)
+      toast({
+        title: "Couldn't change that page's layout",
+        description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
+        variant: "destructive",
+      })
+    }
+  }
 
   const setLetteringType = useCallback(
     async (el: ProjectElement, typeId: string) => {
@@ -276,7 +306,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     const blocks: ComicBlock[] = []
     pages.forEach((page, pageIdx) => {
       const els = page.elements ?? []
-      blocks.push({ key: `head-${page.id}`, kind: "pageHead", page, pageIdx, panels: panelCount(els) })
+      blocks.push({ key: `head-${page.id}`, kind: "pageHead", page, info: numbered[pageIdx], panels: panelCount(els) })
       if (els.length === 0) {
         blocks.push({ key: `empty-${page.id}`, kind: "emptyPage", page })
         return
@@ -303,7 +333,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
       }
     }
     return paginate(blocks, estimate, { maxHeight: 940, startsNewSheetBefore: (b) => b.kind === "pageHead" })
-  }, [pages])
+  }, [numbered, pages])
 
   // Rail click: insert after the focused element, else append to the page in view.
   const handleRailSelect = (type: string) => {
@@ -432,17 +462,32 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     if (b.kind === "pageHead") {
       return (
         <div ref={(el) => { pageRefs.current.set(b.page.id, el) }} className="mb-6">
+          <div className="float-right">
+            <PageLayoutMenu
+              layout={b.info.layout}
+              onSelect={(layout) => void setPageLayout(b.page, layout)}
+              onAddPage={(where) => void handleAddPage(b.page.order_index + (where === "after" ? 1 : 0))}
+            />
+          </div>
+          {!headingHasLabel(b.page.scene_heading, b.info) && (
+            <span className="mr-2 select-none text-sm font-bold uppercase tracking-widest">{b.info.label}</span>
+          )}
           <InlineTextEditable
             id={`head-${b.page.id}`}
             value={b.page.scene_heading ?? ""}
             onValueChange={(next) => handleContentChange(b.page.id, next, true)}
             className="text-sm font-bold uppercase tracking-widest outline-none inline-block empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
-            data-placeholder={`PAGE ${b.pageIdx + 1}`}
+            data-placeholder="Title"
           />
           {b.panels > 0 && (
             <span className="text-sm font-bold text-muted-foreground ml-2">
               ({b.panels} {b.panels === 1 ? "PANEL" : "PANELS"})
             </span>
+          )}
+          {b.info.splitByTurn && (
+            <p className="mt-1 select-none text-xs text-amber-700 dark:text-amber-400">
+              This spread starts on a right-hand page, so a page turn splits it. Add a page before it to bring its halves together.
+            </p>
           )}
         </div>
       )
@@ -474,14 +519,14 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         headerIcon={Files}
         headerLabel="Pages"
         stats={[
-          { icon: Files, label: `${pages.length} ${pages.length === 1 ? "page" : "pages"}` },
+          { icon: Files, label: `${totalPages} ${totalPages === 1 ? "page" : "pages"}` },
           { icon: LayoutGrid, label: `${totalPanels} ${totalPanels === 1 ? "panel" : "panels"}` },
         ]}
         items={sidebarItems}
         activeItemId={activePageId}
         onItemClick={(id) => pageRefs.current.get(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
         addLabel="Add page"
-        onAdd={handleAddPage}
+        onAdd={() => void handleAddPage()}
         emptyLabel="No pages yet."
         comments={projectComments}
         activeCommentTarget={activeCommentTarget}
@@ -499,7 +544,13 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
           saveStatus={saveStatus}
           onToggleAI={() => setIsAIChatOpen(o => !o)}
           isAIOpen={isAIChatOpen}
-          leading={<InlineFormattingToolbar />}
+          leading={<>
+            <InlineFormattingToolbar />
+            <PageFlowDialog
+              pages={pages}
+              onOpenPage={(id) => pageRefs.current.get(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            />
+          </>}
           exportItems={[
             {
               label: "Export as Plain Text (.txt)",
@@ -562,7 +613,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
               <EmptyEditorState
                 message="No pages yet."
                 actionLabel="Add first page"
-                onAction={handleAddPage}
+                onAction={() => void handleAddPage()}
               />
             }
           />

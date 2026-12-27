@@ -4,6 +4,7 @@ import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/i
 
 import type { FullProject, ProjectElement } from "@/services/project"
 import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
+import { comicPages, pageScriptHeading } from "@/lib/comic/pages"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
@@ -126,17 +127,18 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
   }
 
   const pages = orderedPages(project)
+  const numbered = comicPages(pages)
   pages.forEach((page, pageIndex) => {
     newSheet()
-    const suffix = page.scene_heading?.trim()
-    paragraph(`PAGE ${pageIndex + 1}${suffix ? ` - ${suffix}` : ""}`, { bold: true, size: 13, after: 14 })
+    paragraph(pageScriptHeading(numbered[pageIndex]), { bold: true, size: 13, after: 14 })
 
     let panelNumber = 0
     const elements = orderedElements(page.elements)
     const { numbers } = pageLettering(elements)
     for (const element of elements) {
       const content = element.content ?? ""
-      if (!plainInlineText(content).trim()) continue
+      // An undescribed panel still holds the lettering below it.
+      if (!plainInlineText(content).trim() && element.element_type !== "panel") continue
       const number = numbers.get(element.id)
       switch (element.element_type) {
         case "panel":
@@ -202,9 +204,9 @@ function comicDocumentXml(project: FullProject): string {
   if (project.description?.trim()) paragraphs.push(wordParagraph(project.description.trim(), { style: "Description" }))
 
   const pages = orderedPages(project)
+  const numbered = comicPages(pages)
   pages.forEach((page, pageIndex) => {
-    const suffix = page.scene_heading?.trim()
-    paragraphs.push(wordParagraph(`PAGE ${pageIndex + 1}${suffix ? ` - ${suffix}` : ""}`, {
+    paragraphs.push(wordParagraph(pageScriptHeading(numbered[pageIndex]), {
       style: "PageHeading",
       pageBreakBefore: true,
       keepNext: true,
@@ -214,13 +216,15 @@ function comicDocumentXml(project: FullProject): string {
     const { numbers } = pageLettering(elements)
     for (const element of elements) {
       const content = element.content ?? ""
-      if (!plainInlineText(content).trim()) continue
+      const empty = !plainInlineText(content).trim()
+      // An undescribed panel still holds the lettering below it.
+      if (empty && element.element_type !== "panel") continue
       const number = numbers.get(element.id)
       switch (element.element_type) {
         case "panel":
           panelNumber += 1
           paragraphs.push(wordParagraph(`PANEL ${panelNumber}`, { style: "PanelHeading", keepNext: true }))
-          paragraphs.push(wordParagraph(content, { style: "PanelDescription" }))
+          if (!empty) paragraphs.push(wordParagraph(content, { style: "PanelDescription" }))
           break
         case "character":
           paragraphs.push(wordParagraph(writeUppercaseRuns(content), { style: "Character", keepNext: true }))

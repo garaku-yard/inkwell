@@ -34,7 +34,7 @@ surface so the formats feel like one tool, not eight bolted together.
 | Screenplay | scene/action/dialogue elements, FDX + PDF export |
 | Prose | manuscript editor, EPUB export |
 | Poetry | line numbers, section labels |
-| Comic | Marvel/DC script layout, numbered lettering, PDF and Word export |
+| Comic | Marvel/DC script layout, numbered lettering, splashes and spreads, page flow, PDF and Word export |
 | Interactive fiction | Twine-style `[[links]]`, live validator, graph view, Twee export |
 | TTRPG | stat blocks, dice tables |
 | Memoir | manuscript editor, shares Prose's tooling |
