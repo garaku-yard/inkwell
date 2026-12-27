@@ -8,6 +8,7 @@ import { connectionPath } from "@/components/beat-board/connectionPath"
 import { createLiveValue } from "@/components/beat-board/liveValue"
 import { useBeatLook } from "@/components/beat-board/useBeatLook"
 import type { Beat, Connection } from "@/services/beat"
+import type { Drawing } from "@/services/beat-board"
 
 const beat = (id: string, patch: Partial<Beat> = {}) => ({
   id, title: `Beat ${id}`, description: "Something happens.", color: "#dbeafe", order: 0, act: 1,
@@ -83,6 +84,13 @@ describe("arrows", () => {
     const { line, middle } = connectionPath({ x: 100, y: 50 }, "right", { x: 300, y: 150 }, "left")
     expect(line).toBe("M 108 50 C 200 50 200 150 292 150")
     expect(middle).toEqual({ x: 200, y: 100 })
+  })
+
+  it("drawn by hand keep their head in the colour of the line", () => {
+    const drawings = [{ id: "d", kind: "arrow", data: { points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#1d4ed8", width: 2 } }] as unknown as Drawing[]
+    const path = board([], { drawings }).container.querySelector("[data-drawing-id='d'] path")!
+    expect(path.getAttribute("d")).toBe("M 0 0 L 100 0 M 88 -7.2 L 100 0 L 88 7.2")
+    expect(path.getAttribute("stroke")).toBe("#1d4ed8")
   })
 
   it("can be deleted by mouse or keyboard", () => {

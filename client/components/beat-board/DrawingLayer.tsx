@@ -14,6 +14,17 @@ interface DrawingLayerProps {
   eraseShape: (id: string) => void
 }
 
+/** An open head at `b`, part of the arrow's own path so it always takes the
+ *  stroke's colour. An SVG marker can't in every WebKit, and came out black. */
+function arrowhead(a: { x: number; y: number }, b: { x: number; y: number }, width: number): string {
+  const length = Math.hypot(b.x - a.x, b.y - a.y)
+  if (length === 0) return ""
+  const size = Math.min(8 + width * 2, length)
+  const [x, y] = [((a.x - b.x) / length) * size, ((a.y - b.y) / length) * size]
+  const wing = (sign: 1 | -1) => `${+(b.x + x - sign * y * 0.6).toFixed(1)} ${+(b.y + y + sign * x * 0.6).toFixed(1)}`
+  return `M ${wing(1)} L ${b.x} ${b.y} L ${wing(-1)}`
+}
+
 /** Every shape is a point list; the kind decides how to read it (decisions/0022).
  *  Returns the SVG geometry for one shape, or null when it has too few points to
  *  draw yet (the first frame of a stroke). */
@@ -33,13 +44,8 @@ function shapePath(d: Drawing): React.ReactElement | null {
     case "arrow": {
       const [a, b] = points
       if (!b) return null
-      return (
-        <line
-          x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-          {...stroke} fill="none" {...round}
-          markerEnd={d.kind === "arrow" ? "url(#draw-arrowhead)" : undefined}
-        />
-      )
+      const line = `M ${a.x} ${a.y} L ${b.x} ${b.y}`
+      return <path d={d.kind === "arrow" ? `${line} ${arrowhead(a, b, width)}` : line} {...stroke} fill="none" {...round} />
     }
     case "rect": {
       const [a, b] = points
@@ -111,12 +117,6 @@ export const DrawingLayer = memo(function DrawingLayer({
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerUp}
     >
-      <defs>
-        <marker id="draw-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-          <polygon points="0 0, 10 3.5, 0 7" fill="context-stroke" />
-        </marker>
-      </defs>
-
       {drawings.map((d) => {
         const path = shapePath(d)
         if (!path) return null
