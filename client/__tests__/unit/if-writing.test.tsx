@@ -132,6 +132,23 @@ describe("writing interactive fiction", () => {
     expect(h.save).toHaveBeenCalledWith("c1", "u", "[[Look -> Basement]]")
   })
 
+  it("saves the renamed links even while other changes are still being drawn", async () => {
+    fireEvent.click(screen.getByRole("button", { name: 'Go to "Cellar"' }))
+    await act(async () => { node("head-s2").focus() })
+    await act(async () => {
+      // An input's change is still queued when the title loses focus.
+      node("el-d1").textContent = "Steep stairs."
+      fireEvent.input(node("el-d1"))
+      node("head-s2").textContent = "Basement"
+      fireEvent.input(node("head-s2"))
+      fireEvent.pointerDown(document.body)
+      node("head-s2").blur()
+    })
+    await pause(200)
+    expect(h.save).toHaveBeenCalledWith("c1", "u", "[[Look -> Basement]]")
+    expect(h.save).not.toHaveBeenCalledWith("d1", "u", "Stairs.")
+  })
+
   it("Enter right after typing keeps the text and adds a body at the end", async () => {
     node("el-b1").focus()
     await type("el-b1", "You wake up.")

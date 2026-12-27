@@ -268,17 +268,22 @@ export function InteractiveFictionEditor({ projectData }: InteractiveFictionEdit
     renameStartRef.current.delete(passageId)
     const next = nextName.trim()
     if (!previous || !next || previous.toLowerCase() === next.toLowerCase()) return
-    const changed: Array<{ id: string; content: string }> = []
+    // Worked out here, not in the setPassages callback: React may run that
+    // later, and the renamed links would then show but never be saved.
+    const renamed = new Map(passages.flatMap((passage) => passage.elements ?? []).flatMap((element) => {
+      const content = renamePassageLinks(element.content, previous, next)
+      return content === element.content ? [] : [[element.id, content] as const]
+    }))
+    if (renamed.size === 0) return
     setPassages((current) => current.map((passage) => ({
       ...passage,
       elements: (passage.elements ?? []).map((element) => {
-        const content = renamePassageLinks(element.content, previous, next)
-        if (content !== element.content) changed.push({ id: element.id, content })
-        return content === element.content ? element : { ...element, content }
+        const content = renamed.get(element.id)
+        return content === undefined ? element : { ...element, content }
       }),
     })))
-    await Promise.all(changed.map((item) => updateElementContent(item.id, user?.id ?? "", item.content)))
-  }, [user?.id])
+    await Promise.all([...renamed].map(([id, content]) => updateElementContent(id, user?.id ?? "", content)))
+  }, [passages, user?.id])
 
   // Opening a project with no passages leaves nothing selected. If passages
   // then appear — imported, or written by an agent through the MCP bridge —
