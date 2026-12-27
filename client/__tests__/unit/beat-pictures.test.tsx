@@ -65,6 +65,8 @@ describe("beat pictures", () => {
         isMoving={false} isResizing={false} dragPreview={createDragPreview()} actions={{} as BeatCardActions} />,
     )
     expect(container.querySelector("img")?.getAttribute("src")).toBe(src)
+    // Nothing laid over the picture to darken it.
+    expect(container.querySelector("img")?.nextElementSibling).toBeNull()
   })
 
   it("aren't sent to an agent that lists the beats", async () => {
