@@ -11,6 +11,8 @@ export interface BeatBoardStorage {
   createBeat(projectId: string, input: Partial<Beat>): Promise<Beat>
   updateBeat(beatId: string, patch: Partial<Beat>): Promise<Beat>
   deleteBeat(beatId: string): Promise<void>
+  /** Keep a picture for a beat, and return what to store as its `imageUrl`. */
+  savePicture(picture: Blob): Promise<string>
 
   createConnection(projectId: string, input: Partial<Connection>): Promise<Connection>
   deleteConnection(connectionId: string): Promise<void>

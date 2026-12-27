@@ -79,6 +79,16 @@ function BeatPages({ beat, editingField, actions }: Pick<BeatCardProps, "beat" |
   )
 }
 
+/** Text on a picture gets its own dark label, so the picture itself keeps its
+ *  colours. */
+const ON_PICTURE = "-ml-1.5 w-fit max-w-full rounded bg-black/60 px-1.5 py-0.5 text-white"
+
+/** A picture kept on this device is whole already; an uploaded one is a path on
+ *  the server. */
+function pictureSrc(url: string): string {
+  return url.startsWith("/") ? `${getApiBaseUrl()}${url}` : url
+}
+
 /** Memoized: a change to one card must not re-render the others. Pass only
  *  values that are about this card, plus the unchanging `actions`. */
 export const BeatCard = memo(function BeatCard({
@@ -127,23 +137,22 @@ export const BeatCard = memo(function BeatCard({
         onMouseDown={(e) => actions.resizeMouseDown(e, beat.id)}
       />
       {beat.imageUrl && (
-        <div className="absolute inset-0 rounded-lg overflow-hidden">
+        <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={/^https?:\/\//.test(beat.imageUrl) ? beat.imageUrl : `${getApiBaseUrl()}${beat.imageUrl}`}
+            src={pictureSrc(beat.imageUrl)}
             alt={beat.title}
             draggable={false}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
         </div>
       )}
       <div className="mb-1 flex items-start justify-between">
         <div className="relative z-10 flex-1 min-w-0" onDoubleClick={() => actions.editField(beat.id, "title")}>
           {editingField === "title" ? (
-            <Input autoFocus onBlur={actions.blurField} value={beat.title} onChange={(e) => actions.changeField(beat.id, "title", e.target.value)} className={`h-auto p-0 text-sm font-semibold border-none bg-transparent focus-visible:ring-0 ${image ? 'text-white' : ''}`} />
+            <Input autoFocus onBlur={actions.blurField} value={beat.title} onChange={(e) => actions.changeField(beat.id, "title", e.target.value)} className={`h-auto p-0 text-sm font-semibold border-none bg-transparent focus-visible:ring-0 ${image ? ON_PICTURE : ''}`} />
           ) : (
-            <h3 className={`font-semibold text-sm leading-tight truncate ${image ? 'text-white drop-shadow-lg' : ''}`}>{beat.title}</h3>
+            <h3 className={`font-semibold text-sm leading-tight truncate ${image ? ON_PICTURE : ''}`}>{beat.title}</h3>
           )}
         </div>
         {/* Over the title rather than beside it, so a long title keeps the full
@@ -209,7 +218,7 @@ export const BeatCard = memo(function BeatCard({
           )}
         </div>
       )}
-      <div className={cn("mt-2 flex items-center justify-between text-xs", image ? "relative z-10 text-white/90 drop-shadow" : "text-muted-foreground", tinted && "text-foreground/75")}>
+      <div className={cn("mt-2 flex items-center justify-between text-xs", image ? cn("relative z-10 mt-auto", ON_PICTURE) : "text-muted-foreground", tinted && "text-foreground/75")}>
         <BeatPages beat={beat} editingField={editingField} actions={actions} />
         {!tinted && !blank && !image && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: shades.ink }} />}
       </div>

@@ -1,4 +1,5 @@
 import type { BeatBoardData, BeatBoardStorage } from "@/lib/storage"
+import { readAsDataUrl } from "@/lib/photo"
 import Database from "@tauri-apps/plugin-sql"
 import {
   getDb,
@@ -146,6 +147,9 @@ export const beatBoard: BeatBoardStorage = {
     )
     await markRowDirty(db, "beat", "beats", beatId, "delete")
   },
+
+  // Kept on the beat's own row, so it works offline and syncs with the beat.
+  savePicture: (picture) => readAsDataUrl(picture),
 
   createConnection: async (projectId, input) => {
     const db = await getDb()
