@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
 import { Edit3, Loader2 } from "lucide-react"
 
 interface RenameProjectDialogProps {
@@ -22,20 +22,6 @@ interface RenameProjectDialogProps {
   projectName: string
   projectDescription: string
   isRenaming?: boolean
-}
-
-const descriptionOptions = [
-  { value: "feature", label: "Feature Film" },
-  { value: "short", label: "Short Film" },
-  { value: "tv-pilot", label: "TV Pilot" },
-  { value: "tv-episode", label: "TV Episode" },
-  { value: "documentary", label: "Documentary" },
-  { value: "web-series", label: "Web Series" },
-]
-
-const getDescriptionLabel = (value: string) => {
-  const option = descriptionOptions.find((opt) => opt.value === value)
-  return option ? option.label : value
 }
 
 export function RenameProjectDialog({
@@ -56,18 +42,10 @@ export function RenameProjectDialog({
     }
   }, [open, projectName, projectDescription])
 
-  const dynamicOptions = [...descriptionOptions]
-  if (
-    projectDescription &&
-    !descriptionOptions.some((opt) => opt.value === projectDescription)
-  ) {
-    dynamicOptions.unshift({ value: projectDescription, label: projectDescription })
-  }
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!newName.trim()) return
-    onConfirm(newName.trim(), getDescriptionLabel(newDescription))
+    onConfirm(newName.trim(), newDescription)
   }
 
   const hasChanges =
@@ -82,11 +60,11 @@ export function RenameProjectDialog({
             Rename Project
           </DialogTitle>
           <DialogDescription>
-            Update the name and type for your project.
+            Change the name or description of your project.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="project-name">Project Name</Label>
             <Input
@@ -100,23 +78,15 @@ export function RenameProjectDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="project-description">Project Type</Label>
-            <Select
+            <Label htmlFor="project-description">Description</Label>
+            <Textarea
+              id="project-description"
               value={newDescription}
-              onValueChange={setNewDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="Brief description of your project"
+              className="max-h-48 wrap-anywhere"
               disabled={isRenaming}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a description" />
-              </SelectTrigger>
-              <SelectContent>
-                {dynamicOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
 
           <DialogFooter className="flex gap-2">
