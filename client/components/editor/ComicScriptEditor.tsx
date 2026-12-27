@@ -1,9 +1,8 @@
 "use client"
 
-import { useState, useCallback, useMemo, useRef } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { Files, LayoutGrid, Plus, Square, User, MessageSquare, Captions, Zap, ArrowRightLeft, StickyNote } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/AuthContext"
 import { useTheme } from "@/lib/ThemeContext"
 import { useToast } from "@/hooks/use-toast"
@@ -13,11 +12,10 @@ import { EmptyEditorState } from "./shared/EmptyEditorState"
 import { useElementAutosave } from "./shared/useElementAutosave"
 import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
-import { LetteringNumber, LetteringTypeMenu, WordGuide } from "./comic/LetteringControls"
+import { ComicLine, type ComicLineActions } from "./comic/ComicLine"
+import { ComicPageHead, type ComicPageActions } from "./comic/ComicPageHead"
 import {
-  BALLOON_WORD_GUIDE,
   COMIC_NOTES,
-  PANEL_WORD_GUIDE,
   continuedLettering,
   nextLetteringType,
   pageLettering,
@@ -27,7 +25,6 @@ import {
 import { FrontMatterDialog } from "./comic/FrontMatterDialog"
 import { DeletePageDialog, type PageToDelete } from "./comic/DeletePageDialog"
 import { PageFlowDialog } from "./comic/PageFlowDialog"
-import { PageLayoutMenu } from "./comic/PageLayoutMenu"
 import { withFrontMatter, type ComicFrontMatter } from "@/lib/comic/front-matter"
 import { comicPages, headingHasLabel, type ComicPage, type PageLayout } from "@/lib/comic/pages"
 import { plainInlineText } from "@/lib/editor/inline-content"
@@ -36,7 +33,7 @@ import { updateScriptElement } from "@/services/editor"
 import { createComicKeymap, type ComicElementType as KeymapComicElementType } from "./comic/keymap"
 import { exportProjectToText } from "@/lib/export/text-export"
 import { useExportToast } from "@/lib/export/use-export-toast"
-import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
+import { InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { EditorWorkspace } from "./shared/EditorWorkspace"
 import { useEditorRealtime } from "./shared/useEditorRealtime"
 import { PresencePips } from "./shared/PresencePips"
@@ -137,7 +134,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     focusId: activePageId,
     focusLabel: pages.find((p) => p.id === activePageId)?.scene_heading || "Page",
   })
-  const { handleContentChange, refreshDocument } = useEditorDocument({
+  const { handleTextChange, refreshDocument } = useEditorDocument({
     projectId: projectData.id,
     userId: user?.id,
     units: pages,
@@ -421,161 +418,58 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     void handleAddElement(pageId, type as ComicElementType, afterIdx)
   }
 
-  /** Render one script element with its per-type comic styling. */
-  const renderComicElement = (page: ComicScene, el: ProjectElement, elIdx: number, panelNum: number, lettering: PageLettering) => {
-    if (el.element_type === "panel") {
-      return (
-        <div className={cn("mt-6", elIdx === 0 && "mt-0")}>
-          <div className="text-xs font-bold uppercase tracking-widest text-primary mb-1 select-none">
-            Panel {panelNum}{" "}
-            <WordGuide words={lettering.panelWords.get(el.id)} guide={PANEL_WORD_GUIDE} unit="panel" />
-          </div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-sm leading-relaxed min-h-[1.4rem] empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:not-italic"
-            data-placeholder="Panel description…"
-          />
-        </div>
-      )
+  // Two objects that never change and call whichever handlers are current; see
+  // ComicLine and ComicPageHead.
+  const latestLineActions = useRef<ComicLineActions | null>(null)
+  const latestPageActions = useRef<Omit<ComicPageActions, "ref"> | null>(null)
+  useEffect(() => {
+    const withPage = (pageId: string, act: (page: ComicScene, index: number) => void) => {
+      const index = pages.findIndex((page) => page.id === pageId)
+      if (index !== -1) act(pages[index], index)
     }
-    if (el.element_type === "character") {
-      return (
-        <div className="mt-4">
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-sm font-bold uppercase tracking-wide min-h-[1.2rem] empty:before:content-['CHARACTER'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
+    latestLineActions.current = {
+      change: (id, content) => handleTextChange(id, content, false),
+      keyDown: handleKeyDown,
+      setLetteringType: (el, typeId) => void setLetteringType(el, typeId),
     }
-    if (el.element_type === "balloon") {
-      return (
-        <div className="group relative pl-4 pr-28">
-          <LetteringNumber value={lettering.numbers.get(el.id)} />
-          <div className="absolute right-0 top-0 flex flex-col items-end">
-            <LetteringTypeMenu element={el} onSelect={(id) => void setLetteringType(el, id)} quiet />
-            <WordGuide words={lettering.words.get(el.id)} guide={BALLOON_WORD_GUIDE} unit="balloon" />
-          </div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-sm leading-relaxed min-h-[1.4rem] empty:before:content-['Dialogue…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
+    latestPageActions.current = {
+      rename: (pageId, heading) => handleTextChange(pageId, heading, true),
+      setLayout: (pageId, layout) => withPage(pageId, (page) => void setPageLayout(page, layout)),
+      add: (pageId, where) => withPage(pageId, (page) => void handleAddPage(page.order_index + (where === "after" ? 1 : 0))),
+      move: (pageId, by) => withPage(pageId, (_, index) => stepPage(pageId, index + by)),
+      remove: (pageId) => withPage(pageId, (page, index) => askToDeletePage(page, numbered[index])),
     }
-    if (el.element_type === "caption") {
-      return (
-        <div className="group relative mt-3 border-l-2 border-muted pl-3">
-          <LetteringNumber value={lettering.numbers.get(el.id)} />
-          <div className="mb-0.5 flex items-center gap-2">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground/60 select-none">Caption</span>
-            <LetteringTypeMenu element={el} onSelect={(id) => void setLetteringType(el, id)} quiet />
-            <span className="ml-auto flex">
-              <WordGuide words={lettering.words.get(el.id)} guide={BALLOON_WORD_GUIDE} unit="caption" />
-            </span>
-          </div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-sm italic leading-relaxed min-h-[1.4rem] empty:before:content-['Caption\00a0text…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-    if (el.element_type === "sfx") {
-      return (
-        <div className="relative mt-3">
-          <LetteringNumber value={lettering.numbers.get(el.id)} />
-          <div className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5 select-none">SFX</div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-base font-black uppercase tracking-wider min-h-[1.4rem] empty:before:content-['KRAKKK!!!'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-    const note = COMIC_NOTES[el.element_type]
-    if (note) {
-      return (
-        <div className="mt-3 rounded-sm bg-muted/50 px-3 py-2">
-          <div className="text-xs text-muted-foreground mb-0.5 select-none">{note}</div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-sm leading-relaxed min-h-[1.4rem] empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
-            data-placeholder={el.element_type === "artist_note" ? "For the artist…" : "For the letterer…"}
-          />
-        </div>
-      )
-    }
-    if (el.element_type === "transition") {
-      return (
-        <div className="mt-4 text-right">
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, page.id, el, elIdx)}
-            className="outline-none text-xs uppercase tracking-widest text-muted-foreground min-h-[1.2rem] empty:before:content-['CUT\00a0TO—'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-    return null
-  }
+  })
+  const [lineActions] = useState<ComicLineActions>(() => ({
+    change: (...args) => latestLineActions.current?.change(...args),
+    keyDown: (...args) => latestLineActions.current?.keyDown(...args),
+    setLetteringType: (...args) => latestLineActions.current?.setLetteringType(...args),
+  }))
+  const [pageActions] = useState<ComicPageActions>(() => ({
+    // Called while the page is first drawn, before the handlers above exist.
+    ref: (pageId, node) => { pageRefs.current.set(pageId, node) },
+    rename: (...args) => latestPageActions.current?.rename(...args),
+    setLayout: (...args) => latestPageActions.current?.setLayout(...args),
+    add: (...args) => latestPageActions.current?.add(...args),
+    move: (...args) => latestPageActions.current?.move(...args),
+    remove: (...args) => latestPageActions.current?.remove(...args),
+  }))
 
   /** Render any block — page header, empty-page placeholder, or element. */
   const renderBlock = (b: ComicBlock) => {
     if (b.kind === "pageHead") {
       return (
-        <div ref={(el) => { pageRefs.current.set(b.page.id, el) }} className="mb-6">
-          <div className="float-right">
-            <PageLayoutMenu
-              layout={b.info.layout}
-              onSelect={(layout) => void setPageLayout(b.page, layout)}
-              onAddPage={(where) => void handleAddPage(b.page.order_index + (where === "after" ? 1 : 0))}
-              onMoveEarlier={b.index > 0 ? () => stepPage(b.page.id, b.index - 1) : undefined}
-              onMoveLater={b.index < pages.length - 1 ? () => stepPage(b.page.id, b.index + 1) : undefined}
-              onDelete={() => askToDeletePage(b.page, b.info)}
-            />
-          </div>
-          {!headingHasLabel(b.page.scene_heading, b.info) && (
-            <span className="mr-2 select-none text-sm font-bold uppercase tracking-widest">{b.info.label}</span>
-          )}
-          <InlineTextEditable
-            id={`head-${b.page.id}`}
-            value={b.page.scene_heading ?? ""}
-            onValueChange={(next) => handleContentChange(b.page.id, next, true)}
-            className="text-sm font-bold uppercase tracking-widest outline-none inline-block empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
-            data-placeholder="Title"
-          />
-          {b.panels > 0 && (
-            <span className="text-sm font-bold text-muted-foreground ml-2">
-              ({b.panels} {b.panels === 1 ? "PANEL" : "PANELS"})
-            </span>
-          )}
-          {b.info.splitByTurn && (
-            <p className="mt-1 select-none text-xs text-amber-700 dark:text-amber-400">
-              This spread starts on a right-hand page, so a page turn splits it. Add a page before it to bring its halves together.
-            </p>
-          )}
-        </div>
+        <ComicPageHead
+          pageId={b.page.id}
+          heading={b.page.scene_heading ?? ""}
+          label={headingHasLabel(b.page.scene_heading, b.info) ? null : b.info.label}
+          layout={b.info.layout}
+          splitByTurn={b.info.splitByTurn}
+          panels={b.panels}
+          isFirst={b.index === 0}
+          isLast={b.index === pages.length - 1}
+          actions={pageActions}
+        />
       )
     }
     if (b.kind === "emptyPage") {
@@ -590,7 +484,17 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
         </Button>
       )
     }
-    return renderComicElement(b.page, b.el, b.elIdx, b.panelNum, b.lettering)
+    return (
+      <ComicLine
+        element={b.el}
+        pageId={b.page.id}
+        index={b.elIdx}
+        panel={b.panelNum}
+        number={b.lettering.numbers.get(b.el.id)}
+        words={(b.el.element_type === "panel" ? b.lettering.panelWords : b.lettering.words).get(b.el.id)}
+        actions={lineActions}
+      />
+    )
   }
 
   return (
