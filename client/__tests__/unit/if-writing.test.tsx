@@ -106,6 +106,20 @@ describe("writing interactive fiction", () => {
     expect(h.save).toHaveBeenCalledWith("b2", "u", "Go to [[Cellar]]")
   })
 
+  it("keys used by the open suggestions don't also act on the line", async () => {
+    await typeAtCaret("el-b1", "[[Ce")
+    await act(async () => { fireEvent.keyDown(node("el-b1"), { key: "ArrowDown" }) })
+    expect(document.activeElement).toBe(node("el-b1"))
+    await act(async () => { fireEvent.keyDown(node("el-b1"), { key: "ArrowUp" }) })
+    fireEvent.keyDown(node("el-b1"), { key: "Enter" })
+    await pause(200)
+    expect(node("el-b1").textContent).toBe("[[Cellar]]")
+    expect(h.createElement).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(node("el-b1"), { key: "Enter" })
+    expect(h.createElement).toHaveBeenCalledTimes(1)
+  })
+
   it("creates the passage a new link names", async () => {
     await typeAtCaret("el-b2", "[[Attic")
     await act(async () => { fireEvent.mouseDown(screen.getByRole("option", { name: "Create Attic" })) })

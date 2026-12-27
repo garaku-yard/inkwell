@@ -60,6 +60,8 @@ export function dispatchKey<TContext>(
   keymap: Keymap<TContext>,
   ctx: TContext,
 ): boolean {
+  // A menu open over the line (link suggestions, slash commands) has used it.
+  if (e.defaultPrevented) return false
   const handler = keymap[getKeyString(e)]
   if (!handler) return false
   handler(e, ctx)
