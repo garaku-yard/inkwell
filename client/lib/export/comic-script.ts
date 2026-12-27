@@ -5,6 +5,7 @@ import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/i
 import type { FullProject, ProjectElement } from "@/services/project"
 import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { comicPages, pageScriptHeading } from "@/lib/comic/pages"
+import { frontMatterLines, readFrontMatter } from "@/lib/comic/front-matter"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
@@ -41,8 +42,10 @@ const prefixRuns = (prefix: string, content: string) => writeInlineRuns([{ text:
 function buildComicScriptPdf(project: FullProject): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait" })
   let y = PDF_MARGIN
-  // The title sheet is unnumbered. Script-sheet numbering starts at one.
+  // The title, cast and recap sheets are unnumbered. Script-sheet numbering
+  // starts at one.
   let manuscriptPage = 0
+  let inScript = false
 
   const footer = () => {
     if (manuscriptPage === 0) return
@@ -55,7 +58,7 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
   const newSheet = () => {
     footer()
     doc.addPage()
-    manuscriptPage += 1
+    if (inScript) manuscriptPage += 1
     y = PDF_MARGIN
   }
   const ensure = (height: number) => {
@@ -114,18 +117,37 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
     y += options.after ?? 5
   }
 
-  doc.setFont("courier", "bold")
-  doc.setFontSize(24)
-  const title = project.title || "Untitled Comic"
-  doc.text(doc.splitTextToSize(title.toUpperCase(), PDF_BODY_WIDTH), PDF_WIDTH / 2, 300, { align: "center" })
-  doc.setFont("courier", "normal")
-  doc.setFontSize(12)
-  doc.text("COMIC SCRIPT", PDF_WIDTH / 2, 360, { align: "center" })
-  if (project.description?.trim()) {
-    doc.setFontSize(10)
-    doc.text(doc.splitTextToSize(project.description.trim(), PDF_BODY_WIDTH), PDF_WIDTH / 2, 410, { align: "center" })
+  const matter = readFrontMatter(project.metadata)
+  let titleY = 300
+  const centered = (text: string, size: number, options: { bold?: boolean; before?: number } = {}) => {
+    doc.setFont("courier", options.bold ? "bold" : "normal")
+    doc.setFontSize(size)
+    const lines = doc.splitTextToSize(text, PDF_BODY_WIDTH) as string[]
+    titleY += options.before ?? 0
+    doc.text(lines, PDF_WIDTH / 2, titleY, { align: "center" })
+    titleY += lines.length * size * 1.35
+  }
+  centered((project.title || "Untitled Comic").toUpperCase(), 24, { bold: true })
+  if (matter.issue) centered(matter.issue, 12)
+  centered("COMIC SCRIPT", 12, { before: 26 })
+  frontMatterLines(matter.credits).forEach((line, index) => centered(line, 11, { before: index === 0 ? 22 : 0 }))
+  if (matter.draft) centered(matter.draft, 11, { before: 18 })
+  if (project.description?.trim()) centered(project.description.trim(), 10, { before: 26 })
+  const contact = frontMatterLines(matter.contact)
+  if (contact.length > 0) {
+    y = PDF_BOTTOM - contact.length * 11 * 1.35
+    // A long title sheet leaves no room at the foot, so contact goes overleaf.
+    if (y < titleY) newSheet()
+    for (const line of contact) paragraph(line, { after: 0 })
+  }
+  for (const [heading, text] of [["CAST", matter.cast], ["RECAP", matter.recap]] as const) {
+    if (!text) continue
+    newSheet()
+    paragraph(heading, { bold: true, size: 13, after: 14 })
+    for (const line of frontMatterLines(text)) paragraph(line, { after: 8 })
   }
 
+  inScript = true
   const pages = orderedPages(project)
   const numbered = comicPages(pages)
   pages.forEach((page, pageIndex) => {
@@ -160,6 +182,10 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
           break
         case "transition":
           paragraph(content, { bold: true, uppercase: true, align: "right", after: 10 })
+          break
+        case "artist_note":
+        case "letterer_note":
+          paragraph(prefixRuns(letteringPrefix(element), content), { after: 8 })
           break
         default:
           paragraph(content)
@@ -197,11 +223,20 @@ function wordParagraph(
 }
 
 function comicDocumentXml(project: FullProject): string {
+  const matter = readFrontMatter(project.metadata)
   const paragraphs: string[] = [
     wordParagraph((project.title || "Untitled Comic").toUpperCase(), { style: "Title" }),
+    ...(matter.issue ? [wordParagraph(matter.issue, { style: "Subtitle" })] : []),
     wordParagraph("COMIC SCRIPT", { style: "Subtitle" }),
+    ...[...frontMatterLines(matter.credits), ...frontMatterLines(matter.draft)].map(line => wordParagraph(line, { style: "Credit" })),
   ]
   if (project.description?.trim()) paragraphs.push(wordParagraph(project.description.trim(), { style: "Description" }))
+  frontMatterLines(matter.contact).forEach((line, index) => paragraphs.push(wordParagraph(line, { style: index === 0 ? "ContactFirst" : "Contact" })))
+  for (const [heading, text] of [["CAST", matter.cast], ["RECAP", matter.recap]] as const) {
+    if (!text) continue
+    paragraphs.push(wordParagraph(heading, { style: "PageHeading", pageBreakBefore: true, keepNext: true }))
+    for (const line of frontMatterLines(text)) paragraphs.push(wordParagraph(line))
+  }
 
   const pages = orderedPages(project)
   const numbered = comicPages(pages)
@@ -241,6 +276,10 @@ function comicDocumentXml(project: FullProject): string {
         case "transition":
           paragraphs.push(wordParagraph(writeUppercaseRuns(content), { style: "Transition" }))
           break
+        case "artist_note":
+        case "letterer_note":
+          paragraphs.push(wordParagraph(prefixRuns(letteringPrefix(element), content), { style: "Note" }))
+          break
         default:
           paragraphs.push(wordParagraph(content))
       }
@@ -259,6 +298,10 @@ const WORD_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="4200" w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="24"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Description"><w:name w:val="Description"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="480"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Credit"><w:name w:val="Credit"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Contact"><w:name w:val="Contact"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="ContactFirst"><w:name w:val="Contact First"/><w:basedOn w:val="Contact"/><w:pPr><w:spacing w:before="960" w:after="0"/></w:pPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:rPr><w:i/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="PageHeading"><w:name w:val="Page Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="PanelHeading"><w:name w:val="Panel Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="180" w:after="40"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="PanelDescription"><w:name w:val="Panel Description"/><w:basedOn w:val="Normal"/></w:style>
