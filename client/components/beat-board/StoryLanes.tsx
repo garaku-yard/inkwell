@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider"
 import { type Beat } from "@/services/beat"
 import { type OutlineItem, type Lane } from "@/services/beat-board"
 import { type CategoryStructure } from "@/lib/helpers/category-structure"
+import { beatShades } from "./beatColors"
 
 export interface ScriptMarker {
   name: string;
@@ -254,7 +255,7 @@ export function StoryLanes({
                       return (
                         <div
                           key={item.id}
-                          className={`absolute top-2 bottom-2 rounded border shadow-sm flex items-center justify-between text-xs font-medium transition-all group ${draggedLaneItem === item.id ? "opacity-30" : ""} ${isInteracting ? "ring-2 ring-primary z-10" : ""}`} style={{ left: `${position}%`, width: `${width}%`, backgroundColor: beat.color, minWidth: "20px", cursor: isInteracting ? 'grabbing' : 'grab' }}
+                          className={`absolute top-2 bottom-2 rounded border shadow-sm flex items-center justify-between text-xs font-medium transition-all group ${draggedLaneItem === item.id ? "opacity-30" : ""} ${isInteracting ? "ring-2 ring-primary z-10" : ""}`} style={{ left: `${position}%`, width: `${width}%`, backgroundColor: beatShades(beat.color).tint, minWidth: "20px", cursor: isInteracting ? 'grabbing' : 'grab' }}
                           onDragOver={(e) => e.preventDefault()}
                           onDrop={(e) => { e.stopPropagation(); handleDropOnTimeline(e, item.laneId, item.id); }}
                           onMouseDown={(e) => handleItemMouseDown(e, item.id)}

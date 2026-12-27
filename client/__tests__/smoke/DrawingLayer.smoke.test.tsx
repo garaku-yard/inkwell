@@ -85,8 +85,9 @@ describe("DrawingLayer", () => {
     const { container: plain } = render(
       <DrawingLayer drawings={[shape({ kind: "line", data: pts })]} tool="select" {...noop} />,
     )
-    expect(withArrow.querySelector("line")?.getAttribute("marker-end")).toContain("draw-arrowhead")
-    expect(plain.querySelector("line")?.getAttribute("marker-end")).toBeNull()
+    const path = (container: HTMLElement) => container.querySelector("path")?.getAttribute("d")
+    expect(path(plain)).toBe("M 0 0 L 9 9")
+    expect(path(withArrow)).toMatch(/^M 0 0 L 9 9 M .+ L 9 9 L .+$/)
   })
 
   it("skips a shape with too few points instead of throwing", () => {

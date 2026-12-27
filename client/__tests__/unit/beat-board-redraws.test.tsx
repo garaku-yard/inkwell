@@ -43,7 +43,7 @@ function Board() {
   const connect = useBeatConnections({ projectId: "p", connections, setConnections, surfaceRef })
   // New handlers on every render, as on the real page.
   const props: ComponentProps<typeof BeatCanvas> = {
-    surfaceRef, beats, connections, drawings, drawing, isLoading: false, editingField,
+    look: "cards", surfaceRef, beats, connections, drawings, drawing, isLoading: false, editingField,
     colorPickerOpen: null, draggedBeat: null, movingBeatId: drag.movingBeatId, dragPreview: drag.dragPreview,
     isResizing: resize.isResizing, onMouseDownOnBeat: drag.onBeatMouseDown, onResizeMouseDown: resize.onResizeMouseDown,
     onDragStartOnBeat: () => {}, onDragEndOnBeat: () => {},
@@ -147,7 +147,7 @@ describe("Beat Board redraws", () => {
     await act(async () => { fireEvent.mouseUp(handles(cards[1])[3]) })
     expect(h.createConnection).toHaveBeenCalledWith("p", { fromId: "b0", toId: "b1", fromSide: "right", toSide: "left" })
     expect(container.querySelector("line[stroke-dasharray]")).toBeNull()
-    expect(container.querySelectorAll("line")).toHaveLength(1)
+    expect(container.querySelectorAll("[data-connection-id]")).toHaveLength(1)
     expect(h.cardRenders).toBe(0)
   })
 })

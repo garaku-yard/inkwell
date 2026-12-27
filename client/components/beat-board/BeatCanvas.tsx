@@ -7,11 +7,15 @@ import { BeatCard, type BeatCardActions } from "./BeatCard";
 import { DrawingLayer } from "./DrawingLayer";
 import { canvasExtent } from "./canvasGeometry";
 import { useDragPreview, type DragPreview, type DragPreviewStore } from "./dragPreview";
+import { beatShades } from "./beatColors";
+import { connectionPath } from "./connectionPath";
 import { useLiveValue, type LiveValue } from "./liveValue";
+import type { BeatLook } from "./useBeatLook";
 import type { UseDrawingResult } from "./useDrawing";
 import type { ConnectionSide } from "@/app/(private)/projects/beat-board/page";
 
 interface BeatCanvasProps {
+  look: BeatLook;
   /** The canvas surface, not the scroll container — everything in canvas
    *  coordinates is positioned against this. */
   surfaceRef: React.RefObject<HTMLDivElement | null>;
@@ -65,23 +69,43 @@ function connectionPoint(beat: Beat, side: Side, live?: DragPreview | null) {
 
 /** The arrows between beats. Subscribes to the drag preview on its own, so
  *  arrows track a moving card without re-rendering the rest of the canvas. */
-function ConnectionLines({ beats, connections, dragPreview, onDelete }: {
-  beats: Beat[]; connections: Connection[]; dragPreview: DragPreviewStore; onDelete: (connectionId: string) => void;
+function ConnectionLines({ look, beats, connections, dragPreview, onDelete }: {
+  look: BeatLook; beats: Beat[]; connections: Connection[]; dragPreview: DragPreviewStore; onDelete: (connectionId: string) => void;
 }) {
   const preview = useDragPreview(dragPreview);
   const at = (beat: Beat) => (preview?.beatId === beat.id ? preview : null);
+  const tinted = look === "tinted";
   return <>{connections.map((connection) => {
     const fromBeat = beats.find((b) => b.id === connection.fromId);
     const toBeat = beats.find((b) => b.id === connection.toId);
     if (!fromBeat || !toBeat) return null;
-    const from = connectionPoint(fromBeat, connection.fromSide, at(fromBeat));
-    const to = connectionPoint(toBeat, connection.toSide, at(toBeat));
+    const { line, head, middle } = connectionPath(
+      connectionPoint(fromBeat, connection.fromSide, at(fromBeat)), connection.fromSide,
+      connectionPoint(toBeat, connection.toSide, at(toBeat)), connection.toSide,
+    );
+    const color = tinted ? beatShades(fromBeat.color).ink : "var(--muted-foreground)";
+    const stroke = "stroke-(color:--arrow) group-hover:stroke-foreground group-focus-within:stroke-foreground";
+    const remove = () => onDelete(connection.id);
     return (
-      <g key={connection.id} className="group">
-        <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="stroke-muted-foreground" strokeWidth="2" markerEnd="url(#arrowhead)" />
-        <circle cx={(from.x + to.x) / 2} cy={(from.y + to.y) / 2} r="8" className="fill-card stroke-muted-foreground cursor-pointer hover:fill-destructive/20" strokeWidth="1"
-          onClick={() => onDelete(connection.id)} />
-        <text x={(from.x + to.x) / 2} y={(from.y + to.y) / 2 + 1} textAnchor="middle" fontSize="10" className="fill-gray-500 dark:fill-gray-400 pointer-events-none">×</text>
+      <g key={connection.id} data-connection-id={connection.id} className="group" style={{ "--arrow": color } as React.CSSProperties}
+        fill="none" strokeWidth={tinted ? 2 : 1.5} strokeLinecap="round" strokeLinejoin="round">
+        {/* The line is too thin to point at, so an invisible wide one catches the pointer. */}
+        <path d={line} stroke="transparent" strokeWidth="18" />
+        <path data-arrow="line" d={line} className={stroke} />
+        <path d={tinted ? `${head} Z` : head}
+          className={`${stroke} ${tinted ? "fill-(--arrow) group-hover:fill-foreground group-focus-within:fill-foreground" : ""}`} />
+        <g role="button" tabIndex={0} aria-label={`Delete the arrow from ${fromBeat.title} to ${toBeat.title}`}
+          className="cursor-pointer opacity-0 outline-none transition-opacity group-hover:opacity-100 focus:opacity-100"
+          transform={`translate(${middle.x} ${middle.y})`}
+          onClick={remove}
+          onKeyDown={(e) => {
+            if (!["Enter", " ", "Delete", "Backspace"].includes(e.key)) return;
+            e.preventDefault();
+            remove();
+          }}>
+          <circle r="13" className="fill-card stroke-border hover:stroke-destructive" strokeWidth="1" />
+          <path d="M -4 -4 L 4 4 M 4 -4 L -4 4" className="stroke-foreground" strokeWidth="1.75" />
+        </g>
       </g>
     );
   })}</>;
@@ -90,10 +114,10 @@ function ConnectionLines({ beats, connections, dragPreview, onDelete }: {
 /** The arrow being pulled out of a card, following the pointer. */
 function PendingConnection({ from, end }: { from: { x: number; y: number }; end: LiveValue<{ x: number; y: number }> }) {
   const to = useLiveValue(end);
-  return to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="stroke-primary" strokeWidth="2" strokeDasharray="5,5" />;
+  return to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="stroke-foreground" strokeWidth="1.5" strokeDasharray="2,6" strokeLinecap="round" />;
 }
 
-export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, isLoading, ...props }: BeatCanvasProps) {
+export function BeatCanvas({ look, surfaceRef, beats, connections, drawings, drawing, isLoading, ...props }: BeatCanvasProps) {
 
   const extent = useMemo(() => canvasExtent(beats, drawings), [beats, drawings]);
 
@@ -122,7 +146,7 @@ export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, 
 
   return (
     <div
-      className="flex-1 relative overflow-auto cursor-default select-none bg-secondary"
+      className="flex-1 relative overflow-auto cursor-default select-none bg-secondary dark:bg-background"
       onDoubleClick={props.onBoardDoubleClick}
       onDrop={props.onImageDrop}
       onDragOver={(e) => {
@@ -157,13 +181,8 @@ export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, 
           backgroundSize: `${GRID_SIZE}px ${GRID_SIZE}px`,
         }}
       >
-        <svg className="absolute inset-0 w-full h-full text-muted-foreground" style={{ zIndex: 1 }}>
-          <defs>
-            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-              <polygon points="0 0, 10 3.5, 0 7" fill="currentColor" />
-            </marker>
-          </defs>
-          <ConnectionLines beats={beats} connections={connections} dragPreview={props.dragPreview} onDelete={props.handleDeleteConnection} />
+        <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 1 }}>
+          <ConnectionLines look={look} beats={beats} connections={connections} dragPreview={props.dragPreview} onDelete={props.handleDeleteConnection} />
           {props.isConnecting && connectionStart && startBeat && (
             <PendingConnection from={connectionPoint(startBeat, connectionStart.side)} end={props.tempConnection} />
           )}
@@ -172,6 +191,7 @@ export function BeatCanvas({ surfaceRef, beats, connections, drawings, drawing, 
           <BeatCard
             key={beat.id}
             beat={beat}
+            look={look}
             editingField={props.editingField?.beatId === beat.id ? props.editingField.field : null}
             colorPickerOpen={props.colorPickerOpen === beat.id}
             isDragged={props.draggedBeat === beat.id}
