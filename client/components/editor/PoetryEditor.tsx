@@ -1,8 +1,7 @@
 "use client"
 
-import { useState, useCallback, useMemo, useRef } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { AlignCenter, AlignLeft, IndentIncrease, IndentDecrease, Music, Hash, Feather, Minus, Tag, Repeat2, Grid2X2, Pilcrow, Heading2 } from "lucide-react"
-import { syllable } from "syllable"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/AuthContext"
@@ -15,6 +14,7 @@ import { useElementAutosave } from "./shared/useElementAutosave"
 import { focusContentEditableAtEnd, focusWhenMounted } from "@/lib/editor/element-navigation"
 import { dispatchKey } from "@/lib/editor/keymap"
 import { createPoetryKeymap } from "./poetry/keymap"
+import { PoemTitle, PoetryLine, type PoetryActions } from "./poetry/PoetryLine"
 import { exportProjectToText } from "@/lib/export/text-export"
 import { exportProjectToChordPro } from "@/lib/export/chordpro"
 import { useExportToast } from "@/lib/export/use-export-toast"
@@ -23,7 +23,7 @@ import { importIntoProject } from "@/lib/import/import-into-project"
 import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { type ParsedProject } from "@/lib/import/types"
 import { StableContentEditable } from "./shared/StableContentEditable"
-import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
+import { InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText, readInlineRuns, writeInlineRuns } from "@/lib/editor/inline-content"
 import { EditorWorkspace } from "./shared/EditorWorkspace"
 import { useEditorRealtime } from "./shared/useEditorRealtime"
@@ -66,7 +66,7 @@ type PoetryScene = NonNullable<FullProject["scenes"]>[number]
 type PoemBlock =
   | { key: string; kind: "poemHead"; scene: PoetryScene; poemIdx: number }
   | { key: string; kind: "emptyPoem"; scene: PoetryScene }
-  | { key: string; kind: "element"; scene: PoetryScene; el: ProjectElement; elIdx: number; lineNumber: number }
+  | { key: string; kind: "element"; scene: PoetryScene; el: ProjectElement; elIdx: number; number: number | null; centered: boolean }
 
 function countLines(elements: ProjectElement[]): number {
   return elements.filter(el => el.element_type === "line").length
@@ -116,7 +116,7 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
     focusLabel: scenes.find((s) => s.id === activePoemId)?.scene_heading || "Untitled",
   })
 
-  const { handleContentChange, refreshDocument } = useEditorDocument({
+  const { handleContentChange, handleTextChange, refreshDocument } = useEditorDocument({
     projectId: projectData.id,
     userId: user?.id,
     units: scenes,
@@ -357,10 +357,14 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
         blocks.push({ key: `empty-${scene.id}`, kind: "emptyPoem", scene })
         return
       }
+      const { alignment, lineNumbering = "every5" } = readDocumentMetadata(scene.content)
+      const centered = !isLyrics && alignment === "center"
       let lineNumber = 0
       els.forEach((el, elIdx) => {
-        if (el.element_type === "line") lineNumber++
-        blocks.push({ key: el.id, kind: "element", scene, el, elIdx, lineNumber })
+        const isLine = el.element_type === "line"
+        if (isLine) lineNumber++
+        const numbered = isLine && !isLyrics && (lineNumbering === "all" || (lineNumbering === "every5" && lineNumber % 5 === 0))
+        blocks.push({ key: el.id, kind: "element", scene, el, elIdx, number: numbered ? lineNumber : null, centered })
       })
     })
     const estimate = (b: PoemBlock): number => {
@@ -383,7 +387,7 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
       }
     }
     return paginate(blocks, estimate, { maxHeight: 940, startsNewSheetBefore: (b) => b.kind === "poemHead" })
-  }, [scenes])
+  }, [scenes, isLyrics])
 
   const railItems: RailEntry[] = [
     { type: "line", label: "Line", icon: AlignLeft },
@@ -459,23 +463,27 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
     }
   }
 
+  // One object that never changes and calls whichever handlers are current; see
+  // PoetryLine.
+  const latestLineActions = useRef<Omit<PoetryActions, "ref"> | null>(null)
+  useEffect(() => {
+    latestLineActions.current = {
+      rename: (id, title) => handleTextChange(id, title, true),
+      change: (id, content) => handleTextChange(id, content, false),
+      keyDown: handleElementKeyDown,
+    }
+  })
+  const [lineActions] = useState<PoetryActions>(() => ({
+    // Called while the poem is first drawn, before the handlers above exist.
+    ref: (sceneId, node) => { poemRefs.current.set(sceneId, node) },
+    rename: (...args) => latestLineActions.current?.rename(...args),
+    change: (...args) => latestLineActions.current?.change(...args),
+    keyDown: (...args) => latestLineActions.current?.keyDown(...args),
+  }))
+
   const renderBlock = (b: PoemBlock) => {
     if (b.kind === "poemHead") {
-      return (
-        <div key={b.key} ref={(el) => { poemRefs.current.set(b.scene.id, el) }}>
-          <StableContentEditable
-            id={`head-${b.scene.id}`}
-            value={b.scene.scene_heading ?? ""}
-            onValueChange={(next) => handleContentChange(b.scene.id, next, true)}
-            className={cn(
-              "text-2xl font-semibold outline-none mb-10 min-h-[2rem]",
-              "empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50",
-              isLyrics ? "" : "text-center",
-            )}
-            data-placeholder={isLyrics ? "Song title" : "Poem title"}
-          />
-        </div>
-      )
+      return <PoemTitle sceneId={b.scene.id} title={b.scene.scene_heading ?? ""} isLyrics={isLyrics} actions={lineActions} />
     }
     if (b.kind === "emptyPoem") {
       return (
@@ -490,96 +498,16 @@ export function PoetryEditor({ projectData }: PoetryEditorProps) {
         />
       )
     }
-    const { scene, el, elIdx, lineNumber } = b
-    if (el.element_type === "section_label") {
-      return (
-        <div key={el.id} className={cn("mt-8 mb-2", elIdx === 0 && "mt-0")}>
-          <StableContentEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-            className="text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground outline-none"
-          />
-        </div>
-      )
-    }
-    if (el.element_type === "section_repeat" || el.element_type === "chorus_repeat") {
-      return <div key={el.id} className="my-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">↻ Repeat
-        <StableContentEditable id={`el-${el.id}`} value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          className="min-w-20 outline-none" />
-      </div>
-    }
-    if (el.element_type === "tab_row" || el.element_type === "grid_row") {
-      return <InlineTextEditable key={el.id} id={`el-${el.id}`} value={el.content}
-        onValueChange={(next) => handleContentChange(el.id, next, false)}
-        onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-        className="min-h-5 whitespace-pre font-mono text-xs leading-6 outline-none empty:before:content-['Tab/grid…'] empty:before:text-muted-foreground/50" />
-    }
-    if (el.element_type === "chordpro_directive") {
-      return <StableContentEditable key={el.id} id={`el-${el.id}`} value={el.content}
-        onValueChange={(next) => handleContentChange(el.id, next, false)}
-        onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-        className="min-h-5 whitespace-pre font-mono text-xs leading-6 outline-none empty:before:content-['Directive…'] empty:before:text-muted-foreground/50" />
-    }
-    if (el.element_type === "chord_row") {
-      const issues = chordRowIssues(el.content)
-      return (
-        <div key={el.id} title={issues.length ? `Unrecognized chords: ${issues.join(", ")}` : undefined}>
-        <StableContentEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          className={cn("font-mono text-xs outline-none leading-tight min-h-[1rem] mt-1 empty:before:content-['Chords…'] empty:before:text-muted-foreground/50", issues.length ? "text-amber-700 dark:text-amber-400" : "text-primary/70")}
-        />
-        </div>
-      )
-    }
-    if (el.element_type === "stanza_break") {
-      return <div key={el.id} className="h-5" />
-    }
-    if (el.element_type === "prose_block") {
-      return <InlineTextEditable key={el.id} id={`el-${el.id}`} value={el.content}
-        onValueChange={(next) => handleContentChange(el.id, next, false)}
-        onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-        className="min-h-[1.5rem] whitespace-pre-wrap text-base leading-loose outline-none empty:before:content-['Prose\00a0paragraph…'] empty:before:text-muted-foreground/50" />
-    }
-    const metadata = readDocumentMetadata(scene.content)
-    const centered = !isLyrics && metadata.alignment === "center"
-    const numbering = metadata.lineNumbering ?? "every5"
-    const showLineNum = !isLyrics && (numbering === "all" || (numbering === "every5" && lineNumber % 5 === 0))
-    const lineText = plainInlineText(el.content)
-    const sylCount = showSyllables && lineText.trim() ? syllable(lineText) : null
     return (
-      <div key={el.id} className={cn("relative group/line", centered && !isLyrics && "text-center")}>
-        {showLineNum && (
-          <span className="absolute -right-8 top-0 text-xs text-muted-foreground/50 select-none leading-loose tabular-nums">
-            {lineNumber}
-          </span>
-        )}
-        {sylCount !== null && (
-          <span
-            className={cn(
-              "absolute top-0 text-xs text-muted-foreground/60 select-none leading-loose tabular-nums",
-              showLineNum ? "-right-16" : "-right-8",
-            )}
-            title={`${sylCount} syllable${sylCount === 1 ? "" : "s"}`}
-          >
-            {sylCount}σ
-          </span>
-        )}
-        <InlineTextEditable
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleElementKeyDown(e, scene.id, el, elIdx)}
-          className="outline-none leading-loose text-base min-h-[1.5rem] whitespace-pre-wrap empty:before:content-['\200b']"
-        />
-      </div>
+      <PoetryLine
+        element={b.el}
+        sceneId={b.scene.id}
+        index={b.elIdx}
+        number={b.number}
+        centered={b.centered}
+        showSyllables={showSyllables}
+        actions={lineActions}
+      />
     )
   }
 
