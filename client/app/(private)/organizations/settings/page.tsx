@@ -45,6 +45,7 @@ import {
   type OrgSeatInfo,
 } from "@/services/organization"
 import { SelectField } from "@/components/ui/select-field"
+import { PhotoField } from "@/components/workspace/settings/PhotoField"
 
 type Section = "general" | "members"
 const INVITE_ROLES: OrgRole[] = ["admin", "editor", "viewer"]
@@ -140,7 +141,11 @@ function OrgSettingsContent() {
               org={org}
               canManage={canManage}
               isOwner={isOwner}
-              onUpdated={setOrg}
+              onUpdated={(updated) => {
+                setOrg(updated)
+                // The rail shows the name and photo too.
+                refetch()
+              }}
               onDeleted={() => {
                 setActiveOrg(null)
                 refetch()
@@ -190,6 +195,11 @@ function GeneralSection({
     }
   }
 
+  const savePhoto = async (photo: string) => {
+    const updated = await updateOrganization(org.id, { avatar_url: photo })
+    onUpdated({ ...org, ...updated, avatar_url: photo || undefined })
+  }
+
   const doDelete = async () => {
     setDeleting(true)
     try {
@@ -210,6 +220,7 @@ function GeneralSection({
 
       <Card>
         <CardContent className="space-y-4 pt-6">
+          <PhotoField photo={org.avatar_url} name={org.name} onSave={savePhoto} readOnly={!canManage} />
           <div className="space-y-2">
             <label className="text-sm font-medium">Name</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!canManage || saving} placeholder="Organization name" />
