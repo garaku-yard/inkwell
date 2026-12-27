@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf"
 import type { FullProject } from "@/services/project"
 import type { IwFile } from "@/lib/iw/format"
 import { parseRuleBox } from "@/lib/ttrpg/rule-box"
+import { printableDescription } from "@/lib/project-description"
 
 const PAGE_W = 612
 const PAGE_H = 792
@@ -51,7 +52,7 @@ export function renderGenericPdfBytes(project: FullProject, portable?: IwFile): 
   const titleLines = doc.splitTextToSize(project.title || "Untitled project", BODY_W) as string[]
   doc.text(titleLines, MARGIN, y)
   y += titleLines.length * 30 + 12
-  if (project.description) paragraph(project.description, 11)
+  paragraph(printableDescription(project.description), 11)
   y += 12
 
   const scenes = [...(project.scenes ?? [])].sort((a, b) => a.order_index - b.order_index)

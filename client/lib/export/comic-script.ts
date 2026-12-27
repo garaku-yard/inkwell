@@ -6,6 +6,7 @@ import type { FullProject, ProjectElement } from "@/services/project"
 import { letteringPrefix, pageLettering } from "@/lib/comic/lettering"
 import { comicPages, pageScriptHeading } from "@/lib/comic/pages"
 import { frontMatterLines, readFrontMatter } from "@/lib/comic/front-matter"
+import { printableDescription } from "@/lib/project-description"
 import { saveExport, type SaveResult } from "@/lib/export/save-file"
 
 const PDF_WIDTH = 612
@@ -132,7 +133,8 @@ function buildComicScriptPdf(project: FullProject): jsPDF {
   centered("COMIC SCRIPT", 12, { before: 26 })
   frontMatterLines(matter.credits).forEach((line, index) => centered(line, 11, { before: index === 0 ? 22 : 0 }))
   if (matter.draft) centered(matter.draft, 11, { before: 18 })
-  if (project.description?.trim()) centered(project.description.trim(), 10, { before: 26 })
+  const description = printableDescription(project.description)
+  if (description) centered(description, 10, { before: 26 })
   const contact = frontMatterLines(matter.contact)
   if (contact.length > 0) {
     y = PDF_BOTTOM - contact.length * 11 * 1.35
@@ -230,7 +232,8 @@ function comicDocumentXml(project: FullProject): string {
     wordParagraph("COMIC SCRIPT", { style: "Subtitle" }),
     ...[...frontMatterLines(matter.credits), ...frontMatterLines(matter.draft)].map(line => wordParagraph(line, { style: "Credit" })),
   ]
-  if (project.description?.trim()) paragraphs.push(wordParagraph(project.description.trim(), { style: "Description" }))
+  const description = printableDescription(project.description)
+  if (description) paragraphs.push(wordParagraph(description, { style: "Description" }))
   frontMatterLines(matter.contact).forEach((line, index) => paragraphs.push(wordParagraph(line, { style: index === 0 ? "ContactFirst" : "Contact" })))
   for (const [heading, text] of [["CAST", matter.cast], ["RECAP", matter.recap]] as const) {
     if (!text) continue

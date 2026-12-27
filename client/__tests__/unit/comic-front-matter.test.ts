@@ -52,6 +52,13 @@ describe("exports", () => {
     expect(sheets({ comic: matter })).toBe(4)
   })
 
+  it("prints a written description but not an old placeholder", () => {
+    const xml = (description: string) => strFromU8(unzipSync(renderComicScriptDocxBytes({ ...project(undefined), description }))["word/document.xml"])
+    expect(xml("A ship falls home.")).toContain("A ship falls home.")
+    expect(xml("Comic Script")).not.toContain("Comic Script")
+    expect(xml("New Project")).not.toContain("New Project")
+  })
+
   it("never letters a note", () => {
     const { numbers, panelWords } = pageLettering(project(undefined).scenes![0].elements!)
     expect([...numbers]).toEqual([["e3", 1]])

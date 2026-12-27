@@ -93,7 +93,6 @@ export function NewProjectDialog({ open, onOpenChange, onProjectCreated }: NewPr
     setError(null)
 
     try {
-      const categoryLabel = workspaceCategories.find(c => c.slug === selectedCategory)?.name
       const effectiveCategory = (selectedCategory || workspaceCategories[0]?.slug || "screenplay") as import("@/services/project").ProjectCategory
 
       // Vault projects need a folder attached before the editor can render.
@@ -117,7 +116,7 @@ export function NewProjectDialog({ open, onOpenChange, onProjectCreated }: NewPr
 
       const newProject = await createProject({
         title: projectName,
-        description: description || categoryLabel || "New Project",
+        description: description.trim(),
         owner_id: userId,
         category: effectiveCategory,
         org_id: activeOrg?.id,
