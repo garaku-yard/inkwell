@@ -1,11 +1,11 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useRef } from "react"
 import type { Dispatch, SetStateAction } from "react"
 
 import { insertPosition, placeInserted } from "@/lib/editor/element-positions"
-import { nextSceneOrder, placeCreatedScene } from "@/lib/editor/scene-order"
-import { deleteScriptElement } from "@/services/editor"
+import { changedPositions, nextSceneOrder, placeCreatedScene, withPositions } from "@/lib/editor/scene-order"
+import { deleteScene, deleteScriptElement, setScenePositions } from "@/services/editor"
 import {
   createScene,
   createSceneElement,
@@ -38,6 +38,8 @@ interface InsertElementInput {
 /** Shared structural writes for Scene[]-backed editors. Format code chooses
  * element types, seed content, focus behavior, transformations, and error UI. */
 export function useEditorMutations({ projectId, userId, units, setUnits }: UseEditorMutationsOptions) {
+  const moves = useRef<Promise<void>>(Promise.resolve())
+
   const createUnit = useCallback(async ({ title = "", content = "", orderIndex }: CreateUnitInput = {}) => {
     if (!userId) return null
     const created = await createScene(projectId, userId, {
@@ -80,5 +82,37 @@ export function useEditorMutations({ projectId, userId, units, setUnits }: UseEd
     await deleteScriptElement(elementId)
   }, [setUnits])
 
-  return { createUnit, insertElement, deleteElement }
+  /** Moves a unit to `toIndex` in the list; the ones between shift over. */
+  const moveUnit = useCallback(async (unitId: string, toIndex: number) => {
+    const ids = units.map((unit) => unit.id)
+    const from = ids.indexOf(unitId)
+    if (from === -1 || toIndex === from || toIndex < 0 || toIndex >= ids.length) return
+    ids.splice(toIndex, 0, ...ids.splice(from, 1))
+    const positions = changedPositions(units, ids)
+    const before = units.map(({ id, order_index }) => ({ id, order_index }))
+    setUnits((current) => withPositions(current, positions))
+    // One at a time: overlapping writes could store a mix of two orders.
+    const write = moves.current.then(() => setScenePositions(projectId, positions))
+    moves.current = write.catch(() => {})
+    try {
+      await write
+    } catch (error) {
+      setUnits((current) => withPositions(current, before))
+      throw error
+    }
+  }, [projectId, setUnits, units])
+
+  const deleteUnit = useCallback(async (unitId: string) => {
+    const deleted = units.find((unit) => unit.id === unitId)
+    if (!deleted) return
+    setUnits((current) => current.filter((unit) => unit.id !== unitId))
+    try {
+      await deleteScene(unitId)
+    } catch (error) {
+      setUnits((current) => withPositions([...current, deleted], []))
+      throw error
+    }
+  }, [setUnits, units])
+
+  return { createUnit, moveUnit, deleteUnit, insertElement, deleteElement }
 }

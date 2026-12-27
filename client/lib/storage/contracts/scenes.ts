@@ -18,11 +18,19 @@ export interface DissolvedHeading {
   formatting?: Record<string, string>
 }
 
+/** Where a scene goes in script order. */
+export interface ScenePosition {
+  id: string
+  order_index: number
+}
+
 export interface SceneStorage {
   create(projectId: string, userId: string, input: CreateSceneInput): Promise<Scene>
   listForProject(projectId: string, userId: string): Promise<Scene[]>
   updateHeading(sceneId: string, userId: string, heading: string): Promise<Scene>
   updateContent(sceneId: string, userId: string, content: string): Promise<Scene>
+  /** Gives scenes new positions. Pass every scene whose position changes. */
+  setPositions(projectId: string, positions: ScenePosition[]): Promise<void>
   delete(sceneId: string): Promise<void>
   /** Turns a scene's heading into a line at the end of `intoSceneId`, moves the
    *  scene's own lines after it, and deletes the scene. Returns the lines that

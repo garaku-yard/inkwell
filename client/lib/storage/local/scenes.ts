@@ -75,6 +75,18 @@ export const scenes: SceneStorage = {
     return toScene(rows[0])
   },
 
+  setPositions: async (projectId, positions) => {
+    if (positions.length === 0) return
+    const db = await getDb()
+    // One statement, so a failure can't leave the script half reordered.
+    await db.execute(
+      `UPDATE scenes SET order_index = CASE id ${positions.map(() => "WHEN ? THEN ?").join(" ")} ELSE order_index END, updated_at = ?
+       WHERE project_id = ? AND deleted_at IS NULL AND id IN (${positions.map(() => "?").join(", ")})`,
+      [...positions.flatMap(({ id, order_index }) => [id, order_index]), now(), projectId, ...positions.map(({ id }) => id)],
+    )
+    for (const { id } of positions) await markDirty(db, "scene", projectId, id)
+  },
+
   delete: async (sceneId) => {
     const db = await getDb()
     const ts = now()

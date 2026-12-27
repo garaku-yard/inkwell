@@ -17,10 +17,14 @@ interface Props {
   layout: PageLayout
   onSelect: (layout: PageLayout) => void
   onAddPage: (where: "before" | "after") => void
+  /** Left out at that end of the script. */
+  onMoveEarlier?: () => void
+  onMoveLater?: () => void
+  onDelete: () => void
 }
 
-/** Marks a page as a splash or a double-page spread, and adds pages beside it. */
-export function PageLayoutMenu({ layout, onSelect, onAddPage }: Props) {
+/** Everything that acts on a whole page: its layout, its place and deleting it. */
+export function PageLayoutMenu({ layout, onSelect, onAddPage, onMoveEarlier, onMoveLater, onDelete }: Props) {
   const label = PAGE_LAYOUTS.find((item) => item.id === layout)?.label
   return (
     <DropdownMenu>
@@ -40,6 +44,11 @@ export function PageLayoutMenu({ layout, onSelect, onAddPage }: Props) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => onAddPage("before")}>Add page before</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onAddPage("after")}>Add page after</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={!onMoveEarlier} onSelect={onMoveEarlier}>Move page earlier</DropdownMenuItem>
+        <DropdownMenuItem disabled={!onMoveLater} onSelect={onMoveLater}>Move page later</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete page</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -26,3 +26,22 @@ export function placeCreatedScene<S extends { order_index: number }>(scenes: S[]
   shifted.splice(at === -1 ? shifted.length : at, 0, created)
   return shifted
 }
+
+/** Every scene whose position changes when `orderedIds` becomes the order. */
+export function changedPositions(scenes: ReadonlyArray<{ id: string; order_index: number }>, orderedIds: readonly string[]) {
+  const before = new Map(scenes.map((scene) => [scene.id, scene.order_index]))
+  return orderedIds
+    .map((id, order_index) => ({ id, order_index }))
+    .filter(({ id, order_index }) => before.get(id) !== order_index)
+}
+
+/** `scenes` with new positions, back in script order. */
+export function withPositions<S extends { id: string; order_index: number }>(
+  scenes: S[],
+  positions: ReadonlyArray<{ id: string; order_index: number }>,
+): S[] {
+  const next = new Map(positions.map(({ id, order_index }) => [id, order_index]))
+  return scenes
+    .map((scene) => (next.has(scene.id) ? { ...scene, order_index: next.get(scene.id)! } : scene))
+    .sort((a, b) => a.order_index - b.order_index)
+}

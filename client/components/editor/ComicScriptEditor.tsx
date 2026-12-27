@@ -25,10 +25,12 @@ import {
   type PageLettering,
 } from "@/lib/comic/lettering"
 import { FrontMatterDialog } from "./comic/FrontMatterDialog"
+import { DeletePageDialog, type PageToDelete } from "./comic/DeletePageDialog"
 import { PageFlowDialog } from "./comic/PageFlowDialog"
 import { PageLayoutMenu } from "./comic/PageLayoutMenu"
 import { withFrontMatter, type ComicFrontMatter } from "@/lib/comic/front-matter"
 import { comicPages, headingHasLabel, type ComicPage, type PageLayout } from "@/lib/comic/pages"
+import { plainInlineText } from "@/lib/editor/inline-content"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import { updateScriptElement } from "@/services/editor"
 import { createComicKeymap, type ComicElementType as KeymapComicElementType } from "./comic/keymap"
@@ -77,7 +79,7 @@ type ComicScene = NonNullable<FullProject["scenes"]>[number]
  *  empty-page placeholder, or a single script element. Pagination packs
  *  these onto A4 sheets; every page header opens a fresh sheet. */
 type ComicBlock =
-  | { key: string; kind: "pageHead"; page: ComicScene; info: ComicPage; panels: number }
+  | { key: string; kind: "pageHead"; page: ComicScene; index: number; info: ComicPage; panels: number }
   | { key: string; kind: "emptyPage"; page: ComicScene }
   | { key: string; kind: "element"; page: ComicScene; el: ProjectElement; elIdx: number; panelNum: number; lettering: PageLettering }
 
@@ -107,7 +109,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
   const [metadata, setMetadata] = useState(projectData.metadata)
   const [isAIChatOpen, setIsAIChatOpen] = useState(false)
   const pageRefs = useRef<Map<string, HTMLElement | null>>(new Map())
-  const { saveStatus, scheduleSave } = useElementAutosave({ userId: user?.id })
+  const { saveStatus, scheduleSave, flushSave } = useElementAutosave({ userId: user?.id })
   const runExport = useExportToast()
   const { toast } = useToast()
   const { editorFontStack } = useTheme()
@@ -121,6 +123,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
   // Last-focused element — what a new comment attaches to (set by a single
   // focus listener on the scroll container that reads the focused el-<id>).
   const [focusedElementId, setFocusedElementId] = useState<string | null>(null)
+  const [pageToDelete, setPageToDelete] = useState<PageToDelete | null>(null)
   const activePageId = useScrollSpy({ refs: pageRefs, orderedIds: pages.map((p) => p.id) })
 
   // Live co-editing + remote carets (no-op on the desktop build).
@@ -142,7 +145,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     scheduleSave,
     broadcastEdit,
   })
-  const { createUnit, insertElement: insertDocumentElement, deleteElement } = useEditorMutations({
+  const { createUnit, moveUnit, deleteUnit, insertElement: insertDocumentElement, deleteElement } = useEditorMutations({
     projectId: projectData.id, userId: user?.id, units: pages, setUnits: setPages,
   })
 
@@ -180,6 +183,50 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     setTimeout(() => {
       pageRefs.current.get(page.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
     }, 100)
+  }
+
+  const handleMovePage = async (pageId: string, toIndex: number) => {
+    try {
+      await moveUnit(pageId, toIndex)
+    } catch (err) {
+      console.error("Failed to move page:", err)
+      toast({
+        title: "Couldn't move that page",
+        description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  /** Moves a page one place from the page itself, and follows it there. */
+  const stepPage = (pageId: string, toIndex: number) => {
+    void handleMovePage(pageId, toIndex)
+    setTimeout(() => pageRefs.current.get(pageId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 100)
+  }
+
+  const deletePage = async (pageId: string) => {
+    // Typing that is still waiting to be saved can't be once its page is gone.
+    flushSave()
+    try {
+      await deleteUnit(pageId)
+    } catch (err) {
+      console.error("Failed to delete page:", err)
+      toast({
+        title: "Couldn't delete that page",
+        description: err instanceof Error ? err.message : "Try again, or refresh if it persists.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  /** What deleting a page would lose; an empty page goes without asking. */
+  const askToDeletePage = (page: ComicScene, info: ComicPage) => {
+    const elements = page.elements ?? []
+    const ids = new Set([page.id, ...elements.map((el) => el.id)])
+    const comments = projectComments.filter((comment) => comment.elementId && ids.has(comment.elementId)).length
+    const written = info.title || comments > 0 || elements.some((el) => plainInlineText(el.content).trim())
+    if (written) setPageToDelete({ id: page.id, label: info.label, title: info.title, panels: panelCount(elements), comments })
+    else void deletePage(page.id)
   }
 
   const insertElement = async (
@@ -324,7 +371,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
     const blocks: ComicBlock[] = []
     pages.forEach((page, pageIdx) => {
       const els = page.elements ?? []
-      blocks.push({ key: `head-${page.id}`, kind: "pageHead", page, info: numbered[pageIdx], panels: panelCount(els) })
+      blocks.push({ key: `head-${page.id}`, kind: "pageHead", page, index: pageIdx, info: numbered[pageIdx], panels: panelCount(els) })
       if (els.length === 0) {
         blocks.push({ key: `empty-${page.id}`, kind: "emptyPage", page })
         return
@@ -503,6 +550,9 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
               layout={b.info.layout}
               onSelect={(layout) => void setPageLayout(b.page, layout)}
               onAddPage={(where) => void handleAddPage(b.page.order_index + (where === "after" ? 1 : 0))}
+              onMoveEarlier={b.index > 0 ? () => stepPage(b.page.id, b.index - 1) : undefined}
+              onMoveLater={b.index < pages.length - 1 ? () => stepPage(b.page.id, b.index + 1) : undefined}
+              onDelete={() => askToDeletePage(b.page, b.info)}
             />
           </div>
           {!headingHasLabel(b.page.scene_heading, b.info) && (
@@ -585,6 +635,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
             <FrontMatterDialog title={projectData.title} metadata={metadata} pages={pages} onSave={saveFrontMatter} />
             <PageFlowDialog
               pages={pages}
+              onMovePage={(id, toIndex) => void handleMovePage(id, toIndex)}
               onOpenPage={(id) => pageRefs.current.get(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
             />
           </>}
@@ -655,6 +706,7 @@ export function ComicScriptEditor({ projectData }: ComicScriptEditorProps) {
             }
           />
         </EditorWorkspace>
+        <DeletePageDialog page={pageToDelete} onClose={() => setPageToDelete(null)} onDelete={(id) => void deletePage(id)} />
     </ProjectShell>
   )
 }
