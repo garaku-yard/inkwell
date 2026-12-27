@@ -14,6 +14,7 @@ type Props = {
   value: string
   onValueChange: (value: string) => void
   options: readonly SelectFieldOption[]
+  onOpenChange?: (open: boolean) => void
   /** Shown when the value matches no option. */
   placeholder?: string
   id?: string
@@ -28,12 +29,12 @@ type Props = {
  * Native selects open the platform's own menu, which on the Linux desktop
  * (WebKitGTK) is an unstyled GTK popup that ignores the app's theme.
  */
-export function SelectField({ value, onValueChange, options, placeholder, id, disabled, size, className, ...aria }: Props) {
+export function SelectField({ value, onValueChange, onOpenChange, options, placeholder, id, disabled, size, className, ...aria }: Props) {
   const seen = new Set<string>()
   const unique = options.filter((option) => !seen.has(option.value) && seen.add(option.value))
   const known = unique.some((option) => option.value === value)
   return (
-    <Select value={known ? toRadix(value) : ""} onValueChange={(next) => onValueChange(fromRadix(next))} disabled={disabled}>
+    <Select value={known ? toRadix(value) : ""} onValueChange={(next) => onValueChange(fromRadix(next))} onOpenChange={onOpenChange} disabled={disabled}>
       <SelectTrigger id={id} aria-label={aria["aria-label"]} size={size} className={cn("w-full bg-background", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

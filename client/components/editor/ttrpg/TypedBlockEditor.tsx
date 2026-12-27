@@ -1,19 +1,24 @@
 "use client"
 
+import { useState } from "react"
+
 import { Input } from "@/components/ui/input"
 import type { TtrpgBlock } from "@/lib/ttrpg/blocks"
+import type { LinkTarget } from "@/lib/ttrpg/link-targets"
 import { SelectField } from "@/components/ui/select-field"
 
-interface Target { id: string; label: string }
-
-export function TypedBlockEditor({ block, onChange, targets, onNavigate, currentProjectId, resolvedTargetLabel }: {
+export function TypedBlockEditor({ block, onChange, getTargets, onNavigate, currentProjectId, resolvedTargetLabel }: {
   block: TtrpgBlock
   onChange: (block: TtrpgBlock) => void
-  targets: Target[]
+  getTargets: () => LinkTarget[]
   onNavigate: (id: string) => void
   currentProjectId: string
+  /** What a cross-reference points at now; undefined when it can't be found. */
   resolvedTargetLabel?: string
 }) {
+  // A closed dropdown still renders its options, and a long project has
+  // thousands of targets, so they are listed only while it is open.
+  const [openTargets, setOpenTargets] = useState<LinkTarget[] | null>(null)
   const field = (label: string, value: string, update: (value: string) => void, multiline = false) =>
     <label className="grid gap-1 text-sm">{label}
       {multiline ? <textarea className="min-h-20 rounded-md border bg-background px-3 py-2" value={value}
@@ -50,7 +55,8 @@ export function TypedBlockEditor({ block, onChange, targets, onNavigate, current
     {field("Found here", block.contents, (contents) => onChange({ ...block, contents }), true)}
   </div>
   const remote = !!block.targetProjectId && block.targetProjectId !== currentProjectId
-  const target = remote ? undefined : targets.find((item) => item.id === block.targetId)
+  const target = !remote && resolvedTargetLabel !== undefined ? { id: block.targetId, label: resolvedTargetLabel } : undefined
+  const targets = openTargets ?? (target ? [target] : [])
   return <div className="space-y-2">
     {field("Target project ID (blank for this project)", block.targetProjectId ?? "", (targetProjectId) =>
       onChange({ ...block, targetProjectId, targetId: "", label: "" }))}
@@ -59,6 +65,7 @@ export function TypedBlockEditor({ block, onChange, targets, onNavigate, current
       {field("Link label", block.label, (label) => onChange({ ...block, label }))}
     </> : <label className="grid gap-1 text-sm">Linked passage or block
       <SelectField value={block.targetId}
+        onOpenChange={(open) => setOpenTargets(open ? getTargets() : null)}
         onValueChange={(targetId) => {
           const next = targets.find((item) => item.id === targetId)
           onChange({ ...block, targetId, label: next?.label ?? block.label })

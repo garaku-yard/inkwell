@@ -1,19 +1,18 @@
 "use client"
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react"
-import { ChevronRight, ChevronDown, Table, Pencil, Dice6, Library, Type, Pilcrow, Heading2, Shield, StickyNote, ScrollText, Clock3, MapPin, Link2, Quote } from "lucide-react"
+import { Table, Dice6, Library, Type, Pilcrow, Heading2, Shield, StickyNote, ScrollText, Clock3, MapPin, Link2, Quote } from "lucide-react"
 import { StatBlockTemplatePicker } from "./ttrpg/StatBlockTemplatePicker"
 import { StatSchemaManager } from "./ttrpg/StatSchemaManager"
-import { TypedBlockEditor } from "./ttrpg/TypedBlockEditor"
+import { SectionTitle, TtrpgElement, type TtrpgActions } from "./ttrpg/TtrpgElement"
 import { defaultTtrpgBlock, parseTtrpgBlock, ttrpgBlockToText } from "@/lib/ttrpg/blocks"
-import { parseRandomTable, rollRandomTable, type RandomTableRow } from "@/lib/ttrpg/random-table"
-import { parseRuleBox, serializeRuleBox } from "@/lib/ttrpg/rule-box"
-import { Input } from "@/components/ui/input"
+import { parseRandomTable, rollRandomTable } from "@/lib/ttrpg/random-table"
+import { ttrpgLinkTargets } from "@/lib/ttrpg/link-targets"
+import { parseRuleBox } from "@/lib/ttrpg/rule-box"
 import { Button } from "@/components/ui/button"
 import { useDataChanged } from "@/lib/live-refresh"
 import { getFullProject, getProjectById, updateProject } from "@/services/project"
 import { parseStatInstance, statInstanceToText, type StatInstance, type StatSchema } from "@/lib/ttrpg/stat-schemas"
-import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/AuthContext"
 import { useTheme } from "@/lib/ThemeContext"
 import { useToast } from "@/hooks/use-toast"
@@ -31,7 +30,7 @@ import { parseMarkdownToTtrpg } from "@/lib/import/markdown-ttrpg"
 import { importIntoProject } from "@/lib/import/import-into-project"
 import { nextSceneOrder } from "@/lib/editor/scene-order"
 import { StableContentEditable } from "./shared/StableContentEditable"
-import { InlineTextEditable, InlineFormattingToolbar } from "./shared/InlineTextEditable"
+import { InlineFormattingToolbar } from "./shared/InlineTextEditable"
 import { plainInlineText } from "@/lib/editor/inline-content"
 import { EditorWorkspace } from "./shared/EditorWorkspace"
 import { useEditorRealtime } from "./shared/useEditorRealtime"
@@ -52,27 +51,11 @@ import {
   type ProjectElement,
   type FullProject,
 } from "@/services/project"
-import { SelectField } from "@/components/ui/select-field"
 
 
 function wordCount(text: string | null | undefined) {
   if (!text) return 0
   return text.trim().split(/\s+/).filter(Boolean).length
-}
-
-interface ParsedTable {
-  headers: string[]
-  rows: string[][]
-}
-
-function parsePipeTable(content: string): ParsedTable | null {
-  const lines = content.split("\n").map(l => l.trim()).filter(Boolean)
-  if (lines.length < 2) return null
-  const splitRow = (line: string) => line.replace(/^\||\|$/g, "").split("|").map(c => c.trim())
-  const headers = splitRow(lines[0])
-  if (!headers.length) return null
-  if (!/^[-|\s:]+$/.test(lines[1])) return null
-  return { headers, rows: lines.slice(2).map(splitRow) }
 }
 
 interface TabletopRPGEditorProps {
@@ -139,11 +122,11 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
   const { toast } = useToast()
   const { editorFontStack } = useTheme()
 
-  const remoteReferenceKey = sections.flatMap((section) => (section.elements ?? []).flatMap((element) => {
+  const remoteReferenceKey = useMemo(() => sections.flatMap((section) => (section.elements ?? []).flatMap((element) => {
     const block = parseTtrpgBlock(element.element_type, element.content)
     return block?.kind === "cross_reference" && block.targetProjectId && block.targetProjectId !== projectData.id && block.targetId
       ? [`${block.targetProjectId}:${block.targetId}`] : []
-  })).sort().join("|")
+  })).sort().join("|"), [sections, projectData.id])
 
   useEffect(() => {
     if (!remoteReferenceKey) return
@@ -203,7 +186,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
     focusId: activeSectionId,
     focusLabel: sections.find((s) => s.id === activeSectionId)?.scene_heading || "Untitled",
   })
-  const { handleContentChange, refreshDocument } = useEditorDocument({
+  const { handleContentChange, handleTextChange, refreshDocument } = useEditorDocument({
     projectId: projectData.id,
     userId: user?.id,
     units: sections,
@@ -216,7 +199,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
     projectId: projectData.id, userId: user?.id, units: sections, setUnits: setSections,
   })
 
-  const totalWords = sections.reduce((acc, s) =>
+  const totalWords = useMemo(() => sections.reduce((acc, s) =>
     acc + (s.elements ?? []).reduce((a, el) => {
       const instance = el.element_type === "ttrpg_stat" ? parseStatInstance(el.content) : null
       const typed = parseTtrpgBlock(el.element_type, el.content)
@@ -224,7 +207,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
       return a + wordCount(instance
         ? statInstanceToText(instance, statSchemas.find((schema) => schema.id === instance.schemaId))
         : typed ? ttrpgBlockToText(typed) : rule ? `${rule.name} ${plainInlineText(rule.content)}` : plainInlineText(el.content))
-    }, 0), 0)
+    }, 0), 0), [sections, statSchemas])
 
   const activeCommentTarget = useEditorCommentTarget({ units: sections, focusedElementId, activeUnitId: activeSectionId })
 
@@ -404,7 +387,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
       el: ProjectElement,
       elIdx: number,
     ) => {
-      handleContentChange(el.id, text, false)
+      handleTextChange(el.id, text, false)
       // Trigger only when the entire element starts with "/" — limits
       // the slash menu to fresh / one-line bodies and keeps it from
       // interfering with rules text that mentions slashes.
@@ -427,7 +410,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
         position: { top: rect.bottom + 4, left: rect.left },
       })
     },
-    [handleContentChange],
+    [handleTextChange],
   )
 
   const handleSlashSelect = useCallback(
@@ -474,301 +457,56 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
     setDiceRoll(prev => ({ ...prev, [id]: { roll: table.rows.indexOf(row) + 1, result: row.result } }))
   }
 
-  const renderElement = (el: ProjectElement, sectionId: string, elIdx: number) => {
-    const isCollapsed = collapsed.has(el.id)
-
-    if (el.element_type.startsWith("ttrpg_") && el.element_type !== "ttrpg_stat") {
-      const block = parseTtrpgBlock(el.element_type, el.content)
-      if (!block) return <div key={el.id} className="my-4 rounded-lg border p-3 text-destructive">Invalid typed block data. The saved data has been kept.</div>
-      const targets = sections.flatMap((section) => [{ id: section.id, label: `${section.scene_heading || "Untitled"} (passage)` }, ...(section.elements ?? [])
-        .filter((item) => item.id !== el.id && item.element_type !== "ttrpg_cross_reference")
-        .map((item) => {
-          const stat = item.element_type === "ttrpg_stat" ? parseStatInstance(item.content) : null
-          const typed = parseTtrpgBlock(item.element_type, item.content)
-          return { id: item.id, label: `${section.scene_heading || "Untitled"} / ${stat?.name || (typed && ttrpgBlockToText(typed).split("\n")[0]) || item.content.slice(0, 60) || item.element_type}` }
-        })])
-      const title = { clock: "Progress clock", read_aloud: "Read aloud", keyed_location: "Keyed location", cross_reference: "Cross-reference" }[block.kind]
-      return <div key={el.id} id={`el-${el.id}`} className="my-4 rounded-lg border bg-muted/20 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{title}</span>
-          <Button size="sm" variant="ghost" onClick={() => void handleDeleteElement(sectionId, el.id)}>Delete block</Button>
-        </div>
-        <TypedBlockEditor block={block} targets={targets} currentProjectId={projectData.id}
-          resolvedTargetLabel={block.kind === "cross_reference" ? remoteTargetLabels[`${block.targetProjectId}:${block.targetId}`] : undefined}
-          onChange={(next) => handleContentChange(el.id, JSON.stringify(next), false)}
-          onNavigate={(id) => document.getElementById(`el-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })} />
-      </div>
+  // One object that never changes and calls whichever handlers are current; see
+  // TtrpgElement.
+  const latestActions = useRef<Omit<TtrpgActions, "ref"> | null>(null)
+  useEffect(() => {
+    latestActions.current = {
+      rename: (id, title) => handleTextChange(id, title, true),
+      change: (id, content) => handleTextChange(id, content, false),
+      input: (id, content) => handleContentChange(id, content, false),
+      changeBody: handleBodyChange,
+      keyDown: handleKeyDown,
+      remove: (sectionId, id) => void handleDeleteElement(sectionId, id),
+      toggleCollapsed: toggleCollapse,
+      togglePreview: toggleTableMode,
+      roll: rollDiceTable,
+      pickTemplate: (id) => setTemplatePickerFor(id),
+      editTemplates: () => setIsSchemaManagerOpen(true),
+      linkTargets: () => linkTargets,
     }
+  })
+  const [actions] = useState<TtrpgActions>(() => ({
+    // Called while the section is first drawn, before the handlers above exist.
+    ref: (sectionId, node) => { sectionRefs.current.set(sectionId, node) },
+    rename: (...args) => latestActions.current?.rename(...args),
+    change: (...args) => latestActions.current?.change(...args),
+    input: (...args) => latestActions.current?.input(...args),
+    changeBody: (...args) => latestActions.current?.changeBody(...args),
+    keyDown: (...args) => latestActions.current?.keyDown(...args),
+    remove: (...args) => latestActions.current?.remove(...args),
+    toggleCollapsed: (...args) => latestActions.current?.toggleCollapsed(...args),
+    togglePreview: (...args) => latestActions.current?.togglePreview(...args),
+    roll: (...args) => latestActions.current?.roll(...args),
+    pickTemplate: (...args) => latestActions.current?.pickTemplate(...args),
+    editTemplates: () => latestActions.current?.editTemplates(),
+    linkTargets: () => latestActions.current?.linkTargets() ?? [],
+  }))
 
-    if (el.element_type === "ttrpg_stat") {
-      const instance = parseStatInstance(el.content)
-      const schema = statSchemas.find((item) => item.id === instance?.schemaId)
-      if (!instance || !schema) return <div key={el.id} id={`el-${el.id}`} className="my-4 rounded-lg border p-3 text-sm text-destructive">
-        This stat block&apos;s template is missing or its data is invalid. The saved data has been kept.
-        <pre className="mt-2 whitespace-pre-wrap text-foreground">{instance ? statInstanceToText(instance) : el.content}</pre>
-      </div>
-      const write = (next: StatInstance) => handleContentChange(el.id, JSON.stringify(next), false)
-      return <div key={el.id} id={`el-${el.id}`} className="my-4 rounded-lg border-2 border-amber-700/40 dark:border-amber-500/30 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-500">{schema.name} stat block</span>
-          <div className="flex gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setIsSchemaManagerOpen(true)}>Edit template</Button>
-            <Button size="sm" variant="ghost" onClick={() => void handleDeleteElement(sectionId, el.id)}>Delete block</Button>
-          </div>
-        </div>
-        <label className="grid gap-1 text-sm font-medium">Name
-          <Input value={instance.name} onChange={(event) => write({ ...instance, name: event.target.value })} />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {schema.fields.map((field) => <label key={field.id} className="grid gap-1 text-sm">{field.label}
-            {field.kind === "choice" ? <SelectField value={instance.values[field.id] ?? ""}
-              onValueChange={(next) => write({ ...instance, values: { ...instance.values, [field.id]: next } })}
-              options={[{ value: "", label: "Choose…" }, ...(field.options ?? []).map((option) => ({ value: option, label: option }))]} /> : field.kind === "number" ? <Input type="number" value={instance.values[field.id] ?? ""}
-              onChange={(event) => write({ ...instance, values: { ...instance.values, [field.id]: event.target.value } })} />
-              : <textarea className="min-h-16 rounded-md border bg-background px-3 py-2" value={instance.values[field.id] ?? ""}
-                onChange={(event) => write({ ...instance, values: { ...instance.values, [field.id]: event.target.value } })} />}
-          </label>)}
-        </div>
-      </div>
-    }
+  const linkTargets = useMemo(() => ttrpgLinkTargets(sections), [sections])
+  const targetLabels = useMemo(() => new Map(linkTargets.map((target) => [target.id, target.label])), [linkTargets])
 
-    if (el.element_type === "h2") {
-      return (
-        <InlineTextEditable
-          key={el.id}
-          id={`el-${el.id}`}
-          value={el.content}
-          onValueChange={(next) => handleContentChange(el.id, next, false)}
-          onKeyDown={(e) => handleKeyDown(e, sectionId, el, elIdx)}
-          className="text-lg font-bold outline-none mt-7 mb-1.5 empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
-          data-placeholder="Subsection title"
-        />
-      )
-    }
-
-    if (el.element_type === "stat_block") {
-      return (
-        <div key={el.id} className="my-4 rounded-lg border-2 border-amber-700/40 dark:border-amber-500/30 overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 bg-amber-700/10 dark:bg-amber-500/10 select-none">
-            <button
-              className="flex items-center gap-1.5 cursor-pointer flex-1 text-left"
-              onClick={() => toggleCollapse(el.id)}
-            >
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-500">Stat Block</span>
-              {isCollapsed
-                ? <ChevronRight className="h-3.5 w-3.5 text-amber-700/60 dark:text-amber-500/60" />
-                : <ChevronDown className="h-3.5 w-3.5 text-amber-700/60 dark:text-amber-500/60" />}
-            </button>
-            <div className="flex items-center gap-1">
-              {!isCollapsed && (
-                <button
-                  onClick={() => setTemplatePickerFor(el.id)}
-                  className="flex items-center gap-1 text-xs text-amber-700/80 dark:text-amber-500/80 hover:text-amber-700 dark:hover:text-amber-500 transition-colors px-2 py-0.5 rounded hover:bg-amber-700/10"
-                  title="Load template"
-                >
-                  <Library className="h-3 w-3" /> Template
-                </button>
-              )}
-              <Button size="sm" variant="ghost" onClick={() => void handleDeleteElement(sectionId, el.id)}>Delete block</Button>
-            </div>
-          </div>
-          {!isCollapsed && (
-            <StableContentEditable
-              id={`el-${el.id}`}
-              value={el.content}
-              onValueChange={(next) => handleContentChange(el.id, next, false)}
-              className="font-mono text-sm outline-none px-3 py-3 whitespace-pre-wrap min-h-[5rem] leading-relaxed"
-            />
-          )}
-        </div>
-      )
-    }
-
-    if (el.element_type === "dice_table") {
-      const mode = tableMode[el.id] ?? "edit"
-      const parsed = mode === "preview" ? parseRandomTable(el.content) : null
-      return (
-        <div key={el.id} className="my-4 rounded-lg border overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 bg-muted select-none">
-            <div className="flex items-center gap-1.5 cursor-pointer flex-1" onClick={() => toggleCollapse(el.id)}>
-              <Dice6 className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                Random Table{parsed ? ` (${parsed.die})` : ""}
-              </span>
-              {isCollapsed ? <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/60" />}
-            </div>
-            <div className="flex items-center gap-1">
-              {!isCollapsed && <>
-                {mode === "preview" && parsed && parsed.rows.length > 0 && (
-                  <button
-                    onClick={() => rollDiceTable(el.id, el.content)}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-background/60"
-                    title={`Roll ${parsed.die}`}
-                  >
-                    <Dice6 className="h-3 w-3" /> Roll
-                  </button>
-                )}
-                <button onClick={() => toggleTableMode(el.id)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-background/60">
-                  {mode === "edit" ? <><Table className="h-3 w-3" /> Preview</> : <><Pencil className="h-3 w-3" /> Edit</>}
-                </button>
-              </>}
-              <Button size="sm" variant="ghost" onClick={() => void handleDeleteElement(sectionId, el.id)}>Delete block</Button>
-            </div>
-          </div>
-          {!isCollapsed && (
-            mode === "preview" && parsed ? (
-              <div className="overflow-x-auto">
-                {diceRoll[el.id] && (
-                  <div className="px-3 py-2 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200/50 dark:border-amber-900/30 text-sm">
-                    <span className="font-mono text-xs text-amber-700 dark:text-amber-400 mr-2">{parsed.die === "weighted" ? "Selected row" : "Rolled"} {diceRoll[el.id].roll}</span>
-                    <span className="text-foreground">{diceRoll[el.id].result}</span>
-                  </div>
-                )}
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-muted/60">
-                      <th className="px-3 py-2 text-left font-semibold border-b border-border text-xs uppercase tracking-wide w-16">{parsed.die}</th>
-                      <th className="px-3 py-2 text-left font-semibold border-b border-border text-xs uppercase tracking-wide">Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parsed.rows.map(({ label, result, weight }: RandomTableRow, ri) => {
-                      const isRolled = diceRoll[el.id]?.roll === ri + 1
-                      return (
-                        <tr
-                          key={ri}
-                          className={cn(
-                            "border-b border-border/50 last:border-0",
-                            isRolled
-                              ? "bg-amber-100/60 dark:bg-amber-900/30"
-                              : ri % 2 === 0
-                                ? "bg-background"
-                                : "bg-muted/20",
-                          )}
-                        >
-                          <td className="px-3 py-2 font-mono text-muted-foreground text-sm">{parsed.die === "weighted" ? weight : label}</td>
-                          <td className="px-3 py-2">{result}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div>
-                <StableContentEditable
-                  id={`el-${el.id}`}
-                  value={el.content}
-                  onValueChange={(next) => handleContentChange(el.id, next, false)}
-                  className="font-mono text-sm outline-none px-3 py-2 whitespace-pre-wrap min-h-[5rem] text-xs"
-                />
-                <p className="px-3 pb-2 text-xs text-muted-foreground">For custom odds, use a <code>Weight | Result</code> header and one <code>number | outcome</code> per line.</p>
-              </div>
-            )
-          )}
-        </div>
-      )
-    }
-
-    if (el.element_type === "table") {
-      const mode = tableMode[el.id] ?? "edit"
-      const parsed = mode === "preview" ? parsePipeTable(el.content) : null
-      return (
-        <div key={el.id} className="my-4 rounded-lg border overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 bg-muted select-none">
-            <div className="flex items-center gap-1.5 cursor-pointer flex-1" onClick={() => toggleCollapse(el.id)}>
-              <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Table</span>
-              {isCollapsed ? <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/60" />}
-            </div>
-            <div className="flex items-center gap-1">
-              {!isCollapsed && <button onClick={() => toggleTableMode(el.id)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-background/60">
-                {mode === "edit" ? <><Table className="h-3 w-3" /> Preview</> : <><Pencil className="h-3 w-3" /> Edit</>}
-              </button>}
-              <Button size="sm" variant="ghost" onClick={() => void handleDeleteElement(sectionId, el.id)}>Delete block</Button>
-            </div>
-          </div>
-          {!isCollapsed && (
-            mode === "preview" && parsed ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-muted/60">
-                      {parsed.headers.map((h, i) => (
-                        <th key={i} className="px-3 py-2 text-left font-semibold border-b border-border text-xs uppercase tracking-wide">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parsed.rows.map((row, ri) => (
-                      <tr key={ri} className={cn("border-b border-border/50 last:border-0", ri % 2 === 0 ? "bg-background" : "bg-muted/20")}>
-                        {row.map((cell, ci) => <td key={ci} className="px-3 py-2">{cell}</td>)}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : mode === "preview" && !parsed ? (
-              <div className="px-3 py-4 text-center text-muted-foreground text-xs">
-                Use pipe syntax: <code className="font-mono">Col A | Col B</code> then <code className="font-mono">--- | ---</code>
-              </div>
-            ) : (
-              <StableContentEditable
-                id={`el-${el.id}`}
-                value={el.content}
-                onValueChange={(next) => handleContentChange(el.id, next, false)}
-                className="font-mono text-sm outline-none px-3 py-2 whitespace-pre-wrap min-h-[3rem]"
-              />
-            )
-          )}
-        </div>
-      )
-    }
-
-    if (el.element_type === "callout") {
-      return (
-        <div key={el.id} className="my-4 rounded-lg border-l-4 border-primary bg-primary/5 px-4 py-3">
-          <div className="text-xs font-bold uppercase tracking-widest text-primary mb-1.5">Designer Note</div>
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={el.content}
-            onValueChange={(next) => handleContentChange(el.id, next, false)}
-            onKeyDown={(e) => handleKeyDown(e, sectionId, el, elIdx)}
-            className="text-sm italic outline-none leading-relaxed min-h-[1.5rem] empty:before:content-['Note…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-
-    if (el.element_type === "rule_box") {
-      const rule = parseRuleBox(el.content)
-      return (
-        <div key={el.id} className="my-4 rounded-lg border-2 border-border bg-muted/40 px-4 py-3">
-          <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1.5">Rule</div>
-          <Input aria-label="Rule title" placeholder="Rule title (optional)" value={rule.name}
-            onChange={(event) => handleContentChange(el.id, serializeRuleBox({ ...rule, name: event.target.value }), false)}
-            className="mb-2 font-semibold" />
-          <InlineTextEditable
-            id={`el-${el.id}`}
-            value={rule.content}
-            onValueChange={(next) => handleContentChange(el.id, serializeRuleBox({ ...rule, content: next }), false)}
-            onKeyDown={(e) => handleKeyDown(e, sectionId, el, elIdx)}
-            className="text-sm font-medium outline-none leading-relaxed min-h-[1.5rem] empty:before:content-['Rule\00a0text…'] empty:before:text-muted-foreground/50"
-          />
-        </div>
-      )
-    }
-
-    // body
-    return (
-      <InlineTextEditable
-        key={el.id}
-        id={`el-${el.id}`}
-        value={el.content}
-        onValueChange={(next) => handleBodyChange(next, sectionId, el, elIdx)}
-        onKeyDown={(e) => handleKeyDown(e, sectionId, el, elIdx)}
-        className="text-base leading-relaxed outline-none min-h-[1.5rem] my-0.5 empty:before:content-['Write\00a0rules,\00a0lore,\00a0descriptions…'] empty:before:text-muted-foreground/50"
-      />
-    )
+  /** The label of what a cross-reference points at, here or in another project. */
+  const targetLabelFor = (el: ProjectElement) => {
+    const block = el.element_type === "ttrpg_cross_reference" ? parseTtrpgBlock(el.element_type, el.content) : null
+    if (block?.kind !== "cross_reference") return undefined
+    return block.targetProjectId && block.targetProjectId !== projectData.id
+      ? remoteTargetLabels[`${block.targetProjectId}:${block.targetId}`]
+      : targetLabels.get(block.targetId)
+  }
+  const schemaFor = (el: ProjectElement) => {
+    const instance = el.element_type === "ttrpg_stat" ? parseStatInstance(el.content) : null
+    return instance ? statSchemas.find((schema) => schema.id === instance.schemaId) : undefined
   }
 
   // Pack each section's title + elements onto A4 sheets; every section opens a
@@ -844,17 +582,7 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
   /** Render any block — section header, empty-section placeholder, or element. */
   const renderBlock = (b: RPGBlock) => {
     if (b.kind === "sectionHead") {
-      return (
-        <div ref={(el) => { sectionRefs.current.set(b.section.id, el) }}>
-          <StableContentEditable
-            id={`head-${b.section.id}`}
-            value={b.section.scene_heading ?? ""}
-            onValueChange={(next) => handleContentChange(b.section.id, next, true)}
-            className="text-3xl font-black uppercase tracking-wider outline-none mb-8 pb-3 border-b-2 border-foreground empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50"
-            data-placeholder="SECTION TITLE"
-          />
-        </div>
-      )
+      return <SectionTitle sectionId={b.section.id} title={b.section.scene_heading ?? ""} actions={actions} />
     }
     if (b.kind === "emptySection") {
       return (
@@ -868,7 +596,20 @@ export function TabletopRPGEditor({ projectData }: TabletopRPGEditorProps) {
         />
       )
     }
-    return renderElement(b.el, b.section.id, b.elIdx)
+    return (
+      <TtrpgElement
+        element={b.el}
+        sectionId={b.section.id}
+        projectId={projectData.id}
+        index={b.elIdx}
+        collapsed={collapsed.has(b.el.id)}
+        preview={tableMode[b.el.id] === "preview"}
+        roll={diceRoll[b.el.id]}
+        schema={schemaFor(b.el)}
+        targetLabel={targetLabelFor(b.el)}
+        actions={actions}
+      />
+    )
   }
 
   return (
