@@ -83,7 +83,7 @@ describe("locked pages in the printed script", () => {
     id, project_id: "p", scene_heading: heading, content: number ? writeDocumentMetadata("", { sceneNumber: number }) : "",
     order_index: order, created_at: "", updated_at: "", elements,
   })
-  const page = "The lights flicker and go out. ".repeat(70) // a little under a page of action
+  const page = "The lights flicker and go out. ".repeat(78) // a page of action, with no room for another scene
   const script = (): FullProject => ({
     id: "p", title: "Midnight", description: "", owner_id: "u", category: "screenplay", status: "draft",
     is_starred: false, created_at: "", updated_at: "", metadata: { screenplay: { sceneNumbers: true } },
@@ -128,6 +128,19 @@ describe("locked pages in the printed script", () => {
     const layout = screenplayLayout(project)
     expect(layout.labels).toEqual(["1", "1A-2", "3"])
     expect(layout.scenes.map((s) => layout.labels[s.page - 1])).toEqual(["1", "3"]) // the train scene is still on page 3
+  })
+
+  it("keeps an action block whole when it opens a locked page", () => {
+    const project = script()
+    const first = element("ACTION", "The lights flicker and go out. ".repeat(60))
+    const moved = element("ACTION", "She counts the doors. ".repeat(40))
+    project.scenes = [scene("s1", "INT. STATION - NIGHT", 0, [first, moved])]
+    expect(screenplayLayout(project).pageStarts).toEqual(["s1", null]) // unlocked, it fills page 1 first
+    // Locked before blocks could break, when it moved to page 2 whole.
+    project.metadata = withLockedPages(project.metadata, [{ label: "1", start: "s1" }, { label: "2", start: moved.id }])
+    const layout = screenplayLayout(project)
+    expect(layout.labels).toEqual(["1", "2"])
+    expect(layout.pageStarts).toEqual(["s1", moved.id])
   })
 
   it("marks revisions on A pages without marking the OMITTED placeholder", () => {
