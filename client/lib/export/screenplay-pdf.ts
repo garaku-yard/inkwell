@@ -349,12 +349,14 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     return rows
   }
 
+  const dualHeight = (left: unknown[], right: unknown[]) => Math.max(left.length, right.length) * LINE_H
+
   /** Two speeches side by side, kept together on one page when they fit. */
   function writeDual(leftSpeech: ProjectElement[], rightSpeech: ProjectElement[], continued: Set<string>) {
     const columns = [dualColumn(leftSpeech, 0, continued), dualColumn(rightSpeech, 1, continued)]
-    const height = Math.max(columns[0].length, columns[1].length) * LINE_H
+    const height = dualHeight(columns[0], columns[1])
     gapBefore(LINE_H) // blank line before the cues
-    if (height > PAGE_H - MARGIN_TOP - MARGIN_BOTTOM) {
+    if (height > BODY_H) {
       // Taller than a page: print the speeches one after the other instead.
       columns.forEach((rows, column) => {
         for (const row of rows) {
@@ -405,16 +407,20 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   }
 
   /** The first block that prints after a heading, and the height it needs. */
-  function leadOf(elements: ProjectElement[]): { id: string; height: number } | undefined {
+  function leadOf(elements: ProjectElement[], continued: Set<string>): { id: string; height: number } | undefined {
     for (const run of groupSpeeches(elements)) {
-      if (run.kind === "dual") return { id: run.left[0].id, height: LINE_H * 3 }
+      if (run.kind === "dual") {
+        // Kept together, so the heading needs room for the whole pair.
+        const height = dualHeight(dualColumn(run.left, 0, continued), dualColumn(run.right, 1, continued))
+        return { id: run.left[0].id, height: height > BODY_H ? LINE_H * 2 : LINE_H + height }
+      }
       const el = run.element
       const text = screenplayText(el.content || "").text
       if (!text || el.element_type === "NOTE" || el.element_type === "OUTLINE") continue
       switch (el.element_type) {
         case "CHARACTER":
         case "DUAL_DIALOG":
-          return { id: el.id, height: LINE_H * 3 } // blank line, cue, first line of dialogue
+          return { id: el.id, height: LINE_H * 4 } // blank line, then the three a cue keeps together
         case "ACTION":
         case "TEXT":
           return { id: el.id, height: Math.round(LINE_H * 0.5) + openingRows(text, wrapAction) * LINE_H }
@@ -456,7 +462,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     // locked page.
     const heading = screenplayText(scene.scene_heading || "SCENE")
     const headingLines = wrapText(doc, heading.text, MAX_W.scene)
-    const lead = leadOf(elements)
+    const lead = leadOf(elements, continued)
     startItem(lead ? [scene.id, lead.id] : [scene.id])
     ensureSpace(Math.min(LINE_H * (1 + headingLines.length) + (lead?.height ?? 0), BODY_H))
     y += LINE_H // blank line before scene heading
