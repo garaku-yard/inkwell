@@ -9,6 +9,7 @@ import { lockedSceneNumber, readScreenplaySettings, sceneNumbers } from "@/lib/s
 import {
   elementRevision, latestRevision, readRevisions, revisionDate, sceneRevision, type RevisionSet,
 } from "@/lib/screenplay/revisions"
+import { lastBreakWithin, openingRows } from "@/lib/screenplay/action-breaks"
 import { PageLabeller, compareSceneNumbers, omittedToPrint, readLockedPages } from "@/lib/screenplay/locked-pages"
 
 // US Letter in points (72pt = 1 inch)
@@ -274,6 +275,31 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     }
   }
 
+  const wrapAction = (text: string) => wrapText(doc, text, MAX_W.action)
+
+  /** Action, broken after a sentence when it runs past the foot of the page.
+   *  With no sentence to break after, it moves to the next page whole. */
+  function writeAction(block: ColoredText) {
+    const source = rowSource(block)
+    let text = block.text
+    for (;;) {
+      const lines = wrapAction(text)
+      const room = Math.floor((PAGE_H - MARGIN_BOTTOM - y) / LINE_H)
+      const split = lines.length > room ? lastBreakWithin(text, room, wrapAction) : undefined
+      if (!split) {
+        if (lines.length > room && pageHasRows) {
+          newPage()
+          continue // a block longer than a page may still break on the next one
+        }
+        writeBlock(lines, COL.action, false, false, false, source)
+        return
+      }
+      writeBlock(split.rows, COL.action, false, false, false, source)
+      newPage()
+      text = split.rest
+    }
+  }
+
   /** One column of a dual-dialogue pair as positioned rows, top to bottom. */
   function dualColumn(elements: ProjectElement[], column: number, continued: Set<string>) {
     const left = DUAL.columns[column]
@@ -373,7 +399,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           return { id: el.id, height: LINE_H * 3 } // blank line, cue, first line of dialogue
         case "ACTION":
         case "TEXT":
-          return { id: el.id, height: Math.round(LINE_H * 0.5) + wrapText(doc, text, MAX_W.action).length * LINE_H }
+          return { id: el.id, height: Math.round(LINE_H * 0.5) + openingRows(text, wrapAction) * LINE_H }
         default:
           return { id: el.id, height: LINE_H * 2 }
       }
@@ -444,13 +470,10 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
 
       switch (el.element_type) {
         case "ACTION":
-        case "TEXT": {
+        case "TEXT":
           y += Math.round(LINE_H * 0.5) // half-line gap
-          const lines = wrapText(doc, content, MAX_W.action)
-          ensureSpace(lines.length * LINE_H)
-          writeBlock(lines, COL.action, false, false, false, rowSource(block))
+          writeAction(block)
           break
-        }
         case "CHARACTER":
         case "DUAL_DIALOG": {
           y += LINE_H // blank line before character cue
@@ -503,13 +526,10 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
         case "OUTLINE":
           // Notes and outline beats are the writer's own; they never print.
           break
-        default: {
+        default:
           // A type this exporter doesn't know still prints, as action.
           y += Math.round(LINE_H * 0.5)
-          const lines = wrapText(doc, content, MAX_W.action)
-          ensureSpace(lines.length * LINE_H)
-          writeBlock(lines, COL.action, false, false, false, rowSource(block))
-        }
+          writeAction(block)
       }
     }
     sceneLayout.end = offset()
