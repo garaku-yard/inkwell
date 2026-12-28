@@ -17,12 +17,16 @@ import type { Beat, Connection, Drawing, Lane, OutlineItem } from "@/lib/storage
 export const IW_FORMAT = "inkwell-project"
 export const IW_VERSION = 2
 
-/** One scene with its ordered elements (ids/timestamps dropped — recreated on import). */
+/** One scene with its ordered elements (timestamps dropped, rows recreated on
+ *  import). The ids only let project metadata that names a scene or element,
+ *  such as locked pages, follow the new rows; files saved before v0.10.1 have none. */
 export interface IwScene {
+  id?: string
   heading: string
   content: string
   orderIndex: number
   elements: Array<{
+    id?: string
     type: string
     content: string
     lineNumber: number
@@ -86,10 +90,12 @@ export function buildIwFile(i: IwBuildInput): IwFile {
       ...(i.project.metadata && Object.keys(i.project.metadata).length ? { metadata: i.project.metadata } : {}),
     },
     scenes: (i.project.scenes ?? []).map((s) => ({
+      id: s.id,
       heading: s.scene_heading,
       content: s.content,
       orderIndex: s.order_index,
       elements: (s.elements ?? []).map((e) => ({
+        id: e.id,
         type: e.element_type,
         content: e.content,
         lineNumber: e.line_number,
