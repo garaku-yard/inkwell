@@ -1,9 +1,10 @@
 import type React from "react"
-import { useCallback } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
 import { useToast } from "@/hooks/use-toast"
 import { createBeat, saveBeatPicture, updateBeat, type Beat } from "@/services/beat"
 import { toCanvasPoint } from "./canvasGeometry"
+import { listenForDroppedPictures } from "./droppedPicture"
 
 interface UseBeatImageUploadOptions {
   projectId: string
@@ -59,21 +60,15 @@ export function useBeatImageUpload({
     [setBeats, toast],
   )
 
-  const onImageDrop = useCallback(
-    async (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault()
-
-      const files = Array.from(e.dataTransfer.files)
-      const imageFile = files.find((file) => file.type.startsWith("image/"))
-      if (!imageFile) return
-
+  const addPictureAt = useCallback(
+    async (read: () => Promise<File>, clientX: number, clientY: number) => {
       if (!surfaceRef.current) return
-      const point = toCanvasPoint(surfaceRef.current, e.clientX, e.clientY)
+      const point = toCanvasPoint(surfaceRef.current, clientX, clientY)
       const x = snapToGrid(point.x)
       const y = snapToGrid(point.y)
 
       try {
-        const imageUrl = await saveBeatPicture(imageFile)
+        const imageUrl = await saveBeatPicture(await read())
         const beatData: Partial<Beat> = {
           title: "New Image Beat",
           description: "",
@@ -96,6 +91,29 @@ export function useBeatImageUpload({
       }
     },
     [beats.length, surfaceRef, projectId, setBeats, snapToGrid, toast],
+  )
+
+  const onImageDrop = useCallback(
+    async (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault()
+      const imageFile = Array.from(e.dataTransfer.files).find((file) => file.type.startsWith("image/"))
+      if (imageFile) await addPictureAt(async () => imageFile, e.clientX, e.clientY)
+    },
+    [addPictureAt],
+  )
+
+  // The desktop window reports drops for the whole app, so listen once and
+  // keep only those over the visible part of the board.
+  const latestAdd = useRef(addPictureAt)
+  useEffect(() => { latestAdd.current = addPictureAt })
+  useEffect(
+    () =>
+      listenForDroppedPictures(({ clientX, clientY, read }) => {
+        const board = surfaceRef.current?.parentElement?.getBoundingClientRect()
+        if (!board || clientX < board.left || clientX > board.right || clientY < board.top || clientY > board.bottom) return
+        void latestAdd.current(read, clientX, clientY)
+      }),
+    [surfaceRef],
   )
 
   return { uploadImageForBeat, onImageDrop }
