@@ -183,7 +183,7 @@ function DashboardPageContent() {
         import("@/lib/import/iw"),
       ])
       const project = await importIwAsProject(parseIw(await file.text()), userId)
-      router.push(`/projects/${project.id}/editor`)
+      router.push(`/projects/editor?id=${project.id}`)
     } catch (err) {
       toast({
         title: "Couldn't import project",

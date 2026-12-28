@@ -101,7 +101,7 @@ export function FdxImportDialog({ filePath, onCancel }: FdxImportDialogProps) {
     setError(null)
     try {
       const project = await importFdxAsProject(parsed, userId)
-      router.push(`/projects/${project.id}/editor`)
+      router.push(`/projects/editor?id=${project.id}`)
       onCancel()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to import screenplay.")
