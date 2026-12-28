@@ -68,7 +68,7 @@ describe("iw format", () => {
       isStarred: true,
     })
     expect(parsed.scenes[0].heading).toBe("Chapter 1")
-    expect(parsed.scenes[0].elements[0]).toEqual({ type: "paragraph", content: "The sea was loud.", lineNumber: 0, formatting: { bold: "1" } })
+    expect(parsed.scenes[0].elements[0]).toEqual({ id: "e1", type: "paragraph", content: "The sea was loud.", lineNumber: 0, formatting: { bold: "1" } })
     expect(parsed.characters[0]).toEqual({ name: "Mara", description: "keeper", role: "lead", attributes: {} })
     expect(parsed.locations[0]).toEqual({ name: "Tower", description: "tall", type: "interior" })
     // Beats/lanes keep their ids so the importer can remap references.
