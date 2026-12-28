@@ -203,6 +203,13 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     if (y + needed > PAGE_H - MARGIN_BOTTOM) newPage()
   }
 
+  /** Space before a block. A page never opens with it, whether the text ran
+   *  onto the page or a lock started it; otherwise a full page wouldn't fit
+   *  once locked and would spill onto an A page. */
+  function gapBefore(height: number) {
+    if (pageHasRows) y += height
+  }
+
   function writeBlock(
     lines: string[],
     x: number,
@@ -222,12 +229,17 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     doc.setFont("Courier", "normal")
   }
 
-  /** Draws one row at an absolute baseline, in the block's colours. */
-  function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
+  /** Records the page the current item is on, and that the page has something on it. */
+  function placeItem() {
     if (!pageHasRows) layout.pageStarts[page - 1] = unplaced[0] ?? null
     pageHasRows = true
     for (const id of unplaced) layout.elementPages.set(id, page)
     unplaced = []
+  }
+
+  /** Draws one row at an absolute baseline, in the block's colours. */
+  function drawRow(out: string, line: string, x: number, atY: number, rightAlign = false, source?: RowSource) {
+    placeItem()
     if (revised) {
       doc.text("*", PAGE_W - 30, atY)
       revisedPages.add(page)
@@ -341,7 +353,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   function writeDual(leftSpeech: ProjectElement[], rightSpeech: ProjectElement[], continued: Set<string>) {
     const columns = [dualColumn(leftSpeech, 0, continued), dualColumn(rightSpeech, 1, continued)]
     const height = Math.max(columns[0].length, columns[1].length) * LINE_H
-    y += LINE_H // blank line before the cues
+    gapBefore(LINE_H) // blank line before the cues
     if (height > PAGE_H - MARGIN_TOP - MARGIN_BOTTOM) {
       // Taller than a page: print the speeches one after the other instead.
       columns.forEach((rows, column) => {
@@ -481,12 +493,12 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       switch (el.element_type) {
         case "ACTION":
         case "TEXT":
-          y += Math.round(LINE_H * 0.5) // half-line gap
+          gapBefore(Math.round(LINE_H * 0.5)) // half-line gap
           writeAction(block)
           break
         case "CHARACTER":
         case "DUAL_DIALOG": {
-          y += LINE_H // blank line before character cue
+          gapBefore(LINE_H) // blank line before character cue
           const cue = parseCue(content)
           characterCue = cue.name
           // Keep the cue with at least the first line of its dialogue.
@@ -509,7 +521,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           writeSpeechLines(block, true)
           break
         case "TRANSITION": {
-          y += LINE_H
+          gapBefore(LINE_H)
           ensureSpace(LINE_H)
           writeBlock(wrapText(doc, content, MAX_W.transition), COL.transition, false, true, true, rowSource(block))
           y += LINE_H
@@ -517,15 +529,17 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
         }
         case "SHOT":
         case "SEQUENCE": {
-          y += Math.round(LINE_H * 0.5)
+          gapBefore(Math.round(LINE_H * 0.5))
           ensureSpace(LINE_H)
           writeBlock(wrapText(doc, content, MAX_W.action), COL.action, false, true, false, rowSource(block))
           break
         }
         case "NEW_ACT":
         case "END_ACT": {
-          y += LINE_H
+          gapBefore(LINE_H)
           ensureSpace(LINE_H)
+          placeItem()
+          layout.pageText[page - 1] ??= { id: el.id, offset: 0 }
           doc.setFont("Courier", "bold")
           doc.text(content.toUpperCase(), PAGE_W / 2, y, { align: "center" })
           y += LINE_H * 2
@@ -538,7 +552,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
           break
         default:
           // A type this exporter doesn't know still prints, as action.
-          y += Math.round(LINE_H * 0.5)
+          gapBefore(Math.round(LINE_H * 0.5))
           writeAction(block)
       }
     }
