@@ -79,6 +79,9 @@ export interface ScreenplayLayout {
   /** The scene or element each body page starts with, or null when it starts
    *  partway through one. Locking pages records these. */
   pageStarts: Array<string | null>
+  /** The scene or element whose text is first on each body page, and how far
+   *  into that text the page picks up. Unknown inside a long dual dialogue. */
+  pageText: Array<{ id: string; offset: number } | undefined>
 }
 
 /** A block's printable text with its authored colours, trimmed. */
@@ -108,7 +111,7 @@ export interface ScreenplaySubmissionOptions {
 }
 
 /** "Blue Rev. 12/19/26", as a revised page's header reads. */
-const revisionLabel = (set: RevisionSet) => `${set.color} Rev. ${revisionDate(set.date)}`
+const revisionLabel = (set: RevisionSet) => `${set.color} Rev. ${revisionDate(set.date)}`.trim()
 
 const lines = (text: string | undefined) => (text ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [])
 
@@ -159,7 +162,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   let page = 1
   let characterCue = ""
   const layout: ScreenplayLayout = {
-    pages: 0, pageHeight: BODY_H, scenes: [], elementPages: new Map(), labels: [], pageStarts: [],
+    pages: 0, pageHeight: BODY_H, scenes: [], elementPages: new Map(), labels: [], pageStarts: [], pageText: [],
   }
   const labeller = new PageLabeller(readLockedPages(project.metadata))
   /** Whether anything has printed on the current page yet. */
@@ -168,6 +171,8 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
   const offset = () => (page - 1) * BODY_H + (y - MARGIN_TOP)
   /** Elements whose page is the one their first printed row lands on. */
   let unplaced: string[] = []
+  /** The scene or element being printed; none for a dual pair, whose rows interleave. */
+  let printing: string | undefined
   const revisions = readRevisions(project.metadata)
   const latest = options.revisionMarks === false ? undefined : latestRevision(revisions)
   /** Whether the rows being drawn belong to something changed in the newest revision. */
@@ -232,6 +237,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       const found = source.block.text.indexOf(line, source.cursor)
       start = found < 0 ? source.cursor : found
       source.cursor = start + line.length
+      if (printing) layout.pageText[page - 1] ??= { id: printing, offset: start }
     }
     if (source?.block.marks.length) {
       const left = rightAlign ? MARGIN_LEFT + TEXT_W - doc.getTextWidth(out) : MARGIN_LEFT + x
@@ -417,6 +423,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       ensureSpace(LINE_H * 2)
       y += LINE_H
       unplaced = [`omitted:${number}`]
+      printing = undefined
       revised = false // a placeholder isn't a change of its own
       marginNumbers(number)
       writeBlock(["OMITTED"], COL.scene, true)
@@ -442,6 +449,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
     ensureSpace(Math.min(LINE_H * (1 + headingLines.length) + (lead?.height ?? 0), BODY_H))
     y += LINE_H // blank line before scene heading
     unplaced = [scene.id] // an element that printed nothing has no page
+    printing = scene.id
     const sceneLayout: SceneLayout = { sceneId: scene.id, page, start: offset(), end: 0 }
     layout.scenes.push(sceneLayout)
     revised = !!latest && sceneRevision(scene) === latest.id
@@ -453,6 +461,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
         const ids = [...run.left, ...run.right].map(element => element.id)
         startItem(ids)
         unplaced = ids
+        printing = undefined
         revised = !!latest && [...run.left, ...run.right].some((element) => elementRevision(element) === latest.id)
         writeDual(run.left, run.right, continued)
         continue
@@ -467,6 +476,7 @@ function buildScreenplayPDF(project: FullProject, options: ScreenplaySubmissionO
       }
       startItem([el.id])
       unplaced = [el.id]
+      printing = el.id
 
       switch (el.element_type) {
         case "ACTION":

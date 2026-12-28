@@ -271,6 +271,7 @@ export const createSceneElement = (
     element_type: string
     content: string
     order_index?: number
+    formatting?: Record<string, string>
   },
 ): Promise<ProjectElement> =>
   createElement(projectId, userId, {
@@ -278,6 +279,7 @@ export const createSceneElement = (
     element_type: elementData.element_type,
     content: elementData.content,
     line_number: elementData.order_index ?? 0,
+    formatting: elementData.formatting,
   })
 
 // ─── Characters / locations ──────────────────────────────────────────────

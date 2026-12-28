@@ -516,7 +516,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
       setProject((prev) => ({ ...prev, scenes: [...(prev.scenes ?? []), ...created] }))
       if (created[0]) scrollToElement(created[0].id)
       const word = created.length === 1 ? "scene" : "scenes"
-      toast({ title: "Import complete", description: `Added ${created.length} ${word} from ${fileName}.${parsed.warnings.length ? ` Unsupported paragraph types preserved as Action: ${parsed.warnings.join(", ")}.` : ""}${parsed.unsupportedStyles.length ? ` Unsupported inline styles omitted: ${parsed.unsupportedStyles.join(", ")}.` : ""}` })
+      toast({ title: "Import complete", description: `Added ${created.length} ${word} from ${fileName}.${parsed.notes.map((note) => ` ${note}`).join("")}${parsed.revisions || parsed.lockedPages || parsed.omittedScenes ? " Revision marks, locked pages and omitted scenes belong to that script and were left out; open the file as its own project to keep them." : ""}${parsed.warnings.length ? ` Unsupported paragraph types preserved as Action: ${parsed.warnings.join(", ")}.` : ""}${parsed.unsupportedStyles.length ? ` Unsupported inline styles omitted: ${parsed.unsupportedStyles.join(", ")}.` : ""}` })
     } catch (err) {
       console.error("Failed to import FDX:", err)
       toast({
@@ -562,7 +562,7 @@ export function ScreenplayEditor({ projectData: initialProjectData }: Screenplay
 
   const revisionMarks = useMemo(
     () => new Map(readRevisions(project.metadata).sets.map((set) => [
-      set.id, { color: set.color, label: `${set.color} revision, ${revisionDate(set.date)}`, swatch: revisionSwatch(set.color) },
+      set.id, { color: set.color, label: [`${set.color} revision`, revisionDate(set.date)].filter(Boolean).join(", "), swatch: revisionSwatch(set.color) },
     ])),
     [project.metadata],
   )

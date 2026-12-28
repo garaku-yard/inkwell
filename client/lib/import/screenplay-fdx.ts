@@ -11,6 +11,8 @@
  */
 
 import { type TitlePage } from "@/lib/project-metadata"
+import { importedRevisionId, parseRevisions } from "@/lib/screenplay/fdx-revisions"
+import type { Revisions } from "@/lib/screenplay/revisions"
 
 /** Element-type strings that match Inkwell's canonical ProjectElement
  *  vocabulary. Mapping comes from FDX_TYPE in screenplay-fdx.ts in
@@ -36,12 +38,19 @@ export interface ParsedFdxElement {
   type: string
   /** Text body, with parenthetical brackets normalised. */
   content: string
+  /** The revision set it was last changed in. */
+  revision?: string
 }
+
+/** Where a locked page starts: a scene heading, an element, or the place of an omitted scene. */
+export type FdxPageStart = { scene: number; element?: number } | { omitted: string }
 
 export interface ParsedFdxScene {
   heading: string
   /** Final Draft's scene number, when the script was numbered. */
   number?: string
+  /** The revision set the heading was last changed in. */
+  revision?: string
   elements: ParsedFdxElement[]
 }
 
@@ -50,23 +59,28 @@ export interface ParsedFdx {
   /** Title page fields an Inkwell export marked; empty for other tools' files. */
   titlePage: TitlePage
   scenes: ParsedFdxScene[]
+  revisions?: Revisions
+  /** Locked pages; a page that starts partway through a line has no start. */
+  lockedPages?: Array<{ label: string; start: FdxPageStart | null }>
+  /** Numbers of scenes that were cut and print as OMITTED. */
+  omittedScenes?: string[]
+  /** What couldn't be brought in, as sentences for the writer. */
+  notes: string[]
   warnings: string[]
   unsupportedStyles: string[]
 }
 
-/** Pulls the body text out of a `<Paragraph>` node. FDX nests `<Text>`
- *  children that may carry style attributes; we concatenate their
- *  textContent so bold/italic runs flatten into a single string (we
- *  don't preserve inline formatting yet — that's a TODO for a richer
- *  importer once the editor surfaces those styles). */
-function paragraphText(p: Element): string {
-  const texts = p.getElementsByTagName("Text")
-  let out = ""
-  for (let i = 0; i < texts.length; i++) {
-    out += texts[i].textContent ?? ""
-  }
-  return out.trim()
-}
+/** A paragraph's own `<Text>` runs. Script notes, scene summaries and omitted
+ *  scenes nest paragraphs of their own inside it, which aren't its words. */
+const textRuns = (p: Element): Element[] => [...p.children].filter(node => node.tagName === "Text")
+
+const rawText = (p: Element): string => textRuns(p).map(node => node.textContent ?? "").join("")
+
+const paragraphText = (p: Element): string => rawText(p).trim()
+
+/** The newest revision set any of the paragraph's words carry; 0 for none. */
+const paragraphRevision = (p: Element): number =>
+  Math.max(0, ...textRuns(p).filter(node => node.textContent).map(node => Number(node.getAttribute("RevisionID")) || 0))
 
 const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 
@@ -81,7 +95,7 @@ function inkwellColor(value: string | null): string | undefined {
 }
 
 function paragraphHtml(p: Element, unsupportedStyles: string[]): string {
-  return [...p.getElementsByTagName("Text")].map(node => {
+  return textRuns(p).map(node => {
     const style = node.getAttribute("Style") ?? ""
     for (const name of style.split(/[+,\s]+/).filter(Boolean)) {
       if (!["Bold", "Italic", "Underline"].includes(name) && !unsupportedStyles.includes(name)) unsupportedStyles.push(name)
@@ -129,6 +143,29 @@ function readTitlePageFields(doc: Document): TitlePage {
   return page
 }
 
+/** The locked pages, each matched to what it starts with. */
+function readLockedPages(
+  root: Element,
+  spans: Array<{ start: number; end: number; target: FdxPageStart | null }>,
+): NonNullable<ParsedFdx["lockedPages"]> {
+  const block = [...root.children].find(node => node.tagName === "LockedPages")
+  const taken = new Set<FdxPageStart>()
+  const scriptEnd = Math.max(0, ...spans.slice(-1).map(({ end }) => end))
+  return [...(block?.children ?? [])].flatMap((node): NonNullable<ParsedFdx["lockedPages"]> => {
+    const label = node.getAttribute("PageNumber")?.trim()
+    const value = node.getAttribute("Position")
+    const position = Number(value)
+    if (node.tagName !== "LockedPage" || !label || !value || !Number.isInteger(position)) return []
+    if (position > scriptEnd) return [] // the script no longer reaches this page
+    if (spans.some(({ start, end }) => start < position && position < end)) return [{ label, start: null }]
+    // Blank paragraphs aren't imported, so the page starts with the next one that is.
+    const start = spans.find(span => span.start >= position && span.target)?.target ?? null
+    if (!start || taken.has(start)) return [{ label, start: null }]
+    taken.add(start)
+    return [{ label, start }]
+  })
+}
+
 /**
  * Parses a Final Draft `.fdx` payload. Throws when the document isn't
  * well-formed XML or doesn't carry the `<FinalDraft>` root — callers
@@ -154,17 +191,46 @@ export function parseFdx(xml: string): ParsedFdx {
   const warnings: string[] = []
   const unsupportedStyles: string[] = []
   let current: ParsedFdxScene | null = null
+  const omittedScenes: string[] = []
+  let omittedText = 0
+  const usedRevisions = new Set<number>()
+  const revisionBlock = [...root.children].find(node => node.tagName === "Revisions")
+  const revisionOf = (p: Element) => {
+    const number = paragraphRevision(p)
+    if (!number || !revisionBlock) return {}
+    usedRevisions.add(number)
+    return { revision: importedRevisionId(number) }
+  }
 
-  const addParagraph = (p: Element, dualSide: "left" | "right" | null) => {
+  // Final Draft places locked pages by counting characters from the start of
+  // the script, one more for each paragraph's end. Dual dialogue counts each
+  // paragraph inside it and nothing for itself.
+  const spans: Array<{ start: number; end: number; target: FdxPageStart | null }> = []
+  let offset = 0
+  const place = (p: Element, target: FdxPageStart | null) => {
+    const end = offset + rawText(p).length
+    spans.push({ start: offset, end, target })
+    offset = end + 1
+  }
+
+  const addParagraph = (p: Element, dualSide: "left" | "right" | null, next?: Element) => {
     const type = p.getAttribute("Type") ?? "Action"
     const text = paragraphText(p)
-    if (!text) return
+    if (!text) return place(p, null)
 
     if (type === "Scene Heading") {
       const number = p.getAttribute("Number")?.trim()
-      current = { heading: text, elements: [], ...(number ? { number } : {}) }
+      const cut = [...p.children].find(node => node.tagName === "OmittedScene")
+      if (cut?.textContent?.trim()) omittedText++
+      // A cut scene leaves its number behind and no lines of its own.
+      const bare = !next || next.getAttribute("Type") === "Scene Heading"
+      if (number && /^omit(ted)?\.?$/i.test(text) && (cut || bare)) {
+        if (!omittedScenes.includes(number)) omittedScenes.push(number)
+        return place(p, { omitted: number })
+      }
+      current = { heading: text, elements: [], ...(number ? { number } : {}), ...revisionOf(p) }
       scenes.push(current)
-      return
+      return place(p, { scene: scenes.length - 1 })
     }
 
     if (!current) {
@@ -183,13 +249,17 @@ export function parseFdx(xml: string): ParsedFdx {
       ? `(${paragraphHtml(p, unsupportedStyles).replace(/^\(|\)$/g, "")})`
       : paragraphHtml(p, unsupportedStyles)
 
-    current.elements.push({ type: internal, content })
+    current.elements.push({ type: internal, content, ...revisionOf(p) })
+    // The first line of a scene made up for it is where that scene starts.
+    const opens = !current.heading && current.elements.length === 1
+    place(p, { scene: scenes.length - 1, ...(opens ? {} : { element: current.elements.length - 1 }) })
   }
 
-  for (const p of [...(bodyContent?.children ?? [])].filter(node => node.tagName === "Paragraph")) {
+  const body = [...(bodyContent?.children ?? [])].filter(node => node.tagName === "Paragraph")
+  for (const [index, p] of body.entries()) {
     const dual = [...p.children].find(node => node.tagName === "DualDialogue")
     if (!dual) {
-      addParagraph(p, null)
+      addParagraph(p, null, body[index + 1])
       continue
     }
     // Final Draft nests both speeches of a dual-dialogue pair in one typeless
@@ -207,5 +277,20 @@ export function parseFdx(xml: string): ParsedFdx {
   }
 
   const title = readTitle(doc) || "Imported screenplay"
-  return { title, titlePage: readTitlePageFields(doc), scenes, warnings, unsupportedStyles }
+  const revisions = parseRevisions(revisionBlock, usedRevisions)
+  // A mark whose set the file doesn't list would point at nothing.
+  const known = new Set(revisions?.sets.map(set => set.id))
+  for (const item of scenes.flatMap(scene => [scene, ...scene.elements])) {
+    if (item.revision && !known.has(item.revision)) delete item.revision
+  }
+  const lockedPages = readLockedPages(root, spans)
+  const notes = omittedText === 0 ? [] : [omittedText === 1
+    ? "One omitted scene still holds its cut text, which isn't imported."
+    : `${omittedText} omitted scenes still hold their cut text, which isn't imported.`]
+  return {
+    title, titlePage: readTitlePageFields(doc), scenes, notes, warnings, unsupportedStyles,
+    ...(revisions ? { revisions } : {}),
+    ...(lockedPages.length ? { lockedPages } : {}),
+    ...(omittedScenes.length ? { omittedScenes } : {}),
+  }
 }

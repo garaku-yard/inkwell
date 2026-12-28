@@ -17,6 +17,8 @@ import {
 } from "@/services/project"
 import { withTitlePage } from "@/lib/project-metadata"
 import { withScreenplaySettings } from "@/lib/screenplay/scene-numbers"
+import { withLockedPages, withOmittedScenes } from "@/lib/screenplay/locked-pages"
+import { withRevisions } from "@/lib/screenplay/revisions"
 import { writeDocumentMetadata } from "@/lib/editor/document-metadata"
 import type { ParsedFdx } from "./screenplay-fdx"
 
@@ -37,29 +39,54 @@ export async function importFdxAsProject(
     category: "screenplay",
   })
   // A numbered script keeps its numbers: turn them on and lock each scene's.
-  const numbered = parsed.scenes.some(scene => scene.number)
-  if (Object.keys(parsed.titlePage).length || numbered) {
-    let metadata = withTitlePage(project.metadata, parsed.titlePage)
-    if (numbered) metadata = withScreenplaySettings(metadata, { sceneNumbers: true })
+  const { revisions, lockedPages, omittedScenes = [] } = parsed
+  const numbered = omittedScenes.length > 0 || parsed.scenes.some(scene => scene.number)
+  let metadata = withTitlePage(project.metadata, parsed.titlePage)
+  if (numbered) metadata = withScreenplaySettings(metadata, { sceneNumbers: true })
+  if (revisions) metadata = withRevisions(metadata, revisions)
+  if (omittedScenes.length) metadata = withOmittedScenes(metadata, omittedScenes)
+  if (Object.keys(parsed.titlePage).length || numbered || revisions) {
     await updateProject(project.id, userId, { metadata })
   }
 
+  /** The ids each parsed scene and its elements were given. */
+  const ids: Array<{ scene: string; elements: string[] }> = []
   for (let sceneIdx = 0; sceneIdx < parsed.scenes.length; sceneIdx++) {
     const scene = parsed.scenes[sceneIdx]
     const created = await createScene(project.id, userId, {
       scene_heading: scene.heading,
       order_index: sceneIdx,
-      ...(scene.number ? { content: writeDocumentMetadata("", { sceneNumber: scene.number }) } : {}),
+      ...(scene.number || scene.revision
+        ? { content: writeDocumentMetadata("", {
+            ...(scene.number ? { sceneNumber: scene.number } : {}),
+            ...(scene.revision ? { revision: scene.revision } : {}),
+          }) }
+        : {}),
     })
+    const elementIds: string[] = []
+    ids.push({ scene: created.id, elements: elementIds })
 
     for (let elIdx = 0; elIdx < scene.elements.length; elIdx++) {
       const el = scene.elements[elIdx]
-      await createSceneElement(project.id, created.id, userId, {
+      const line = await createSceneElement(project.id, created.id, userId, {
         element_type: el.type,
         content: el.content,
         order_index: elIdx,
+        ...(el.revision ? { formatting: { revision: el.revision } } : {}),
       })
+      elementIds.push(line.id)
     }
+  }
+
+  // Locked pages name what they start with, so they wait for the ids.
+  if (lockedPages) {
+    const pages = lockedPages.map(({ label, start }) => {
+      if (!start) return { label, start: null }
+      if ("omitted" in start) return { label, start: `omitted:${start.omitted}` }
+      const scene = ids[start.scene]
+      return { label, start: start.element === undefined ? scene.scene : scene.elements[start.element] }
+    })
+    await updateProject(project.id, userId, { metadata: withLockedPages(metadata, pages) })
   }
 
   return project
