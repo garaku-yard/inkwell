@@ -32,6 +32,9 @@ Also fixed:
 - A scene heading no longer sits alone at the foot of a page when the scene
   opens with dialogue.
 - Importing a Final Draft or .iw file from the dashboard opens the new project.
+- Importing a .iw file, including one from a Google Drive backup, keeps revision
+  marks, comic balloon types and locked pages. Files you have already saved bring
+  back their marks and types, but their pages open unlocked.
 - Script notes in a Final Draft file no longer end up inside the line they were
   attached to.
 
