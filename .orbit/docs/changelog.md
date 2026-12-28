@@ -6,6 +6,39 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.10.0 takes comics into production and keeps up with typing
+
+Comic scripts now carry what an artist and a letterer need. Balloons, captions
+and sound effects are numbered on each page, and a balloon or caption can have a
+type, such as whisper, thought or locator. A page can be a splash or a
+double-page spread, and Page flow shows which pages face each other and warns
+when a page turn splits a spread. You can move and delete pages; a deleted page
+can't be brought back. Front matter adds credits, a cast list and a recap, and
+notes to the artist or letterer stay out of the lettering count. PDF, Word and
+plain text exports include all of it, and plain text no longer drops pages,
+panels, captions and sound effects.
+
+Typing keeps up in long comics, poetry collections, rulebooks and interactive
+fiction. Before, each letter redrew far more than the line you were on, and a
+held Backspace could run on for seconds after you let go.
+
+The Beat Board has two looks, index cards and tinted paper, and arrows between
+beats now curve. Adding a picture to a beat works on desktop without a server.
+
+If you write interactive fiction, renaming a passage now saves every link to it.
+Before, some links could go back to the old name after you reopened the story.
+Links that already broke this way are not repaired.
+
+Also fixed:
+
+- Rename Project no longer replaces your description with a film type.
+- Choosing from the slash menu or link suggestions with Enter no longer adds an
+  empty line.
+- Organizations can have a photo again.
+- A new install no longer sometimes opens on the sign-in page with no workspaces.
+
+Agents connected to Inkwell can now create projects in an organization.
+
 ## v0.9.2 keeps screenplay scenes whole and gets Inky reading your notes
 
 If you write screenplays, update to this version. Turning a scene heading into
