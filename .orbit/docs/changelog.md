@@ -6,6 +6,38 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## v0.10.1 carries revisions and locked pages to Final Draft
+
+Screenplays now keep their production details when they move between Inkwell and
+Final Draft. Revision colours and dates, the marks on changed lines, locked page
+numbers and omitted scenes go out in the FDX file and come back when you import
+it from the dashboard. Pages like 12A are not written to the file; Inkwell works
+them out again. Importing into a script you already have open brings in the
+scenes and lines only. This was built from files saved by Final Draft but has not
+been tried in Final Draft itself, so check your first export.
+
+Your page count may change. A long action paragraph now breaks across PDF pages
+after a sentence, instead of moving to the next page whole. Most scripts print
+slightly shorter, and lengths in reports change with them.
+
+Locking pages no longer adds pages. Before, locking a script you had not edited
+could leave nearly empty pages like 3A. If your pages are already locked, most
+of those extra pages go away. One case can go the other way: an action paragraph
+longer than a page can add an A page to a script locked earlier. If you have
+already sent out a locked script, compare a new PDF with the one you sent.
+
+Also fixed:
+
+- Dropping a picture on the Beat Board now adds it on desktop.
+- A scene heading no longer sits alone at the foot of a page when the scene
+  opens with dialogue.
+- Importing a Final Draft or .iw file from the dashboard opens the new project.
+- Importing a .iw file, including one from a Google Drive backup, keeps revision
+  marks, comic balloon types and locked pages. Files you have already saved bring
+  back their marks and types, but their pages open unlocked.
+- Script notes in a Final Draft file no longer end up inside the line they were
+  attached to.
+
 ## v0.10.0 takes comics into production and keeps up with typing
 
 Comic scripts now carry what an artist and a letterer need. Balloons, captions
