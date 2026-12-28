@@ -35,6 +35,7 @@ Also fixed:
 - Choosing from the slash menu or link suggestions with Enter no longer adds an
   empty line.
 - Organizations can have a photo again.
+- A new install no longer sometimes opens on the sign-in page with no workspaces.
 
 Agents connected to Inkwell can now create projects in an organization.
 
