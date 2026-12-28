@@ -510,11 +510,13 @@ export async function ensureUserProfile(): Promise<CurrentUser> {
   }
 
   // Seed a single local profile on first launch. The user is free to edit
-  // the username/email later via Settings.
+  // the username/email later via Settings. Several parts of the app ask at
+  // once while it starts, so another caller may have added the row by now.
   const ts = now()
   await db.execute(
     `INSERT INTO user_profile (id, email, username, user_tag, first_name, last_name, role, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO NOTHING`,
     [LOCAL_USER_ID, "you@inkwell.local", "writer", "0001", "", "", "user", ts, ts],
   )
   return {
