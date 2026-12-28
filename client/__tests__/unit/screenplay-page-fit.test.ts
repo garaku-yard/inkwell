@@ -46,3 +46,16 @@ describe("locking pages", () => {
     }
   })
 })
+
+describe("a scene heading", () => {
+  it.each([
+    ["a speech", speech(1)],
+    ["dual dialogue", [...speech(8), ["DUAL_DIALOG", "JON"], ["DIALOG", "Never."]] as Line[]],
+    ["action", [["ACTION", "She waits."]] as Line[]],
+  ])("stays on the page with %s that opens its scene", (_name, opening) => {
+    for (const rows of offsets) {
+      const { elementPages, scenes } = screenplayLayout(script([speech(rows + 1), opening]))
+      expect(elementPages.get("s1e0")).toBe(scenes[1].page)
+    }
+  })
+})
