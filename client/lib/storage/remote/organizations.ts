@@ -8,6 +8,7 @@ import type {
   OrgRole,
   OrgSeatInfo,
 } from "@/services/organization"
+import type { PlanChangePreview } from "../contracts/billing"
 import type { Project } from "@/services/project"
 
 // ─── Organizations ──────────────────────────────────────────────────────────
@@ -58,6 +59,8 @@ export const organizations: OrganizationStorage = {
   seats: (orgId) => apiClient<OrgSeatInfo>(`organizations/${orgId}/seats`),
   setSeats: (orgId, seats) =>
     apiClient<OrgSeatInfo>(`organizations/${orgId}/seats`, { method: "PUT", body: { seats } }),
+  previewSeats: (orgId, seats) =>
+    apiClient<PlanChangePreview>(`organizations/${orgId}/seats/preview`, { method: "POST", body: { seats } }),
   listProjects: async (orgId) => {
     const res = await apiClient<{ projects: Project[] }>(`organizations/${orgId}/projects`)
     return res.projects ?? []

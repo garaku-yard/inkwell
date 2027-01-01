@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Building2, Loader2, Minus, MoreHorizontal, Plus, Settings2, Trash2, UserPlus, Users, X } from "lucide-react"
 
+import { PlanChangeDialog } from "@/components/shared/PlanChangeDialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -36,6 +37,7 @@ import {
   inviteOrgMember,
   listOrgMembers,
   removeOrgMember,
+  previewOrgSeats,
   setOrgSeats,
   updateOrganization,
   updateOrgMemberRole,
@@ -294,21 +296,9 @@ function MembersSection({
   const [target, setTarget] = useState("")
   const [role, setRole] = useState<OrgRole>("editor")
   const [inviting, setInviting] = useState(false)
-  const [savingSeats, setSavingSeats] = useState(false)
+  const [nextSeats, setNextSeats] = useState<number | null>(null)
   const [busyUser, setBusyUser] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<OrgMember | null>(null)
-
-  const changeSeats = async (next: number) => {
-    if (!seats || savingSeats || next < 1 || next < seats.members) return
-    setSavingSeats(true)
-    try {
-      setSeats(await setOrgSeats(orgId, next))
-    } catch (err) {
-      toast({ title: "Could not update seats", description: err instanceof Error ? err.message : undefined, variant: "destructive" })
-    } finally {
-      setSavingSeats(false)
-    }
-  }
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -407,21 +397,20 @@ function MembersSection({
                     variant="outline"
                     size="icon"
                     className="h-7 w-7"
-                    onClick={() => changeSeats(seats.total - 1)}
-                    disabled={savingSeats || seats.total <= seats.members || seats.total <= 1}
+                    onClick={() => setNextSeats(seats.total - 1)}
+                    disabled={seats.total <= seats.members || seats.total <= 1}
                     aria-label="Remove a seat"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </Button>
                   <span className="w-9 text-center text-sm font-semibold tabular-nums">
-                    {savingSeats ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : seats.total}
+                    {seats.total}
                   </span>
                   <Button
                     variant="outline"
                     size="icon"
                     className="h-7 w-7"
-                    onClick={() => changeSeats(seats.total + 1)}
-                    disabled={savingSeats}
+                    onClick={() => setNextSeats(seats.total + 1)}
                     aria-label="Add a seat"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -505,6 +494,16 @@ function MembersSection({
           )}
         </CardContent>
       </Card>
+
+      {seats && nextSeats !== null && (
+        <PlanChangeDialog
+          title={nextSeats > seats.total ? "Add a seat?" : "Remove a seat?"}
+          confirmLabel={nextSeats > seats.total ? "Add seat" : "Remove seat"}
+          preview={() => previewOrgSeats(orgId, nextSeats)}
+          apply={async () => setSeats(await setOrgSeats(orgId, nextSeats))}
+          onClose={() => setNextSeats(null)}
+        />
+      )}
 
       <AlertDialog open={!!removeTarget} onOpenChange={(o) => !o && setRemoveTarget(null)}>
         <AlertDialogContent>

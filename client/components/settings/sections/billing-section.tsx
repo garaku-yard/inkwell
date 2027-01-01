@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api"
 import { PlanChangeDialog } from "@/components/shared/PlanChangeDialog"
 import { useToast } from "@/hooks/use-toast"
-import { createCheckout, getMyBilling, getPublicTiers } from "@/services/billing"
+import { changePlan, createCheckout, getMyBilling, getPublicTiers, previewPlanChange } from "@/services/billing"
 import type { MyBilling, SubscriptionTier } from "@/types/billing"
 
 const STATUS_LABELS: Record<MyBilling["status"], string> = {
@@ -274,11 +274,12 @@ export function BillingSection() {
 
       {switchTo && (
         <PlanChangeDialog
-          change={{ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle }}
+          preview={() => previewPlanChange({ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle })}
           title={`Switch to ${switchTo.name}?`}
           confirmLabel={`Switch to ${switchTo.name}`}
           onClose={() => setSwitchTo(null)}
-          onChanged={async () => {
+          apply={async () => {
+            await changePlan({ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle })
             toast({ title: `You're on ${switchTo.name}` })
             // The plan has already changed, so a failed refresh isn't a failed switch.
             await getMyBilling().then(setBilling).catch(() => undefined)

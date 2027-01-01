@@ -215,6 +215,10 @@ export const organizations: OrganizationStorage = {
     if (await isLocal(orgId)) throw new StorageError(LOCAL_ORG_IS_SOLO)
     return gatewayOrganizations.setSeats(orgId, seats)
   },
+  previewSeats: async (orgId, seats) => {
+    if (await isLocal(orgId)) throw new StorageError(LOCAL_ORG_IS_SOLO)
+    return gatewayOrganizations.previewSeats(orgId, seats)
+  },
 
   // Accepting an invitation is inherently an account action — there is no local
   // org to route it to, so these stay gateway-only.

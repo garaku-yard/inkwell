@@ -4,6 +4,7 @@
  * connected by role, a shared pool of org-owned projects. Distinct from a
  * personal workspace (which is a per-user category-filter bundle). */
 import { getStorage } from "@/lib/storage"
+import type { PlanChangePreview } from "@/lib/storage"
 import type { Project } from "@/services/project"
 
 export type OrgRole = "owner" | "admin" | "editor" | "viewer"
@@ -102,6 +103,10 @@ export const getOrgSeats = (orgId: string): Promise<OrgSeatInfo> =>
 
 export const setOrgSeats = (orgId: string, seats: number): Promise<OrgSeatInfo> =>
   getStorage().organizations.setSeats(orgId, seats)
+
+/** What changing the seat count would cost, without changing it. */
+export const previewOrgSeats = (orgId: string, seats: number): Promise<PlanChangePreview> =>
+  getStorage().organizations.previewSeats(orgId, seats)
 
 export const listIncomingOrgInvites = (): Promise<IncomingOrgInvite[]> =>
   getStorage().organizations.listIncomingInvites()
