@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -133,6 +134,36 @@ func (orgWorkspaces) AcceptInvite(context.Context, *workspacepb.AcceptInviteRequ
 	return &workspacepb.AcceptInviteResponse{Workspace: oldOrg}, nil
 }
 
+func (orgWorkspaces) GetWorkspace(context.Context, *workspacepb.GetWorkspaceRequest, ...grpc.CallOption) (*workspacepb.GetWorkspaceResponse, error) {
+	return &workspacepb.GetWorkspaceResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) ListMembers(context.Context, *workspacepb.ListMembersRequest, ...grpc.CallOption) (*workspacepb.ListMembersResponse, error) {
+	return &workspacepb.ListMembersResponse{Members: []*workspacepb.WorkspaceMember{
+		{UserId: "admin", Role: "admin"}, {UserId: "editor", Role: "editor"}, {UserId: "viewer", Role: "viewer"},
+	}}, nil
+}
+
+func (orgWorkspaces) UpdateWorkspace(context.Context, *workspacepb.UpdateWorkspaceRequest, ...grpc.CallOption) (*workspacepb.UpdateWorkspaceResponse, error) {
+	return &workspacepb.UpdateWorkspaceResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) EnableCategory(context.Context, *workspacepb.EnableCategoryRequest, ...grpc.CallOption) (*workspacepb.EnableCategoryResponse, error) {
+	return &workspacepb.EnableCategoryResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) DisableCategory(context.Context, *workspacepb.DisableCategoryRequest, ...grpc.CallOption) (*workspacepb.DisableCategoryResponse, error) {
+	return &workspacepb.DisableCategoryResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) InviteMember(context.Context, *workspacepb.InviteMemberRequest, ...grpc.CallOption) (*workspacepb.InviteMemberResponse, error) {
+	return &workspacepb.InviteMemberResponse{InviteToken: "t"}, nil
+}
+
+func (orgWorkspaces) UpdateMemberRole(context.Context, *workspacepb.UpdateMemberRoleRequest, ...grpc.CallOption) (*workspacepb.UpdateMemberRoleResponse, error) {
+	return &workspacepb.UpdateMemberRoleResponse{Member: &workspacepb.WorkspaceMember{}}, nil
+}
+
 func (orgWorkspaces) RemoveMember(context.Context, *workspacepb.RemoveMemberRequest, ...grpc.CallOption) (*workspacepb.RemoveMemberResponse, error) {
 	return &workspacepb.RemoveMemberResponse{}, nil
 }
@@ -159,5 +190,39 @@ func TestOldOrgWorkspacesLeavePurchasedSeatsAlone(t *testing.T) {
 	}
 	if len(billing.synced) != 0 {
 		t.Errorf("seats changed to %v, want no change", billing.synced)
+	}
+}
+
+// Knowing a workspace's id must not be enough to see or change it.
+func TestWorkspaceRoutesCheckTheCallersRole(t *testing.T) {
+	h := &WorkspaceHandler{client: orgWorkspaces{}, billingClient: &seatBilling{}}
+	everyone := []string{"owner", "admin", "editor", "viewer"}
+	managers := []string{"owner", "admin"}
+	for name, tc := range map[string]struct {
+		method, body string
+		handle       http.HandlerFunc
+		allowed      []string
+	}{
+		"get":              {http.MethodGet, "", h.GetWorkspace, everyone},
+		"list members":     {http.MethodGet, "", h.ListMembers, everyone},
+		"update":           {http.MethodPatch, `{"name":"New"}`, h.UpdateWorkspace, managers},
+		"enable category":  {http.MethodPost, "", h.EnableCategory, managers},
+		"disable category": {http.MethodDelete, "", h.DisableCategory, managers},
+		"invite":           {http.MethodPost, `{"target":"a@b.co","role":"editor"}`, h.InviteMember, managers},
+		"change role":      {http.MethodPatch, `{"role":"admin"}`, h.UpdateMemberRole, managers},
+		"remove member":    {http.MethodDelete, "", h.RemoveMember, managers},
+	} {
+		for _, user := range []string{"owner", "admin", "editor", "viewer", "stranger"} {
+			r := httptest.NewRequest(tc.method, "/", strings.NewReader(tc.body))
+			w := httptest.NewRecorder()
+			tc.handle(w, r.WithContext(contextx.WithUserID(r.Context(), user)))
+			if slices.Contains(tc.allowed, user) {
+				if w.Code >= 300 {
+					t.Errorf("%s as %s: status %d, want success: %s", name, user, w.Code, w.Body)
+				}
+			} else if w.Code != http.StatusForbidden {
+				t.Errorf("%s as %s: status %d, want 403", name, user, w.Code)
+			}
+		}
 	}
 }
