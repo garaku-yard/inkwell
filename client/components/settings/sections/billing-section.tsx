@@ -10,7 +10,16 @@ import { ApiError } from "@/lib/api"
 import { PlanChangeDialog } from "@/components/shared/PlanChangeDialog"
 import { useToast } from "@/hooks/use-toast"
 import { changePlan, createCheckout, getMyBilling, getPublicTiers, previewPlanChange } from "@/services/billing"
+import type { PlanChange } from "@/lib/storage"
 import type { MyBilling, SubscriptionTier } from "@/types/billing"
+
+/** A plan change waiting for the user to confirm its cost. */
+interface PendingChange {
+  plan: PlanChange
+  title: string
+  confirmLabel: string
+  done: string
+}
 
 const STATUS_LABELS: Record<MyBilling["status"], string> = {
   active: "Active",
@@ -71,7 +80,7 @@ export function BillingSection() {
   const [upgradingId, setUpgradingId] = useState<string | null>(null)
   const [seats, setSeats] = useState<Record<string, number>>({})
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
-  const [switchTo, setSwitchTo] = useState<SubscriptionTier | null>(null)
+  const [pending, setPending] = useState<PendingChange | null>(null)
   const { toast } = useToast()
 
   const seatsFor = (tier: SubscriptionTier) =>
@@ -105,7 +114,12 @@ export function BillingSection() {
     Promise.allSettled([getMyBilling(), getPublicTiers()])
       .then(([b, t]) => {
         if (!active) return
-        if (b.status === "fulfilled") setBilling(b.value)
+        if (b.status === "fulfilled") {
+          setBilling(b.value)
+          // Compare plans at the cycle they already pay, so switching plan doesn't
+          // also switch the cycle unless they ask for it.
+          if (b.value.billingCycle) setBillingCycle(b.value.billingCycle)
+        }
         if (t.status === "fulfilled") setTiers(t.value)
       })
       .finally(() => {
@@ -128,7 +142,22 @@ export function BillingSection() {
   const isPaid = !!billing && status !== "none" && billing.priceCents > 0
   // A checkout always starts a new subscription, so someone already paying
   // changes the plan they have instead of buying a second one.
-  const choosePlan = (tier: SubscriptionTier) => (isPaid ? setSwitchTo(tier) : handleUpgrade(tier))
+  const choosePlan = (tier: SubscriptionTier) =>
+    isPaid
+      ? setPending({
+          plan: { tierId: tier.id, seats: seatsFor(tier), billingCycle },
+          title: `Switch to ${tier.name}?`,
+          confirmLabel: `Switch to ${tier.name}`,
+          done: `You're on ${tier.name}`,
+        })
+      : handleUpgrade(tier)
+
+  const renewing = isPaid && (status === "active" || status === "trialing") && !billing.cancelAtPeriodEnd
+  const currentTier = tiers.find((t) => t.id === billing?.tierId)
+  // Only offered where the plan renews and is sold in the other cycle.
+  const otherCycle = billing?.billingCycle === "yearly" ? "monthly" : "yearly"
+  const otherPrice = otherCycle === "yearly" ? currentTier?.yearlyPriceCents : currentTier?.monthlyPriceCents
+  const canSwitchCycle = renewing && !!billing.billingCycle && !!otherPrice
   const periodEnd = formatDate(billing?.currentPeriodEnd)
 
   return (
@@ -157,8 +186,26 @@ export function BillingSection() {
                 ? "Your last payment didn't go through. Paid features stop 14 days after it was due."
                 : billing?.cancelAtPeriodEnd
                   ? `Won't renew. Access ends ${periodEnd}.`
-                  : `Renews ${periodEnd}.`}
+                  : `${billing?.billingCycle ? `Billed ${billing.billingCycle}. ` : ""}Renews ${periodEnd}.`}
             </p>
+          )}
+          {canSwitchCycle && (
+            <Button
+              className="mt-3"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setPending({
+                  // The plan and seats stay as they are.
+                  plan: { billingCycle: otherCycle },
+                  title: `Switch to ${otherCycle} billing?`,
+                  confirmLabel: `Switch to ${otherCycle}`,
+                  done: `You're billed ${otherCycle} now`,
+                })
+              }
+            >
+              Switch to {otherCycle} billing
+            </Button>
           )}
           {!isPaid && (
             <p className="text-sm text-muted-foreground mt-1">
@@ -274,15 +321,15 @@ export function BillingSection() {
         </>
       )}
 
-      {switchTo && (
+      {pending && (
         <PlanChangeDialog
-          preview={() => previewPlanChange({ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle })}
-          title={`Switch to ${switchTo.name}?`}
-          confirmLabel={`Switch to ${switchTo.name}`}
-          onClose={() => setSwitchTo(null)}
+          preview={() => previewPlanChange(pending.plan)}
+          title={pending.title}
+          confirmLabel={pending.confirmLabel}
+          onClose={() => setPending(null)}
           apply={async () => {
-            await changePlan({ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle })
-            toast({ title: `You're on ${switchTo.name}` })
+            await changePlan(pending.plan)
+            toast({ title: pending.done })
             // The plan has already changed, so a failed refresh isn't a failed switch.
             await getMyBilling().then(setBilling).catch(() => undefined)
           }}

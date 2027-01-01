@@ -839,6 +839,7 @@ type Subscription struct {
 	UpdatedAt            *common.Timestamp      `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Quantity             int32                  `protobuf:"varint,12,opt,name=quantity,proto3" json:"quantity,omitempty"`                                                // seats (per-seat tiers); 1 otherwise
 	CancelAtPeriodEnd    bool                   `protobuf:"varint,13,opt,name=cancel_at_period_end,json=cancelAtPeriodEnd,proto3" json:"cancel_at_period_end,omitempty"` // ends, rather than renews, at current_period_end
+	BillingCycle         string                 `protobuf:"bytes,14,opt,name=billing_cycle,json=billingCycle,proto3" json:"billing_cycle,omitempty"`                     // "monthly" or "yearly"
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -962,6 +963,13 @@ func (x *Subscription) GetCancelAtPeriodEnd() bool {
 		return x.CancelAtPeriodEnd
 	}
 	return false
+}
+
+func (x *Subscription) GetBillingCycle() string {
+	if x != nil {
+		return x.BillingCycle
+	}
+	return ""
 }
 
 // Payment method
@@ -4027,7 +4035,7 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\x17GetEffectiveTierRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"=\n" +
 	"\x18GetEffectiveTierResponse\x12!\n" +
-	"\x04plan\x18\x01 \x01(\v2\r.billing.PlanR\x04plan\"\xbb\x04\n" +
+	"\x04plan\x18\x01 \x01(\v2\r.billing.PlanR\x04plan\"\xe0\x04\n" +
 	"\fSubscription\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x17\n" +
@@ -4044,7 +4052,8 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\v \x01(\v2\x11.common.TimestampR\tupdatedAt\x12\x1a\n" +
 	"\bquantity\x18\f \x01(\x05R\bquantity\x12/\n" +
-	"\x14cancel_at_period_end\x18\r \x01(\bR\x11cancelAtPeriodEnd\"\xc1\x02\n" +
+	"\x14cancel_at_period_end\x18\r \x01(\bR\x11cancelAtPeriodEnd\x12#\n" +
+	"\rbilling_cycle\x18\x0e \x01(\tR\fbillingCycle\"\xc1\x02\n" +
 	"\rPaymentMethod\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
