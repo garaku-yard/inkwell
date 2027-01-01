@@ -307,16 +307,28 @@ func (h *BillingHandler) GetUserSubscription(ctx context.Context, req *billingpb
 	}, nil
 }
 
-// CancelSubscription marks a subscription to cancel at period end.
+// CancelSubscription stops the user's plan renewing.
 func (h *BillingHandler) CancelSubscription(ctx context.Context, req *billingpb.CancelSubscriptionRequest) (*billingpb.CancelSubscriptionResponse, error) {
-	subID, err := uuid.Parse(req.SubscriptionId)
+	userID, err := uuid.Parse(req.UserId)
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "invalid subscription_id")
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 	}
-	if err := h.svc.CancelSubscription(ctx, subID); err != nil {
+	if err := h.svc.CancelSubscription(ctx, userID); err != nil {
 		return nil, handleError(err)
 	}
 	return &billingpb.CancelSubscriptionResponse{}, nil
+}
+
+// ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
+func (h *BillingHandler) ResumeSubscription(ctx context.Context, req *billingpb.ResumeSubscriptionRequest) (*billingpb.ResumeSubscriptionResponse, error) {
+	userID, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	if err := h.svc.ResumeSubscription(ctx, userID); err != nil {
+		return nil, handleError(err)
+	}
+	return &billingpb.ResumeSubscriptionResponse{}, nil
 }
 
 // TrackUsage records a usage increment for a user. Called by other services
@@ -553,6 +565,7 @@ func subscriptionToProto(s *domain.UserSubscription) *billingpb.Subscription {
 		UpdatedAt:          protoTime(s.UpdatedAt),
 		CancelAtPeriodEnd:  s.CancelAtPeriodEnd,
 		BillingCycle:       s.BillingCycle,
+		Billed:             s.ExternalSubscriptionID != "",
 	}
 }
 

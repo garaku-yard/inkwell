@@ -27,6 +27,10 @@ export interface BillingStorage {
   previewPlanChange(change: PlanChange): Promise<PlanChangePreview>
   /** Changes the user's existing paid plan, charging or crediting the difference now. */
   changePlan(change: PlanChange): Promise<void>
+  /** Stops the plan renewing. It stays active until the current period ends. */
+  cancelPlan(): Promise<void>
+  /** Withdraws a cancellation before it takes effect, so the plan renews again. */
+  resumePlan(): Promise<void>
 }
 
 /** A change to an existing subscription. Omitted fields keep their current value. */

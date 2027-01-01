@@ -840,6 +840,7 @@ type Subscription struct {
 	Quantity             int32                  `protobuf:"varint,12,opt,name=quantity,proto3" json:"quantity,omitempty"`                                                // seats (per-seat tiers); 1 otherwise
 	CancelAtPeriodEnd    bool                   `protobuf:"varint,13,opt,name=cancel_at_period_end,json=cancelAtPeriodEnd,proto3" json:"cancel_at_period_end,omitempty"` // ends, rather than renews, at current_period_end
 	BillingCycle         string                 `protobuf:"bytes,14,opt,name=billing_cycle,json=billingCycle,proto3" json:"billing_cycle,omitempty"`                     // "monthly" or "yearly"
+	Billed               bool                   `protobuf:"varint,15,opt,name=billed,proto3" json:"billed,omitempty"`                                                    // charged through the payment gateway, not granted by hand
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -970,6 +971,13 @@ func (x *Subscription) GetBillingCycle() string {
 		return x.BillingCycle
 	}
 	return ""
+}
+
+func (x *Subscription) GetBilled() bool {
+	if x != nil {
+		return x.Billed
+	}
+	return false
 }
 
 // Payment method
@@ -1814,12 +1822,10 @@ func (x *UpdateSubscriptionResponse) GetSubscription() *Subscription {
 }
 
 type CancelSubscriptionRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	SubscriptionId    string                 `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
-	UserId            string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	CancelAtPeriodEnd bool                   `protobuf:"varint,3,opt,name=cancel_at_period_end,json=cancelAtPeriodEnd,proto3" json:"cancel_at_period_end,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CancelSubscriptionRequest) Reset() {
@@ -1852,13 +1858,6 @@ func (*CancelSubscriptionRequest) Descriptor() ([]byte, []int) {
 	return file_billing_billing_proto_rawDescGZIP(), []int{28}
 }
 
-func (x *CancelSubscriptionRequest) GetSubscriptionId() string {
-	if x != nil {
-		return x.SubscriptionId
-	}
-	return ""
-}
-
 func (x *CancelSubscriptionRequest) GetUserId() string {
 	if x != nil {
 		return x.UserId
@@ -1866,16 +1865,8 @@ func (x *CancelSubscriptionRequest) GetUserId() string {
 	return ""
 }
 
-func (x *CancelSubscriptionRequest) GetCancelAtPeriodEnd() bool {
-	if x != nil {
-		return x.CancelAtPeriodEnd
-	}
-	return false
-}
-
 type CancelSubscriptionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Subscription  *Subscription          `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1910,11 +1901,84 @@ func (*CancelSubscriptionResponse) Descriptor() ([]byte, []int) {
 	return file_billing_billing_proto_rawDescGZIP(), []int{29}
 }
 
-func (x *CancelSubscriptionResponse) GetSubscription() *Subscription {
+type ResumeSubscriptionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeSubscriptionRequest) Reset() {
+	*x = ResumeSubscriptionRequest{}
+	mi := &file_billing_billing_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeSubscriptionRequest) ProtoMessage() {}
+
+func (x *ResumeSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_billing_proto_msgTypes[30]
 	if x != nil {
-		return x.Subscription
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
 	}
-	return nil
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*ResumeSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_billing_billing_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ResumeSubscriptionRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ResumeSubscriptionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeSubscriptionResponse) Reset() {
+	*x = ResumeSubscriptionResponse{}
+	mi := &file_billing_billing_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeSubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeSubscriptionResponse) ProtoMessage() {}
+
+func (x *ResumeSubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_billing_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeSubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*ResumeSubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_billing_billing_proto_rawDescGZIP(), []int{31}
 }
 
 // Payment method requests/responses
@@ -1929,7 +1993,7 @@ type AddPaymentMethodRequest struct {
 
 func (x *AddPaymentMethodRequest) Reset() {
 	*x = AddPaymentMethodRequest{}
-	mi := &file_billing_billing_proto_msgTypes[30]
+	mi := &file_billing_billing_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1941,7 +2005,7 @@ func (x *AddPaymentMethodRequest) String() string {
 func (*AddPaymentMethodRequest) ProtoMessage() {}
 
 func (x *AddPaymentMethodRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[30]
+	mi := &file_billing_billing_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1954,7 +2018,7 @@ func (x *AddPaymentMethodRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPaymentMethodRequest.ProtoReflect.Descriptor instead.
 func (*AddPaymentMethodRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{30}
+	return file_billing_billing_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AddPaymentMethodRequest) GetUserId() string {
@@ -1987,7 +2051,7 @@ type AddPaymentMethodResponse struct {
 
 func (x *AddPaymentMethodResponse) Reset() {
 	*x = AddPaymentMethodResponse{}
-	mi := &file_billing_billing_proto_msgTypes[31]
+	mi := &file_billing_billing_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1999,7 +2063,7 @@ func (x *AddPaymentMethodResponse) String() string {
 func (*AddPaymentMethodResponse) ProtoMessage() {}
 
 func (x *AddPaymentMethodResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[31]
+	mi := &file_billing_billing_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2012,7 +2076,7 @@ func (x *AddPaymentMethodResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddPaymentMethodResponse.ProtoReflect.Descriptor instead.
 func (*AddPaymentMethodResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{31}
+	return file_billing_billing_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *AddPaymentMethodResponse) GetPaymentMethod() *PaymentMethod {
@@ -2031,7 +2095,7 @@ type GetUserPaymentMethodsRequest struct {
 
 func (x *GetUserPaymentMethodsRequest) Reset() {
 	*x = GetUserPaymentMethodsRequest{}
-	mi := &file_billing_billing_proto_msgTypes[32]
+	mi := &file_billing_billing_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2043,7 +2107,7 @@ func (x *GetUserPaymentMethodsRequest) String() string {
 func (*GetUserPaymentMethodsRequest) ProtoMessage() {}
 
 func (x *GetUserPaymentMethodsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[32]
+	mi := &file_billing_billing_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2056,7 +2120,7 @@ func (x *GetUserPaymentMethodsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserPaymentMethodsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserPaymentMethodsRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{32}
+	return file_billing_billing_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetUserPaymentMethodsRequest) GetUserId() string {
@@ -2075,7 +2139,7 @@ type GetUserPaymentMethodsResponse struct {
 
 func (x *GetUserPaymentMethodsResponse) Reset() {
 	*x = GetUserPaymentMethodsResponse{}
-	mi := &file_billing_billing_proto_msgTypes[33]
+	mi := &file_billing_billing_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2087,7 +2151,7 @@ func (x *GetUserPaymentMethodsResponse) String() string {
 func (*GetUserPaymentMethodsResponse) ProtoMessage() {}
 
 func (x *GetUserPaymentMethodsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[33]
+	mi := &file_billing_billing_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2100,7 +2164,7 @@ func (x *GetUserPaymentMethodsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserPaymentMethodsResponse.ProtoReflect.Descriptor instead.
 func (*GetUserPaymentMethodsResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{33}
+	return file_billing_billing_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetUserPaymentMethodsResponse) GetPaymentMethods() []*PaymentMethod {
@@ -2120,7 +2184,7 @@ type DeletePaymentMethodRequest struct {
 
 func (x *DeletePaymentMethodRequest) Reset() {
 	*x = DeletePaymentMethodRequest{}
-	mi := &file_billing_billing_proto_msgTypes[34]
+	mi := &file_billing_billing_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +2196,7 @@ func (x *DeletePaymentMethodRequest) String() string {
 func (*DeletePaymentMethodRequest) ProtoMessage() {}
 
 func (x *DeletePaymentMethodRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[34]
+	mi := &file_billing_billing_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +2209,7 @@ func (x *DeletePaymentMethodRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePaymentMethodRequest.ProtoReflect.Descriptor instead.
 func (*DeletePaymentMethodRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{34}
+	return file_billing_billing_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DeletePaymentMethodRequest) GetPaymentMethodId() string {
@@ -2171,7 +2235,7 @@ type DeletePaymentMethodResponse struct {
 
 func (x *DeletePaymentMethodResponse) Reset() {
 	*x = DeletePaymentMethodResponse{}
-	mi := &file_billing_billing_proto_msgTypes[35]
+	mi := &file_billing_billing_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2183,7 +2247,7 @@ func (x *DeletePaymentMethodResponse) String() string {
 func (*DeletePaymentMethodResponse) ProtoMessage() {}
 
 func (x *DeletePaymentMethodResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[35]
+	mi := &file_billing_billing_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2196,7 +2260,7 @@ func (x *DeletePaymentMethodResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePaymentMethodResponse.ProtoReflect.Descriptor instead.
 func (*DeletePaymentMethodResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{35}
+	return file_billing_billing_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DeletePaymentMethodResponse) GetSuccess() bool {
@@ -2217,7 +2281,7 @@ type GetUserInvoicesRequest struct {
 
 func (x *GetUserInvoicesRequest) Reset() {
 	*x = GetUserInvoicesRequest{}
-	mi := &file_billing_billing_proto_msgTypes[36]
+	mi := &file_billing_billing_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2229,7 +2293,7 @@ func (x *GetUserInvoicesRequest) String() string {
 func (*GetUserInvoicesRequest) ProtoMessage() {}
 
 func (x *GetUserInvoicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[36]
+	mi := &file_billing_billing_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2242,7 +2306,7 @@ func (x *GetUserInvoicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserInvoicesRequest.ProtoReflect.Descriptor instead.
 func (*GetUserInvoicesRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{36}
+	return file_billing_billing_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetUserInvoicesRequest) GetUserId() string {
@@ -2269,7 +2333,7 @@ type GetUserInvoicesResponse struct {
 
 func (x *GetUserInvoicesResponse) Reset() {
 	*x = GetUserInvoicesResponse{}
-	mi := &file_billing_billing_proto_msgTypes[37]
+	mi := &file_billing_billing_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2281,7 +2345,7 @@ func (x *GetUserInvoicesResponse) String() string {
 func (*GetUserInvoicesResponse) ProtoMessage() {}
 
 func (x *GetUserInvoicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[37]
+	mi := &file_billing_billing_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2294,7 +2358,7 @@ func (x *GetUserInvoicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserInvoicesResponse.ProtoReflect.Descriptor instead.
 func (*GetUserInvoicesResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{37}
+	return file_billing_billing_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetUserInvoicesResponse) GetInvoices() []*Invoice {
@@ -2321,7 +2385,7 @@ type GetInvoiceRequest struct {
 
 func (x *GetInvoiceRequest) Reset() {
 	*x = GetInvoiceRequest{}
-	mi := &file_billing_billing_proto_msgTypes[38]
+	mi := &file_billing_billing_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2397,7 @@ func (x *GetInvoiceRequest) String() string {
 func (*GetInvoiceRequest) ProtoMessage() {}
 
 func (x *GetInvoiceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[38]
+	mi := &file_billing_billing_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2410,7 @@ func (x *GetInvoiceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvoiceRequest.ProtoReflect.Descriptor instead.
 func (*GetInvoiceRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{38}
+	return file_billing_billing_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetInvoiceRequest) GetInvoiceId() string {
@@ -2372,7 +2436,7 @@ type GetInvoiceResponse struct {
 
 func (x *GetInvoiceResponse) Reset() {
 	*x = GetInvoiceResponse{}
-	mi := &file_billing_billing_proto_msgTypes[39]
+	mi := &file_billing_billing_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2384,7 +2448,7 @@ func (x *GetInvoiceResponse) String() string {
 func (*GetInvoiceResponse) ProtoMessage() {}
 
 func (x *GetInvoiceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[39]
+	mi := &file_billing_billing_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2461,7 @@ func (x *GetInvoiceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvoiceResponse.ProtoReflect.Descriptor instead.
 func (*GetInvoiceResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{39}
+	return file_billing_billing_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetInvoiceResponse) GetInvoice() *Invoice {
@@ -2420,7 +2484,7 @@ type TrackUsageRequest struct {
 
 func (x *TrackUsageRequest) Reset() {
 	*x = TrackUsageRequest{}
-	mi := &file_billing_billing_proto_msgTypes[40]
+	mi := &file_billing_billing_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2432,7 +2496,7 @@ func (x *TrackUsageRequest) String() string {
 func (*TrackUsageRequest) ProtoMessage() {}
 
 func (x *TrackUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[40]
+	mi := &file_billing_billing_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2445,7 +2509,7 @@ func (x *TrackUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackUsageRequest.ProtoReflect.Descriptor instead.
 func (*TrackUsageRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{40}
+	return file_billing_billing_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *TrackUsageRequest) GetUserId() string {
@@ -2485,7 +2549,7 @@ type TrackUsageResponse struct {
 
 func (x *TrackUsageResponse) Reset() {
 	*x = TrackUsageResponse{}
-	mi := &file_billing_billing_proto_msgTypes[41]
+	mi := &file_billing_billing_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2497,7 +2561,7 @@ func (x *TrackUsageResponse) String() string {
 func (*TrackUsageResponse) ProtoMessage() {}
 
 func (x *TrackUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[41]
+	mi := &file_billing_billing_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2510,7 +2574,7 @@ func (x *TrackUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackUsageResponse.ProtoReflect.Descriptor instead.
 func (*TrackUsageResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{41}
+	return file_billing_billing_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *TrackUsageResponse) GetSuccess() bool {
@@ -2532,7 +2596,7 @@ type GetUserUsageRequest struct {
 
 func (x *GetUserUsageRequest) Reset() {
 	*x = GetUserUsageRequest{}
-	mi := &file_billing_billing_proto_msgTypes[42]
+	mi := &file_billing_billing_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2544,7 +2608,7 @@ func (x *GetUserUsageRequest) String() string {
 func (*GetUserUsageRequest) ProtoMessage() {}
 
 func (x *GetUserUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[42]
+	mi := &file_billing_billing_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2557,7 +2621,7 @@ func (x *GetUserUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetUserUsageRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{42}
+	return file_billing_billing_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetUserUsageRequest) GetUserId() string {
@@ -2597,7 +2661,7 @@ type GetUserUsageResponse struct {
 
 func (x *GetUserUsageResponse) Reset() {
 	*x = GetUserUsageResponse{}
-	mi := &file_billing_billing_proto_msgTypes[43]
+	mi := &file_billing_billing_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2609,7 +2673,7 @@ func (x *GetUserUsageResponse) String() string {
 func (*GetUserUsageResponse) ProtoMessage() {}
 
 func (x *GetUserUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[43]
+	mi := &file_billing_billing_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2622,7 +2686,7 @@ func (x *GetUserUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetUserUsageResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{43}
+	return file_billing_billing_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetUserUsageResponse) GetUsage() []*Usage {
@@ -2642,7 +2706,7 @@ type GetMonthlyUsageRequest struct {
 
 func (x *GetMonthlyUsageRequest) Reset() {
 	*x = GetMonthlyUsageRequest{}
-	mi := &file_billing_billing_proto_msgTypes[44]
+	mi := &file_billing_billing_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2654,7 +2718,7 @@ func (x *GetMonthlyUsageRequest) String() string {
 func (*GetMonthlyUsageRequest) ProtoMessage() {}
 
 func (x *GetMonthlyUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[44]
+	mi := &file_billing_billing_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2667,7 +2731,7 @@ func (x *GetMonthlyUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMonthlyUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetMonthlyUsageRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{44}
+	return file_billing_billing_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetMonthlyUsageRequest) GetUserId() string {
@@ -2693,7 +2757,7 @@ type GetMonthlyUsageResponse struct {
 
 func (x *GetMonthlyUsageResponse) Reset() {
 	*x = GetMonthlyUsageResponse{}
-	mi := &file_billing_billing_proto_msgTypes[45]
+	mi := &file_billing_billing_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2705,7 +2769,7 @@ func (x *GetMonthlyUsageResponse) String() string {
 func (*GetMonthlyUsageResponse) ProtoMessage() {}
 
 func (x *GetMonthlyUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[45]
+	mi := &file_billing_billing_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2718,7 +2782,7 @@ func (x *GetMonthlyUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMonthlyUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetMonthlyUsageResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{45}
+	return file_billing_billing_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetMonthlyUsageResponse) GetUsed() int64 {
@@ -2742,7 +2806,7 @@ type GetBatchUsageRequest struct {
 
 func (x *GetBatchUsageRequest) Reset() {
 	*x = GetBatchUsageRequest{}
-	mi := &file_billing_billing_proto_msgTypes[46]
+	mi := &file_billing_billing_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2754,7 +2818,7 @@ func (x *GetBatchUsageRequest) String() string {
 func (*GetBatchUsageRequest) ProtoMessage() {}
 
 func (x *GetBatchUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[46]
+	mi := &file_billing_billing_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2767,7 +2831,7 @@ func (x *GetBatchUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBatchUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetBatchUsageRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{46}
+	return file_billing_billing_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetBatchUsageRequest) GetUserIds() []string {
@@ -2797,7 +2861,7 @@ type BatchUsageEntry struct {
 
 func (x *BatchUsageEntry) Reset() {
 	*x = BatchUsageEntry{}
-	mi := &file_billing_billing_proto_msgTypes[47]
+	mi := &file_billing_billing_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2809,7 +2873,7 @@ func (x *BatchUsageEntry) String() string {
 func (*BatchUsageEntry) ProtoMessage() {}
 
 func (x *BatchUsageEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[47]
+	mi := &file_billing_billing_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2822,7 +2886,7 @@ func (x *BatchUsageEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchUsageEntry.ProtoReflect.Descriptor instead.
 func (*BatchUsageEntry) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{47}
+	return file_billing_billing_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *BatchUsageEntry) GetUserId() string {
@@ -2855,7 +2919,7 @@ type GetBatchUsageResponse struct {
 
 func (x *GetBatchUsageResponse) Reset() {
 	*x = GetBatchUsageResponse{}
-	mi := &file_billing_billing_proto_msgTypes[48]
+	mi := &file_billing_billing_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2867,7 +2931,7 @@ func (x *GetBatchUsageResponse) String() string {
 func (*GetBatchUsageResponse) ProtoMessage() {}
 
 func (x *GetBatchUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[48]
+	mi := &file_billing_billing_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2880,7 +2944,7 @@ func (x *GetBatchUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBatchUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetBatchUsageResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{48}
+	return file_billing_billing_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetBatchUsageResponse) GetEntries() []*BatchUsageEntry {
@@ -2903,7 +2967,7 @@ type CreateCheckoutRequest struct {
 
 func (x *CreateCheckoutRequest) Reset() {
 	*x = CreateCheckoutRequest{}
-	mi := &file_billing_billing_proto_msgTypes[49]
+	mi := &file_billing_billing_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2915,7 +2979,7 @@ func (x *CreateCheckoutRequest) String() string {
 func (*CreateCheckoutRequest) ProtoMessage() {}
 
 func (x *CreateCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[49]
+	mi := &file_billing_billing_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2928,7 +2992,7 @@ func (x *CreateCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*CreateCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{49}
+	return file_billing_billing_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *CreateCheckoutRequest) GetUserId() string {
@@ -2968,7 +3032,7 @@ type CreateCheckoutResponse struct {
 
 func (x *CreateCheckoutResponse) Reset() {
 	*x = CreateCheckoutResponse{}
-	mi := &file_billing_billing_proto_msgTypes[50]
+	mi := &file_billing_billing_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +3044,7 @@ func (x *CreateCheckoutResponse) String() string {
 func (*CreateCheckoutResponse) ProtoMessage() {}
 
 func (x *CreateCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[50]
+	mi := &file_billing_billing_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +3057,7 @@ func (x *CreateCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*CreateCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{50}
+	return file_billing_billing_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CreateCheckoutResponse) GetCheckoutUrl() string {
@@ -3017,7 +3081,7 @@ type PreviewPlanChangeRequest struct {
 
 func (x *PreviewPlanChangeRequest) Reset() {
 	*x = PreviewPlanChangeRequest{}
-	mi := &file_billing_billing_proto_msgTypes[51]
+	mi := &file_billing_billing_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3029,7 +3093,7 @@ func (x *PreviewPlanChangeRequest) String() string {
 func (*PreviewPlanChangeRequest) ProtoMessage() {}
 
 func (x *PreviewPlanChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[51]
+	mi := &file_billing_billing_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3042,7 +3106,7 @@ func (x *PreviewPlanChangeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanChangeRequest.ProtoReflect.Descriptor instead.
 func (*PreviewPlanChangeRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{51}
+	return file_billing_billing_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PreviewPlanChangeRequest) GetUserId() string {
@@ -3087,7 +3151,7 @@ type PreviewPlanChangeResponse struct {
 
 func (x *PreviewPlanChangeResponse) Reset() {
 	*x = PreviewPlanChangeResponse{}
-	mi := &file_billing_billing_proto_msgTypes[52]
+	mi := &file_billing_billing_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3099,7 +3163,7 @@ func (x *PreviewPlanChangeResponse) String() string {
 func (*PreviewPlanChangeResponse) ProtoMessage() {}
 
 func (x *PreviewPlanChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[52]
+	mi := &file_billing_billing_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3112,7 +3176,7 @@ func (x *PreviewPlanChangeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewPlanChangeResponse.ProtoReflect.Descriptor instead.
 func (*PreviewPlanChangeResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{52}
+	return file_billing_billing_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *PreviewPlanChangeResponse) GetDueNowCents() int64 {
@@ -3162,7 +3226,7 @@ type ChangePlanRequest struct {
 
 func (x *ChangePlanRequest) Reset() {
 	*x = ChangePlanRequest{}
-	mi := &file_billing_billing_proto_msgTypes[53]
+	mi := &file_billing_billing_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3174,7 +3238,7 @@ func (x *ChangePlanRequest) String() string {
 func (*ChangePlanRequest) ProtoMessage() {}
 
 func (x *ChangePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[53]
+	mi := &file_billing_billing_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3187,7 +3251,7 @@ func (x *ChangePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePlanRequest.ProtoReflect.Descriptor instead.
 func (*ChangePlanRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{53}
+	return file_billing_billing_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ChangePlanRequest) GetUserId() string {
@@ -3226,7 +3290,7 @@ type ChangePlanResponse struct {
 
 func (x *ChangePlanResponse) Reset() {
 	*x = ChangePlanResponse{}
-	mi := &file_billing_billing_proto_msgTypes[54]
+	mi := &file_billing_billing_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3238,7 +3302,7 @@ func (x *ChangePlanResponse) String() string {
 func (*ChangePlanResponse) ProtoMessage() {}
 
 func (x *ChangePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[54]
+	mi := &file_billing_billing_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3251,7 +3315,7 @@ func (x *ChangePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePlanResponse.ProtoReflect.Descriptor instead.
 func (*ChangePlanResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{54}
+	return file_billing_billing_proto_rawDescGZIP(), []int{56}
 }
 
 type SyncSeatsRequest struct {
@@ -3264,7 +3328,7 @@ type SyncSeatsRequest struct {
 
 func (x *SyncSeatsRequest) Reset() {
 	*x = SyncSeatsRequest{}
-	mi := &file_billing_billing_proto_msgTypes[55]
+	mi := &file_billing_billing_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3276,7 +3340,7 @@ func (x *SyncSeatsRequest) String() string {
 func (*SyncSeatsRequest) ProtoMessage() {}
 
 func (x *SyncSeatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[55]
+	mi := &file_billing_billing_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3289,7 +3353,7 @@ func (x *SyncSeatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncSeatsRequest.ProtoReflect.Descriptor instead.
 func (*SyncSeatsRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{55}
+	return file_billing_billing_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SyncSeatsRequest) GetUserId() string {
@@ -3314,7 +3378,7 @@ type SyncSeatsResponse struct {
 
 func (x *SyncSeatsResponse) Reset() {
 	*x = SyncSeatsResponse{}
-	mi := &file_billing_billing_proto_msgTypes[56]
+	mi := &file_billing_billing_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3326,7 +3390,7 @@ func (x *SyncSeatsResponse) String() string {
 func (*SyncSeatsResponse) ProtoMessage() {}
 
 func (x *SyncSeatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[56]
+	mi := &file_billing_billing_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3339,7 +3403,7 @@ func (x *SyncSeatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncSeatsResponse.ProtoReflect.Descriptor instead.
 func (*SyncSeatsResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{56}
+	return file_billing_billing_proto_rawDescGZIP(), []int{58}
 }
 
 // Webhook handling — the gateway forwards the raw request body and signature
@@ -3355,7 +3419,7 @@ type ProcessWebhookRequest struct {
 
 func (x *ProcessWebhookRequest) Reset() {
 	*x = ProcessWebhookRequest{}
-	mi := &file_billing_billing_proto_msgTypes[57]
+	mi := &file_billing_billing_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3367,7 +3431,7 @@ func (x *ProcessWebhookRequest) String() string {
 func (*ProcessWebhookRequest) ProtoMessage() {}
 
 func (x *ProcessWebhookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[57]
+	mi := &file_billing_billing_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3380,7 +3444,7 @@ func (x *ProcessWebhookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessWebhookRequest.ProtoReflect.Descriptor instead.
 func (*ProcessWebhookRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{57}
+	return file_billing_billing_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ProcessWebhookRequest) GetProvider() string {
@@ -3414,7 +3478,7 @@ type ProcessWebhookResponse struct {
 
 func (x *ProcessWebhookResponse) Reset() {
 	*x = ProcessWebhookResponse{}
-	mi := &file_billing_billing_proto_msgTypes[58]
+	mi := &file_billing_billing_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3426,7 +3490,7 @@ func (x *ProcessWebhookResponse) String() string {
 func (*ProcessWebhookResponse) ProtoMessage() {}
 
 func (x *ProcessWebhookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[58]
+	mi := &file_billing_billing_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3439,7 +3503,7 @@ func (x *ProcessWebhookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessWebhookResponse.ProtoReflect.Descriptor instead.
 func (*ProcessWebhookResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{58}
+	return file_billing_billing_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ProcessWebhookResponse) GetSuccess() bool {
@@ -3465,7 +3529,7 @@ type GetBillingAnalyticsRequest struct {
 
 func (x *GetBillingAnalyticsRequest) Reset() {
 	*x = GetBillingAnalyticsRequest{}
-	mi := &file_billing_billing_proto_msgTypes[59]
+	mi := &file_billing_billing_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3477,7 +3541,7 @@ func (x *GetBillingAnalyticsRequest) String() string {
 func (*GetBillingAnalyticsRequest) ProtoMessage() {}
 
 func (x *GetBillingAnalyticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[59]
+	mi := &file_billing_billing_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3490,7 +3554,7 @@ func (x *GetBillingAnalyticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBillingAnalyticsRequest.ProtoReflect.Descriptor instead.
 func (*GetBillingAnalyticsRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{59}
+	return file_billing_billing_proto_rawDescGZIP(), []int{61}
 }
 
 type TierDistributionEntry struct {
@@ -3504,7 +3568,7 @@ type TierDistributionEntry struct {
 
 func (x *TierDistributionEntry) Reset() {
 	*x = TierDistributionEntry{}
-	mi := &file_billing_billing_proto_msgTypes[60]
+	mi := &file_billing_billing_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3516,7 +3580,7 @@ func (x *TierDistributionEntry) String() string {
 func (*TierDistributionEntry) ProtoMessage() {}
 
 func (x *TierDistributionEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[60]
+	mi := &file_billing_billing_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3529,7 +3593,7 @@ func (x *TierDistributionEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TierDistributionEntry.ProtoReflect.Descriptor instead.
 func (*TierDistributionEntry) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{60}
+	return file_billing_billing_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *TierDistributionEntry) GetTierId() string {
@@ -3565,7 +3629,7 @@ type RevenueByTierEntry struct {
 
 func (x *RevenueByTierEntry) Reset() {
 	*x = RevenueByTierEntry{}
-	mi := &file_billing_billing_proto_msgTypes[61]
+	mi := &file_billing_billing_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3577,7 +3641,7 @@ func (x *RevenueByTierEntry) String() string {
 func (*RevenueByTierEntry) ProtoMessage() {}
 
 func (x *RevenueByTierEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[61]
+	mi := &file_billing_billing_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3590,7 +3654,7 @@ func (x *RevenueByTierEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevenueByTierEntry.ProtoReflect.Descriptor instead.
 func (*RevenueByTierEntry) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{61}
+	return file_billing_billing_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RevenueByTierEntry) GetTierId() string {
@@ -3632,7 +3696,7 @@ type GetBillingAnalyticsResponse struct {
 
 func (x *GetBillingAnalyticsResponse) Reset() {
 	*x = GetBillingAnalyticsResponse{}
-	mi := &file_billing_billing_proto_msgTypes[62]
+	mi := &file_billing_billing_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3644,7 +3708,7 @@ func (x *GetBillingAnalyticsResponse) String() string {
 func (*GetBillingAnalyticsResponse) ProtoMessage() {}
 
 func (x *GetBillingAnalyticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[62]
+	mi := &file_billing_billing_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3657,7 +3721,7 @@ func (x *GetBillingAnalyticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBillingAnalyticsResponse.ProtoReflect.Descriptor instead.
 func (*GetBillingAnalyticsResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{62}
+	return file_billing_billing_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *GetBillingAnalyticsResponse) GetMrr() float64 {
@@ -3706,7 +3770,7 @@ type ListAllSubscriptionsRequest struct {
 
 func (x *ListAllSubscriptionsRequest) Reset() {
 	*x = ListAllSubscriptionsRequest{}
-	mi := &file_billing_billing_proto_msgTypes[63]
+	mi := &file_billing_billing_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3718,7 +3782,7 @@ func (x *ListAllSubscriptionsRequest) String() string {
 func (*ListAllSubscriptionsRequest) ProtoMessage() {}
 
 func (x *ListAllSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[63]
+	mi := &file_billing_billing_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3731,7 +3795,7 @@ func (x *ListAllSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListAllSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{63}
+	return file_billing_billing_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ListAllSubscriptionsRequest) GetOffset() int32 {
@@ -3765,7 +3829,7 @@ type ListAllSubscriptionsResponse struct {
 
 func (x *ListAllSubscriptionsResponse) Reset() {
 	*x = ListAllSubscriptionsResponse{}
-	mi := &file_billing_billing_proto_msgTypes[64]
+	mi := &file_billing_billing_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3777,7 +3841,7 @@ func (x *ListAllSubscriptionsResponse) String() string {
 func (*ListAllSubscriptionsResponse) ProtoMessage() {}
 
 func (x *ListAllSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[64]
+	mi := &file_billing_billing_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3790,7 +3854,7 @@ func (x *ListAllSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListAllSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{64}
+	return file_billing_billing_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ListAllSubscriptionsResponse) GetSubscriptions() []*Subscription {
@@ -3823,7 +3887,7 @@ type PaymentGateway struct {
 
 func (x *PaymentGateway) Reset() {
 	*x = PaymentGateway{}
-	mi := &file_billing_billing_proto_msgTypes[65]
+	mi := &file_billing_billing_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3835,7 +3899,7 @@ func (x *PaymentGateway) String() string {
 func (*PaymentGateway) ProtoMessage() {}
 
 func (x *PaymentGateway) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[65]
+	mi := &file_billing_billing_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3848,7 +3912,7 @@ func (x *PaymentGateway) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentGateway.ProtoReflect.Descriptor instead.
 func (*PaymentGateway) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{65}
+	return file_billing_billing_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *PaymentGateway) GetId() string {
@@ -3901,7 +3965,7 @@ type ListGatewaysRequest struct {
 
 func (x *ListGatewaysRequest) Reset() {
 	*x = ListGatewaysRequest{}
-	mi := &file_billing_billing_proto_msgTypes[66]
+	mi := &file_billing_billing_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3913,7 +3977,7 @@ func (x *ListGatewaysRequest) String() string {
 func (*ListGatewaysRequest) ProtoMessage() {}
 
 func (x *ListGatewaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[66]
+	mi := &file_billing_billing_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3926,7 +3990,7 @@ func (x *ListGatewaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGatewaysRequest.ProtoReflect.Descriptor instead.
 func (*ListGatewaysRequest) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{66}
+	return file_billing_billing_proto_rawDescGZIP(), []int{68}
 }
 
 type ListGatewaysResponse struct {
@@ -3938,7 +4002,7 @@ type ListGatewaysResponse struct {
 
 func (x *ListGatewaysResponse) Reset() {
 	*x = ListGatewaysResponse{}
-	mi := &file_billing_billing_proto_msgTypes[67]
+	mi := &file_billing_billing_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3950,7 +4014,7 @@ func (x *ListGatewaysResponse) String() string {
 func (*ListGatewaysResponse) ProtoMessage() {}
 
 func (x *ListGatewaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_billing_billing_proto_msgTypes[67]
+	mi := &file_billing_billing_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3963,7 +4027,7 @@ func (x *ListGatewaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGatewaysResponse.ProtoReflect.Descriptor instead.
 func (*ListGatewaysResponse) Descriptor() ([]byte, []int) {
-	return file_billing_billing_proto_rawDescGZIP(), []int{67}
+	return file_billing_billing_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *ListGatewaysResponse) GetGateways() []*PaymentGateway {
@@ -4035,7 +4099,7 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\x17GetEffectiveTierRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"=\n" +
 	"\x18GetEffectiveTierResponse\x12!\n" +
-	"\x04plan\x18\x01 \x01(\v2\r.billing.PlanR\x04plan\"\xe0\x04\n" +
+	"\x04plan\x18\x01 \x01(\v2\r.billing.PlanR\x04plan\"\xf8\x04\n" +
 	"\fSubscription\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x17\n" +
@@ -4053,7 +4117,8 @@ const file_billing_billing_proto_rawDesc = "" +
 	"updated_at\x18\v \x01(\v2\x11.common.TimestampR\tupdatedAt\x12\x1a\n" +
 	"\bquantity\x18\f \x01(\x05R\bquantity\x12/\n" +
 	"\x14cancel_at_period_end\x18\r \x01(\bR\x11cancelAtPeriodEnd\x12#\n" +
-	"\rbilling_cycle\x18\x0e \x01(\tR\fbillingCycle\"\xc1\x02\n" +
+	"\rbilling_cycle\x18\x0e \x01(\tR\fbillingCycle\x12\x16\n" +
+	"\x06billed\x18\x0f \x01(\bR\x06billed\"\xc1\x02\n" +
 	"\rPaymentMethod\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
@@ -4124,13 +4189,13 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\vnew_plan_id\x18\x03 \x01(\tH\x00R\tnewPlanId\x88\x01\x01B\x0e\n" +
 	"\f_new_plan_id\"W\n" +
 	"\x1aUpdateSubscriptionResponse\x129\n" +
-	"\fsubscription\x18\x01 \x01(\v2\x15.billing.SubscriptionR\fsubscription\"\x8e\x01\n" +
-	"\x19CancelSubscriptionRequest\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\x12/\n" +
-	"\x14cancel_at_period_end\x18\x03 \x01(\bR\x11cancelAtPeriodEnd\"W\n" +
-	"\x1aCancelSubscriptionResponse\x129\n" +
-	"\fsubscription\x18\x01 \x01(\v2\x15.billing.SubscriptionR\fsubscription\"\x91\x01\n" +
+	"\fsubscription\x18\x01 \x01(\v2\x15.billing.SubscriptionR\fsubscription\"@\n" +
+	"\x19CancelSubscriptionRequest\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userIdJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04\"\"\n" +
+	"\x1aCancelSubscriptionResponseJ\x04\b\x01\x10\x02\"4\n" +
+	"\x19ResumeSubscriptionRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x1c\n" +
+	"\x1aResumeSubscriptionResponse\"\x91\x01\n" +
 	"\x17AddPaymentMethodRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x127\n" +
 	"\x18stripe_payment_method_id\x18\x02 \x01(\tR\x15stripePaymentMethodId\x12$\n" +
@@ -4267,7 +4332,7 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\ttest_mode\x18\x06 \x01(\bR\btestMode\"\x15\n" +
 	"\x13ListGatewaysRequest\"K\n" +
 	"\x14ListGatewaysResponse\x123\n" +
-	"\bgateways\x18\x01 \x03(\v2\x17.billing.PaymentGatewayR\bgateways2\xf1\x12\n" +
+	"\bgateways\x18\x01 \x03(\v2\x17.billing.PaymentGatewayR\bgateways2\xd0\x13\n" +
 	"\x0eBillingService\x12?\n" +
 	"\bGetPlans\x12\x18.billing.GetPlansRequest\x1a\x19.billing.GetPlansResponse\x12<\n" +
 	"\aGetPlan\x12\x17.billing.GetPlanRequest\x1a\x18.billing.GetPlanResponse\x12W\n" +
@@ -4289,7 +4354,8 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\tSyncSeats\x12\x19.billing.SyncSeatsRequest\x1a\x1a.billing.SyncSeatsResponse\x12`\n" +
 	"\x13GetUserSubscription\x12#.billing.GetUserSubscriptionRequest\x1a$.billing.GetUserSubscriptionResponse\x12]\n" +
 	"\x12UpdateSubscription\x12\".billing.UpdateSubscriptionRequest\x1a#.billing.UpdateSubscriptionResponse\x12]\n" +
-	"\x12CancelSubscription\x12\".billing.CancelSubscriptionRequest\x1a#.billing.CancelSubscriptionResponse\x12W\n" +
+	"\x12CancelSubscription\x12\".billing.CancelSubscriptionRequest\x1a#.billing.CancelSubscriptionResponse\x12]\n" +
+	"\x12ResumeSubscription\x12\".billing.ResumeSubscriptionRequest\x1a#.billing.ResumeSubscriptionResponse\x12W\n" +
 	"\x10AddPaymentMethod\x12 .billing.AddPaymentMethodRequest\x1a!.billing.AddPaymentMethodResponse\x12f\n" +
 	"\x15GetUserPaymentMethods\x12%.billing.GetUserPaymentMethodsRequest\x1a&.billing.GetUserPaymentMethodsResponse\x12`\n" +
 	"\x13DeletePaymentMethod\x12#.billing.DeletePaymentMethodRequest\x1a$.billing.DeletePaymentMethodResponse\x12T\n" +
@@ -4317,7 +4383,7 @@ func file_billing_billing_proto_rawDescGZIP() []byte {
 	return file_billing_billing_proto_rawDescData
 }
 
-var file_billing_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
+var file_billing_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
 var file_billing_billing_proto_goTypes = []any{
 	(*Plan)(nil),                          // 0: billing.Plan
 	(*SubscriptionTier)(nil),              // 1: billing.SubscriptionTier
@@ -4349,126 +4415,128 @@ var file_billing_billing_proto_goTypes = []any{
 	(*UpdateSubscriptionResponse)(nil),    // 27: billing.UpdateSubscriptionResponse
 	(*CancelSubscriptionRequest)(nil),     // 28: billing.CancelSubscriptionRequest
 	(*CancelSubscriptionResponse)(nil),    // 29: billing.CancelSubscriptionResponse
-	(*AddPaymentMethodRequest)(nil),       // 30: billing.AddPaymentMethodRequest
-	(*AddPaymentMethodResponse)(nil),      // 31: billing.AddPaymentMethodResponse
-	(*GetUserPaymentMethodsRequest)(nil),  // 32: billing.GetUserPaymentMethodsRequest
-	(*GetUserPaymentMethodsResponse)(nil), // 33: billing.GetUserPaymentMethodsResponse
-	(*DeletePaymentMethodRequest)(nil),    // 34: billing.DeletePaymentMethodRequest
-	(*DeletePaymentMethodResponse)(nil),   // 35: billing.DeletePaymentMethodResponse
-	(*GetUserInvoicesRequest)(nil),        // 36: billing.GetUserInvoicesRequest
-	(*GetUserInvoicesResponse)(nil),       // 37: billing.GetUserInvoicesResponse
-	(*GetInvoiceRequest)(nil),             // 38: billing.GetInvoiceRequest
-	(*GetInvoiceResponse)(nil),            // 39: billing.GetInvoiceResponse
-	(*TrackUsageRequest)(nil),             // 40: billing.TrackUsageRequest
-	(*TrackUsageResponse)(nil),            // 41: billing.TrackUsageResponse
-	(*GetUserUsageRequest)(nil),           // 42: billing.GetUserUsageRequest
-	(*GetUserUsageResponse)(nil),          // 43: billing.GetUserUsageResponse
-	(*GetMonthlyUsageRequest)(nil),        // 44: billing.GetMonthlyUsageRequest
-	(*GetMonthlyUsageResponse)(nil),       // 45: billing.GetMonthlyUsageResponse
-	(*GetBatchUsageRequest)(nil),          // 46: billing.GetBatchUsageRequest
-	(*BatchUsageEntry)(nil),               // 47: billing.BatchUsageEntry
-	(*GetBatchUsageResponse)(nil),         // 48: billing.GetBatchUsageResponse
-	(*CreateCheckoutRequest)(nil),         // 49: billing.CreateCheckoutRequest
-	(*CreateCheckoutResponse)(nil),        // 50: billing.CreateCheckoutResponse
-	(*PreviewPlanChangeRequest)(nil),      // 51: billing.PreviewPlanChangeRequest
-	(*PreviewPlanChangeResponse)(nil),     // 52: billing.PreviewPlanChangeResponse
-	(*ChangePlanRequest)(nil),             // 53: billing.ChangePlanRequest
-	(*ChangePlanResponse)(nil),            // 54: billing.ChangePlanResponse
-	(*SyncSeatsRequest)(nil),              // 55: billing.SyncSeatsRequest
-	(*SyncSeatsResponse)(nil),             // 56: billing.SyncSeatsResponse
-	(*ProcessWebhookRequest)(nil),         // 57: billing.ProcessWebhookRequest
-	(*ProcessWebhookResponse)(nil),        // 58: billing.ProcessWebhookResponse
-	(*GetBillingAnalyticsRequest)(nil),    // 59: billing.GetBillingAnalyticsRequest
-	(*TierDistributionEntry)(nil),         // 60: billing.TierDistributionEntry
-	(*RevenueByTierEntry)(nil),            // 61: billing.RevenueByTierEntry
-	(*GetBillingAnalyticsResponse)(nil),   // 62: billing.GetBillingAnalyticsResponse
-	(*ListAllSubscriptionsRequest)(nil),   // 63: billing.ListAllSubscriptionsRequest
-	(*ListAllSubscriptionsResponse)(nil),  // 64: billing.ListAllSubscriptionsResponse
-	(*PaymentGateway)(nil),                // 65: billing.PaymentGateway
-	(*ListGatewaysRequest)(nil),           // 66: billing.ListGatewaysRequest
-	(*ListGatewaysResponse)(nil),          // 67: billing.ListGatewaysResponse
-	nil,                                   // 68: billing.SubscriptionTier.LimitsEntry
-	nil,                                   // 69: billing.BatchUsageEntry.TotalsEntry
-	nil,                                   // 70: billing.BatchUsageEntry.MonthlyEntry
-	(*common.Timestamp)(nil),              // 71: common.Timestamp
-	(*common.PaginationRequest)(nil),      // 72: common.PaginationRequest
-	(*common.PaginationResponse)(nil),     // 73: common.PaginationResponse
+	(*ResumeSubscriptionRequest)(nil),     // 30: billing.ResumeSubscriptionRequest
+	(*ResumeSubscriptionResponse)(nil),    // 31: billing.ResumeSubscriptionResponse
+	(*AddPaymentMethodRequest)(nil),       // 32: billing.AddPaymentMethodRequest
+	(*AddPaymentMethodResponse)(nil),      // 33: billing.AddPaymentMethodResponse
+	(*GetUserPaymentMethodsRequest)(nil),  // 34: billing.GetUserPaymentMethodsRequest
+	(*GetUserPaymentMethodsResponse)(nil), // 35: billing.GetUserPaymentMethodsResponse
+	(*DeletePaymentMethodRequest)(nil),    // 36: billing.DeletePaymentMethodRequest
+	(*DeletePaymentMethodResponse)(nil),   // 37: billing.DeletePaymentMethodResponse
+	(*GetUserInvoicesRequest)(nil),        // 38: billing.GetUserInvoicesRequest
+	(*GetUserInvoicesResponse)(nil),       // 39: billing.GetUserInvoicesResponse
+	(*GetInvoiceRequest)(nil),             // 40: billing.GetInvoiceRequest
+	(*GetInvoiceResponse)(nil),            // 41: billing.GetInvoiceResponse
+	(*TrackUsageRequest)(nil),             // 42: billing.TrackUsageRequest
+	(*TrackUsageResponse)(nil),            // 43: billing.TrackUsageResponse
+	(*GetUserUsageRequest)(nil),           // 44: billing.GetUserUsageRequest
+	(*GetUserUsageResponse)(nil),          // 45: billing.GetUserUsageResponse
+	(*GetMonthlyUsageRequest)(nil),        // 46: billing.GetMonthlyUsageRequest
+	(*GetMonthlyUsageResponse)(nil),       // 47: billing.GetMonthlyUsageResponse
+	(*GetBatchUsageRequest)(nil),          // 48: billing.GetBatchUsageRequest
+	(*BatchUsageEntry)(nil),               // 49: billing.BatchUsageEntry
+	(*GetBatchUsageResponse)(nil),         // 50: billing.GetBatchUsageResponse
+	(*CreateCheckoutRequest)(nil),         // 51: billing.CreateCheckoutRequest
+	(*CreateCheckoutResponse)(nil),        // 52: billing.CreateCheckoutResponse
+	(*PreviewPlanChangeRequest)(nil),      // 53: billing.PreviewPlanChangeRequest
+	(*PreviewPlanChangeResponse)(nil),     // 54: billing.PreviewPlanChangeResponse
+	(*ChangePlanRequest)(nil),             // 55: billing.ChangePlanRequest
+	(*ChangePlanResponse)(nil),            // 56: billing.ChangePlanResponse
+	(*SyncSeatsRequest)(nil),              // 57: billing.SyncSeatsRequest
+	(*SyncSeatsResponse)(nil),             // 58: billing.SyncSeatsResponse
+	(*ProcessWebhookRequest)(nil),         // 59: billing.ProcessWebhookRequest
+	(*ProcessWebhookResponse)(nil),        // 60: billing.ProcessWebhookResponse
+	(*GetBillingAnalyticsRequest)(nil),    // 61: billing.GetBillingAnalyticsRequest
+	(*TierDistributionEntry)(nil),         // 62: billing.TierDistributionEntry
+	(*RevenueByTierEntry)(nil),            // 63: billing.RevenueByTierEntry
+	(*GetBillingAnalyticsResponse)(nil),   // 64: billing.GetBillingAnalyticsResponse
+	(*ListAllSubscriptionsRequest)(nil),   // 65: billing.ListAllSubscriptionsRequest
+	(*ListAllSubscriptionsResponse)(nil),  // 66: billing.ListAllSubscriptionsResponse
+	(*PaymentGateway)(nil),                // 67: billing.PaymentGateway
+	(*ListGatewaysRequest)(nil),           // 68: billing.ListGatewaysRequest
+	(*ListGatewaysResponse)(nil),          // 69: billing.ListGatewaysResponse
+	nil,                                   // 70: billing.SubscriptionTier.LimitsEntry
+	nil,                                   // 71: billing.BatchUsageEntry.TotalsEntry
+	nil,                                   // 72: billing.BatchUsageEntry.MonthlyEntry
+	(*common.Timestamp)(nil),              // 73: common.Timestamp
+	(*common.PaginationRequest)(nil),      // 74: common.PaginationRequest
+	(*common.PaginationResponse)(nil),     // 75: common.PaginationResponse
 }
 var file_billing_billing_proto_depIdxs = []int32{
-	68, // 0: billing.SubscriptionTier.limits:type_name -> billing.SubscriptionTier.LimitsEntry
+	70, // 0: billing.SubscriptionTier.limits:type_name -> billing.SubscriptionTier.LimitsEntry
 	1,  // 1: billing.ListAllTiersResponse.tiers:type_name -> billing.SubscriptionTier
 	1,  // 2: billing.CreateTierRequest.tier:type_name -> billing.SubscriptionTier
 	1,  // 3: billing.CreateTierResponse.tier:type_name -> billing.SubscriptionTier
 	1,  // 4: billing.UpdateTierRequest.tier:type_name -> billing.SubscriptionTier
 	1,  // 5: billing.UpdateTierResponse.tier:type_name -> billing.SubscriptionTier
 	0,  // 6: billing.GetEffectiveTierResponse.plan:type_name -> billing.Plan
-	71, // 7: billing.Subscription.current_period_start:type_name -> common.Timestamp
-	71, // 8: billing.Subscription.current_period_end:type_name -> common.Timestamp
-	71, // 9: billing.Subscription.trial_end:type_name -> common.Timestamp
-	71, // 10: billing.Subscription.cancelled_at:type_name -> common.Timestamp
-	71, // 11: billing.Subscription.created_at:type_name -> common.Timestamp
-	71, // 12: billing.Subscription.updated_at:type_name -> common.Timestamp
-	71, // 13: billing.PaymentMethod.created_at:type_name -> common.Timestamp
-	71, // 14: billing.Invoice.invoice_date:type_name -> common.Timestamp
-	71, // 15: billing.Invoice.due_date:type_name -> common.Timestamp
-	71, // 16: billing.Invoice.paid_at:type_name -> common.Timestamp
-	71, // 17: billing.Invoice.created_at:type_name -> common.Timestamp
-	71, // 18: billing.Usage.period_start:type_name -> common.Timestamp
-	71, // 19: billing.Usage.period_end:type_name -> common.Timestamp
-	71, // 20: billing.Usage.created_at:type_name -> common.Timestamp
+	73, // 7: billing.Subscription.current_period_start:type_name -> common.Timestamp
+	73, // 8: billing.Subscription.current_period_end:type_name -> common.Timestamp
+	73, // 9: billing.Subscription.trial_end:type_name -> common.Timestamp
+	73, // 10: billing.Subscription.cancelled_at:type_name -> common.Timestamp
+	73, // 11: billing.Subscription.created_at:type_name -> common.Timestamp
+	73, // 12: billing.Subscription.updated_at:type_name -> common.Timestamp
+	73, // 13: billing.PaymentMethod.created_at:type_name -> common.Timestamp
+	73, // 14: billing.Invoice.invoice_date:type_name -> common.Timestamp
+	73, // 15: billing.Invoice.due_date:type_name -> common.Timestamp
+	73, // 16: billing.Invoice.paid_at:type_name -> common.Timestamp
+	73, // 17: billing.Invoice.created_at:type_name -> common.Timestamp
+	73, // 18: billing.Usage.period_start:type_name -> common.Timestamp
+	73, // 19: billing.Usage.period_end:type_name -> common.Timestamp
+	73, // 20: billing.Usage.created_at:type_name -> common.Timestamp
 	0,  // 21: billing.GetPlansResponse.plans:type_name -> billing.Plan
 	0,  // 22: billing.GetPlanResponse.plan:type_name -> billing.Plan
 	14, // 23: billing.CreateSubscriptionResponse.subscription:type_name -> billing.Subscription
 	14, // 24: billing.GetUserSubscriptionResponse.subscription:type_name -> billing.Subscription
 	0,  // 25: billing.GetUserSubscriptionResponse.plan:type_name -> billing.Plan
 	14, // 26: billing.UpdateSubscriptionResponse.subscription:type_name -> billing.Subscription
-	14, // 27: billing.CancelSubscriptionResponse.subscription:type_name -> billing.Subscription
-	15, // 28: billing.AddPaymentMethodResponse.payment_method:type_name -> billing.PaymentMethod
-	15, // 29: billing.GetUserPaymentMethodsResponse.payment_methods:type_name -> billing.PaymentMethod
-	72, // 30: billing.GetUserInvoicesRequest.pagination:type_name -> common.PaginationRequest
-	16, // 31: billing.GetUserInvoicesResponse.invoices:type_name -> billing.Invoice
-	73, // 32: billing.GetUserInvoicesResponse.pagination:type_name -> common.PaginationResponse
-	16, // 33: billing.GetInvoiceResponse.invoice:type_name -> billing.Invoice
-	71, // 34: billing.TrackUsageRequest.timestamp:type_name -> common.Timestamp
-	71, // 35: billing.GetUserUsageRequest.period_start:type_name -> common.Timestamp
-	71, // 36: billing.GetUserUsageRequest.period_end:type_name -> common.Timestamp
-	17, // 37: billing.GetUserUsageResponse.usage:type_name -> billing.Usage
-	69, // 38: billing.BatchUsageEntry.totals:type_name -> billing.BatchUsageEntry.TotalsEntry
-	70, // 39: billing.BatchUsageEntry.monthly:type_name -> billing.BatchUsageEntry.MonthlyEntry
-	47, // 40: billing.GetBatchUsageResponse.entries:type_name -> billing.BatchUsageEntry
-	60, // 41: billing.GetBillingAnalyticsResponse.tier_distribution:type_name -> billing.TierDistributionEntry
-	61, // 42: billing.GetBillingAnalyticsResponse.revenue_by_tier:type_name -> billing.RevenueByTierEntry
-	14, // 43: billing.ListAllSubscriptionsResponse.subscriptions:type_name -> billing.Subscription
-	65, // 44: billing.ListGatewaysResponse.gateways:type_name -> billing.PaymentGateway
-	18, // 45: billing.BillingService.GetPlans:input_type -> billing.GetPlansRequest
-	20, // 46: billing.BillingService.GetPlan:input_type -> billing.GetPlanRequest
-	12, // 47: billing.BillingService.GetEffectiveTier:input_type -> billing.GetEffectiveTierRequest
-	2,  // 48: billing.BillingService.ListAllTiers:input_type -> billing.ListAllTiersRequest
-	4,  // 49: billing.BillingService.CreateTier:input_type -> billing.CreateTierRequest
-	6,  // 50: billing.BillingService.UpdateTier:input_type -> billing.UpdateTierRequest
-	8,  // 51: billing.BillingService.DeleteTier:input_type -> billing.DeleteTierRequest
-	10, // 52: billing.BillingService.ReorderTiers:input_type -> billing.ReorderTiersRequest
-	66, // 53: billing.BillingService.ListGateways:input_type -> billing.ListGatewaysRequest
-	22, // 54: billing.BillingService.CreateSubscription:input_type -> billing.CreateSubscriptionRequest
-	49, // 55: billing.BillingService.CreateCheckout:input_type -> billing.CreateCheckoutRequest
-	51, // 56: billing.BillingService.PreviewPlanChange:input_type -> billing.PreviewPlanChangeRequest
-	53, // 57: billing.BillingService.ChangePlan:input_type -> billing.ChangePlanRequest
-	55, // 58: billing.BillingService.SyncSeats:input_type -> billing.SyncSeatsRequest
-	24, // 59: billing.BillingService.GetUserSubscription:input_type -> billing.GetUserSubscriptionRequest
-	26, // 60: billing.BillingService.UpdateSubscription:input_type -> billing.UpdateSubscriptionRequest
-	28, // 61: billing.BillingService.CancelSubscription:input_type -> billing.CancelSubscriptionRequest
-	30, // 62: billing.BillingService.AddPaymentMethod:input_type -> billing.AddPaymentMethodRequest
-	32, // 63: billing.BillingService.GetUserPaymentMethods:input_type -> billing.GetUserPaymentMethodsRequest
-	34, // 64: billing.BillingService.DeletePaymentMethod:input_type -> billing.DeletePaymentMethodRequest
-	36, // 65: billing.BillingService.GetUserInvoices:input_type -> billing.GetUserInvoicesRequest
-	38, // 66: billing.BillingService.GetInvoice:input_type -> billing.GetInvoiceRequest
-	40, // 67: billing.BillingService.TrackUsage:input_type -> billing.TrackUsageRequest
-	42, // 68: billing.BillingService.GetUserUsage:input_type -> billing.GetUserUsageRequest
-	44, // 69: billing.BillingService.GetMonthlyUsage:input_type -> billing.GetMonthlyUsageRequest
-	46, // 70: billing.BillingService.GetBatchUsage:input_type -> billing.GetBatchUsageRequest
-	57, // 71: billing.BillingService.ProcessWebhook:input_type -> billing.ProcessWebhookRequest
-	59, // 72: billing.BillingService.GetBillingAnalytics:input_type -> billing.GetBillingAnalyticsRequest
-	63, // 73: billing.BillingService.ListAllSubscriptions:input_type -> billing.ListAllSubscriptionsRequest
+	15, // 27: billing.AddPaymentMethodResponse.payment_method:type_name -> billing.PaymentMethod
+	15, // 28: billing.GetUserPaymentMethodsResponse.payment_methods:type_name -> billing.PaymentMethod
+	74, // 29: billing.GetUserInvoicesRequest.pagination:type_name -> common.PaginationRequest
+	16, // 30: billing.GetUserInvoicesResponse.invoices:type_name -> billing.Invoice
+	75, // 31: billing.GetUserInvoicesResponse.pagination:type_name -> common.PaginationResponse
+	16, // 32: billing.GetInvoiceResponse.invoice:type_name -> billing.Invoice
+	73, // 33: billing.TrackUsageRequest.timestamp:type_name -> common.Timestamp
+	73, // 34: billing.GetUserUsageRequest.period_start:type_name -> common.Timestamp
+	73, // 35: billing.GetUserUsageRequest.period_end:type_name -> common.Timestamp
+	17, // 36: billing.GetUserUsageResponse.usage:type_name -> billing.Usage
+	71, // 37: billing.BatchUsageEntry.totals:type_name -> billing.BatchUsageEntry.TotalsEntry
+	72, // 38: billing.BatchUsageEntry.monthly:type_name -> billing.BatchUsageEntry.MonthlyEntry
+	49, // 39: billing.GetBatchUsageResponse.entries:type_name -> billing.BatchUsageEntry
+	62, // 40: billing.GetBillingAnalyticsResponse.tier_distribution:type_name -> billing.TierDistributionEntry
+	63, // 41: billing.GetBillingAnalyticsResponse.revenue_by_tier:type_name -> billing.RevenueByTierEntry
+	14, // 42: billing.ListAllSubscriptionsResponse.subscriptions:type_name -> billing.Subscription
+	67, // 43: billing.ListGatewaysResponse.gateways:type_name -> billing.PaymentGateway
+	18, // 44: billing.BillingService.GetPlans:input_type -> billing.GetPlansRequest
+	20, // 45: billing.BillingService.GetPlan:input_type -> billing.GetPlanRequest
+	12, // 46: billing.BillingService.GetEffectiveTier:input_type -> billing.GetEffectiveTierRequest
+	2,  // 47: billing.BillingService.ListAllTiers:input_type -> billing.ListAllTiersRequest
+	4,  // 48: billing.BillingService.CreateTier:input_type -> billing.CreateTierRequest
+	6,  // 49: billing.BillingService.UpdateTier:input_type -> billing.UpdateTierRequest
+	8,  // 50: billing.BillingService.DeleteTier:input_type -> billing.DeleteTierRequest
+	10, // 51: billing.BillingService.ReorderTiers:input_type -> billing.ReorderTiersRequest
+	68, // 52: billing.BillingService.ListGateways:input_type -> billing.ListGatewaysRequest
+	22, // 53: billing.BillingService.CreateSubscription:input_type -> billing.CreateSubscriptionRequest
+	51, // 54: billing.BillingService.CreateCheckout:input_type -> billing.CreateCheckoutRequest
+	53, // 55: billing.BillingService.PreviewPlanChange:input_type -> billing.PreviewPlanChangeRequest
+	55, // 56: billing.BillingService.ChangePlan:input_type -> billing.ChangePlanRequest
+	57, // 57: billing.BillingService.SyncSeats:input_type -> billing.SyncSeatsRequest
+	24, // 58: billing.BillingService.GetUserSubscription:input_type -> billing.GetUserSubscriptionRequest
+	26, // 59: billing.BillingService.UpdateSubscription:input_type -> billing.UpdateSubscriptionRequest
+	28, // 60: billing.BillingService.CancelSubscription:input_type -> billing.CancelSubscriptionRequest
+	30, // 61: billing.BillingService.ResumeSubscription:input_type -> billing.ResumeSubscriptionRequest
+	32, // 62: billing.BillingService.AddPaymentMethod:input_type -> billing.AddPaymentMethodRequest
+	34, // 63: billing.BillingService.GetUserPaymentMethods:input_type -> billing.GetUserPaymentMethodsRequest
+	36, // 64: billing.BillingService.DeletePaymentMethod:input_type -> billing.DeletePaymentMethodRequest
+	38, // 65: billing.BillingService.GetUserInvoices:input_type -> billing.GetUserInvoicesRequest
+	40, // 66: billing.BillingService.GetInvoice:input_type -> billing.GetInvoiceRequest
+	42, // 67: billing.BillingService.TrackUsage:input_type -> billing.TrackUsageRequest
+	44, // 68: billing.BillingService.GetUserUsage:input_type -> billing.GetUserUsageRequest
+	46, // 69: billing.BillingService.GetMonthlyUsage:input_type -> billing.GetMonthlyUsageRequest
+	48, // 70: billing.BillingService.GetBatchUsage:input_type -> billing.GetBatchUsageRequest
+	59, // 71: billing.BillingService.ProcessWebhook:input_type -> billing.ProcessWebhookRequest
+	61, // 72: billing.BillingService.GetBillingAnalytics:input_type -> billing.GetBillingAnalyticsRequest
+	65, // 73: billing.BillingService.ListAllSubscriptions:input_type -> billing.ListAllSubscriptionsRequest
 	19, // 74: billing.BillingService.GetPlans:output_type -> billing.GetPlansResponse
 	21, // 75: billing.BillingService.GetPlan:output_type -> billing.GetPlanResponse
 	13, // 76: billing.BillingService.GetEffectiveTier:output_type -> billing.GetEffectiveTierResponse
@@ -4477,32 +4545,33 @@ var file_billing_billing_proto_depIdxs = []int32{
 	7,  // 79: billing.BillingService.UpdateTier:output_type -> billing.UpdateTierResponse
 	9,  // 80: billing.BillingService.DeleteTier:output_type -> billing.DeleteTierResponse
 	11, // 81: billing.BillingService.ReorderTiers:output_type -> billing.ReorderTiersResponse
-	67, // 82: billing.BillingService.ListGateways:output_type -> billing.ListGatewaysResponse
+	69, // 82: billing.BillingService.ListGateways:output_type -> billing.ListGatewaysResponse
 	23, // 83: billing.BillingService.CreateSubscription:output_type -> billing.CreateSubscriptionResponse
-	50, // 84: billing.BillingService.CreateCheckout:output_type -> billing.CreateCheckoutResponse
-	52, // 85: billing.BillingService.PreviewPlanChange:output_type -> billing.PreviewPlanChangeResponse
-	54, // 86: billing.BillingService.ChangePlan:output_type -> billing.ChangePlanResponse
-	56, // 87: billing.BillingService.SyncSeats:output_type -> billing.SyncSeatsResponse
+	52, // 84: billing.BillingService.CreateCheckout:output_type -> billing.CreateCheckoutResponse
+	54, // 85: billing.BillingService.PreviewPlanChange:output_type -> billing.PreviewPlanChangeResponse
+	56, // 86: billing.BillingService.ChangePlan:output_type -> billing.ChangePlanResponse
+	58, // 87: billing.BillingService.SyncSeats:output_type -> billing.SyncSeatsResponse
 	25, // 88: billing.BillingService.GetUserSubscription:output_type -> billing.GetUserSubscriptionResponse
 	27, // 89: billing.BillingService.UpdateSubscription:output_type -> billing.UpdateSubscriptionResponse
 	29, // 90: billing.BillingService.CancelSubscription:output_type -> billing.CancelSubscriptionResponse
-	31, // 91: billing.BillingService.AddPaymentMethod:output_type -> billing.AddPaymentMethodResponse
-	33, // 92: billing.BillingService.GetUserPaymentMethods:output_type -> billing.GetUserPaymentMethodsResponse
-	35, // 93: billing.BillingService.DeletePaymentMethod:output_type -> billing.DeletePaymentMethodResponse
-	37, // 94: billing.BillingService.GetUserInvoices:output_type -> billing.GetUserInvoicesResponse
-	39, // 95: billing.BillingService.GetInvoice:output_type -> billing.GetInvoiceResponse
-	41, // 96: billing.BillingService.TrackUsage:output_type -> billing.TrackUsageResponse
-	43, // 97: billing.BillingService.GetUserUsage:output_type -> billing.GetUserUsageResponse
-	45, // 98: billing.BillingService.GetMonthlyUsage:output_type -> billing.GetMonthlyUsageResponse
-	48, // 99: billing.BillingService.GetBatchUsage:output_type -> billing.GetBatchUsageResponse
-	58, // 100: billing.BillingService.ProcessWebhook:output_type -> billing.ProcessWebhookResponse
-	62, // 101: billing.BillingService.GetBillingAnalytics:output_type -> billing.GetBillingAnalyticsResponse
-	64, // 102: billing.BillingService.ListAllSubscriptions:output_type -> billing.ListAllSubscriptionsResponse
-	74, // [74:103] is the sub-list for method output_type
-	45, // [45:74] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	31, // 91: billing.BillingService.ResumeSubscription:output_type -> billing.ResumeSubscriptionResponse
+	33, // 92: billing.BillingService.AddPaymentMethod:output_type -> billing.AddPaymentMethodResponse
+	35, // 93: billing.BillingService.GetUserPaymentMethods:output_type -> billing.GetUserPaymentMethodsResponse
+	37, // 94: billing.BillingService.DeletePaymentMethod:output_type -> billing.DeletePaymentMethodResponse
+	39, // 95: billing.BillingService.GetUserInvoices:output_type -> billing.GetUserInvoicesResponse
+	41, // 96: billing.BillingService.GetInvoice:output_type -> billing.GetInvoiceResponse
+	43, // 97: billing.BillingService.TrackUsage:output_type -> billing.TrackUsageResponse
+	45, // 98: billing.BillingService.GetUserUsage:output_type -> billing.GetUserUsageResponse
+	47, // 99: billing.BillingService.GetMonthlyUsage:output_type -> billing.GetMonthlyUsageResponse
+	50, // 100: billing.BillingService.GetBatchUsage:output_type -> billing.GetBatchUsageResponse
+	60, // 101: billing.BillingService.ProcessWebhook:output_type -> billing.ProcessWebhookResponse
+	64, // 102: billing.BillingService.GetBillingAnalytics:output_type -> billing.GetBillingAnalyticsResponse
+	66, // 103: billing.BillingService.ListAllSubscriptions:output_type -> billing.ListAllSubscriptionsResponse
+	74, // [74:104] is the sub-list for method output_type
+	44, // [44:74] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_billing_billing_proto_init() }
@@ -4518,7 +4587,7 @@ func file_billing_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_billing_billing_proto_rawDesc), len(file_billing_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   71,
+			NumMessages:   73,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

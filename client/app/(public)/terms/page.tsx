@@ -63,9 +63,9 @@ export default function TermsPage() {
       </p>
       <p>
         Subscriptions renew automatically each billing period until cancelled.
-        You can cancel at any time by emailing us or through the link in your
-        Paddle receipt. Your plan stays active until the end of the period you
-        have already paid for, after which your account reverts to the free
+        You can cancel at any time in Settings → Billing or through the link in
+        your Paddle receipt. Your plan stays active until the end of the period
+        you have already paid for, after which your account reverts to the free
         tier. Prices are shown before you check out and may change with notice
         for future billing periods.
       </p>

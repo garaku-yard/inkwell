@@ -12,4 +12,6 @@ export const billing: BillingStorage = {
   previewPlanChange: (change) =>
     apiClient<PlanChangePreview>("billing/plan/preview", { method: "POST", body: change }),
   changePlan: (change) => apiClient<void>("billing/plan", { method: "POST", body: change }),
+  cancelPlan: () => apiClient<void>("billing/plan/cancel", { method: "POST" }),
+  resumePlan: () => apiClient<void>("billing/plan/resume", { method: "POST" }),
 }

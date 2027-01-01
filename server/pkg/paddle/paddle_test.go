@@ -198,6 +198,36 @@ func TestChangeSubscription(t *testing.T) {
 	}
 }
 
+func TestCancelAndResumeSubscription(t *testing.T) {
+	var got, scheduled string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = r.Method + " " + r.URL.Path + " " + string(b)
+		_, _ = w.Write([]byte(`{"data":{"id":"sub_1","status":"active","scheduled_change":` + scheduled + `}}`))
+	}))
+	defer srv.Close()
+	c := New("k", "sandbox").WithBaseURL(srv.URL)
+
+	scheduled = `{"action":"cancel"}`
+	sub, err := c.CancelSubscription(context.Background(), "sub_1")
+	if err != nil || !sub.CancelScheduled {
+		t.Fatalf("cancel = %+v, %v", sub, err)
+	}
+	// Anything but the next billing period would end a plan already paid for.
+	if want := `POST /subscriptions/sub_1/cancel {"effective_from":"next_billing_period"}`; got != want {
+		t.Errorf("cancel sent %s, want %s", got, want)
+	}
+
+	scheduled = "null"
+	sub, err = c.ResumeSubscription(context.Background(), "sub_1")
+	if err != nil || sub.CancelScheduled {
+		t.Fatalf("resume = %+v, %v", sub, err)
+	}
+	if want := `PATCH /subscriptions/sub_1 {"scheduled_change":null}`; got != want {
+		t.Errorf("resume sent %s, want %s", got, want)
+	}
+}
+
 func TestPreviewSubscriptionChange(t *testing.T) {
 	for name, tc := range map[string]struct {
 		action, amount, scheduled string

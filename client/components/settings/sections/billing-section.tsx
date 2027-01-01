@@ -7,9 +7,18 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api"
+import { CancelPlanDialog } from "@/components/settings/cancel-plan-dialog"
 import { PlanChangeDialog } from "@/components/shared/PlanChangeDialog"
 import { useToast } from "@/hooks/use-toast"
-import { changePlan, createCheckout, getMyBilling, getPublicTiers, previewPlanChange } from "@/services/billing"
+import {
+  cancelPlan,
+  changePlan,
+  createCheckout,
+  getMyBilling,
+  getPublicTiers,
+  previewPlanChange,
+  resumePlan,
+} from "@/services/billing"
 import type { PlanChange } from "@/lib/storage"
 import type { MyBilling, SubscriptionTier } from "@/types/billing"
 
@@ -81,6 +90,8 @@ export function BillingSection() {
   const [seats, setSeats] = useState<Record<string, number>>({})
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
   const [pending, setPending] = useState<PendingChange | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [resuming, setResuming] = useState(false)
   const { toast } = useToast()
 
   const seatsFor = (tier: SubscriptionTier) =>
@@ -106,6 +117,26 @@ export function BillingSection() {
         variant: notReady ? "default" : "destructive",
       })
       setUpgradingId(null)
+    }
+  }
+
+  // The plan has already changed by now, so a failed refresh isn't a failed change.
+  const refresh = () => getMyBilling().then(setBilling).catch(() => undefined)
+
+  const handleResume = async () => {
+    setResuming(true)
+    try {
+      await resumePlan()
+      toast({ title: "Your plan will renew" })
+      await refresh()
+    } catch (err) {
+      toast({
+        title: "Couldn't keep your plan",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setResuming(false)
     }
   }
 
@@ -158,6 +189,10 @@ export function BillingSection() {
   const otherCycle = billing?.billingCycle === "yearly" ? "monthly" : "yearly"
   const otherPrice = otherCycle === "yearly" ? currentTier?.yearlyPriceCents : currentTier?.monthlyPriceCents
   const canSwitchCycle = renewing && !!billing.billingCycle && !!otherPrice
+  // Someone whose payment failed can still leave, even once the plan has lapsed.
+  const live = !!billing?.billed && (status === "active" || status === "trialing" || status === "past_due")
+  const canCancel = live && !billing.cancelAtPeriodEnd
+  const canResume = live && billing.cancelAtPeriodEnd
   const periodEnd = formatDate(billing?.currentPeriodEnd)
 
   return (
@@ -183,29 +218,44 @@ export function BillingSection() {
               {status === "canceled"
                 ? `Your paid plan ended ${periodEnd}.`
                 : status === "past_due"
-                ? "Your last payment didn't go through. Paid features stop 14 days after it was due."
+                ? `Your last payment didn't go through. Paid features stop 14 days after it was due.${
+                    billing?.cancelAtPeriodEnd ? " Your plan won't renew." : ""
+                  }`
                 : billing?.cancelAtPeriodEnd
                   ? `Won't renew. Access ends ${periodEnd}.`
                   : `${billing?.billingCycle ? `Billed ${billing.billingCycle}. ` : ""}Renews ${periodEnd}.`}
             </p>
           )}
-          {canSwitchCycle && (
-            <Button
-              className="mt-3"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setPending({
-                  // The plan and seats stay as they are.
-                  plan: { billingCycle: otherCycle },
-                  title: `Switch to ${otherCycle} billing?`,
-                  confirmLabel: `Switch to ${otherCycle}`,
-                  done: `You're billed ${otherCycle} now`,
-                })
-              }
-            >
-              Switch to {otherCycle} billing
-            </Button>
+          {(canSwitchCycle || canCancel || canResume) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {canSwitchCycle && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setPending({
+                      // The plan and seats stay as they are.
+                      plan: { billingCycle: otherCycle },
+                      title: `Switch to ${otherCycle} billing?`,
+                      confirmLabel: `Switch to ${otherCycle}`,
+                      done: `You're billed ${otherCycle} now`,
+                    })
+                  }
+                >
+                  Switch to {otherCycle} billing
+                </Button>
+              )}
+              {canCancel && (
+                <Button size="sm" variant="ghost" onClick={() => setCancelling(true)}>
+                  Cancel plan
+                </Button>
+              )}
+              {canResume && (
+                <Button size="sm" variant="outline" disabled={resuming} onClick={handleResume}>
+                  {resuming ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Keeping plan" /> : "Keep plan"}
+                </Button>
+              )}
+            </div>
           )}
           {!isPaid && (
             <p className="text-sm text-muted-foreground mt-1">
@@ -330,8 +380,22 @@ export function BillingSection() {
           apply={async () => {
             await changePlan(pending.plan)
             toast({ title: pending.done })
-            // The plan has already changed, so a failed refresh isn't a failed switch.
-            await getMyBilling().then(setBilling).catch(() => undefined)
+            await refresh()
+          }}
+        />
+      )}
+
+      {cancelling && (
+        <CancelPlanDialog
+          planName={isPaid ? billing.tierName : "your plan"}
+          endsOn={periodEnd}
+          hasOrganizations={!!currentTier?.limits.businessWorkspaces}
+          pastDue={status === "past_due"}
+          onClose={() => setCancelling(false)}
+          cancel={async () => {
+            await cancelPlan()
+            toast({ title: "Your plan won't renew" })
+            await refresh()
           }}
         />
       )}

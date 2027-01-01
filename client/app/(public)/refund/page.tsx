@@ -16,10 +16,10 @@ export default function RefundPage() {
 
       <h2>Cancelling</h2>
       <p>
-        You can cancel a subscription at any time by emailing us or through the
-        link in your Paddle receipt. Cancelling stops future renewals; your plan
-        stays active until the end of the billing period you have already paid
-        for, after which your account reverts to the free tier. The desktop app
+        You can cancel a subscription at any time in Settings → Billing or
+        through the link in your Paddle receipt. Cancelling stops future
+        renewals; your plan stays active until the end of the billing period you
+        have already paid for, after which your account reverts to the free tier. The desktop app
         and your local work are unaffected — they keep working for free.
       </p>
 

@@ -220,12 +220,38 @@ func (c *Client) patchSubscription(ctx context.Context, change SubscriptionChang
 	if change.CustomData != nil {
 		payload["custom_data"] = change.CustomData
 	}
+	return c.sendSubscription(ctx, http.MethodPatch, change.SubscriptionID+suffix, payload)
+}
+
+// CancelSubscription schedules a subscription to end with its current billing
+// period and returns it as Paddle now holds it.
+func (c *Client) CancelSubscription(ctx context.Context, subscriptionID string) (*Subscription, error) {
+	data, err := c.sendSubscription(ctx, http.MethodPost, subscriptionID+"/cancel", map[string]any{"effective_from": "next_billing_period"})
+	if err != nil {
+		return nil, err
+	}
+	return parseSubscription(data)
+}
+
+// ResumeSubscription removes a scheduled cancellation, so the subscription renews
+// again. Nothing is charged until the next renewal.
+func (c *Client) ResumeSubscription(ctx context.Context, subscriptionID string) (*Subscription, error) {
+	data, err := c.sendSubscription(ctx, http.MethodPatch, subscriptionID, map[string]any{"scheduled_change": nil})
+	if err != nil {
+		return nil, err
+	}
+	return parseSubscription(data)
+}
+
+// sendSubscription sends payload to a path under /subscriptions and returns the
+// response's data object, or an *APIError when Paddle refuses.
+func (c *Client) sendSubscription(ctx context.Context, method, path string, payload map[string]any) (json.RawMessage, error) {
 	reqBody, err := json.Marshal(payload)
 	if err != nil {
 		return nil, err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, c.baseURL+"/subscriptions/"+change.SubscriptionID+suffix, bytes.NewReader(reqBody))
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+"/subscriptions/"+path, bytes.NewReader(reqBody))
 	if err != nil {
 		return nil, err
 	}

@@ -25,3 +25,9 @@ export const previewPlanChange = (change: PlanChange): Promise<PlanChangePreview
 
 /** Changes the user's existing paid plan, charging or crediting the difference now. */
 export const changePlan = (change: PlanChange): Promise<void> => getStorage().billing.changePlan(change)
+
+/** Stops the user's plan renewing. They keep it until the current period ends. */
+export const cancelPlan = (): Promise<void> => getStorage().billing.cancelPlan()
+
+/** Withdraws a cancellation before it takes effect, so the plan renews again. */
+export const resumePlan = (): Promise<void> => getStorage().billing.resumePlan()

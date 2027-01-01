@@ -81,6 +81,8 @@ export interface MyBilling {
   currentPeriodEnd?: string
   /** True when the plan ends at `currentPeriodEnd` instead of renewing. */
   cancelAtPeriodEnd: boolean
+  /** True when the plan is charged for, so the user can cancel it. False for a plan granted by hand. */
+  billed: boolean
   /** Purchased seats on a per-seat subscription; 0 when there is no subscription. */
   seats: number
   /** Managed-AI monthly token allowance for the tier; -1 means unlimited. */
