@@ -388,16 +388,12 @@ func (s *billingService) PreviewPlanChange(ctx context.Context, userID uuid.UUID
 	if err != nil {
 		return nil, planChangeError(err)
 	}
-	// Paddle prices a locked subscription but rejects the change itself, so stop
-	// before the customer confirms something that can't go through.
-	if preview.Locked {
-		return nil, domain.ErrSubscriptionEnding
-	}
 	return &domain.PlanChangePreview{
 		DueNowCents:    preview.DueNow,
 		RecurringCents: preview.Recurring,
 		Currency:       preview.Currency,
 		BillingCycle:   cycle,
+		Ending:         preview.Ending,
 	}, nil
 }
 
@@ -424,7 +420,7 @@ func planChangeError(err error) error {
 	}
 	switch apiErr.Code {
 	case "subscription_locked_pending_changes":
-		return domain.ErrSubscriptionEnding
+		return domain.ErrSubscriptionLocked
 	case "subscription_update_when_past_due":
 		return domain.ErrSubscriptionPastDue
 	case "subscription_payment_declined":

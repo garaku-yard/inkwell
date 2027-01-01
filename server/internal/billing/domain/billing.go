@@ -35,9 +35,9 @@ var (
 	// ErrSubscriptionPastDue is returned when a plan is bought or changed while
 	// the existing subscription has an unpaid bill.
 	ErrSubscriptionPastDue = errors.New("subscription is past due")
-	// ErrSubscriptionEnding is returned when a plan change hits a subscription
-	// with a cancellation already scheduled, which the gateway keeps locked.
-	ErrSubscriptionEnding = errors.New("subscription is scheduled to end")
+	// ErrSubscriptionLocked is returned when the gateway refuses a change because
+	// another one is still pending on the subscription.
+	ErrSubscriptionLocked = errors.New("subscription has a pending change")
 	// ErrPaymentDeclined is returned when the charge for a plan change fails. The
 	// subscription stays as it was.
 	ErrPaymentDeclined = errors.New("payment for the plan change was declined")
@@ -117,6 +117,9 @@ type PlanChangePreview struct {
 	RecurringCents int64
 	Currency       string
 	BillingCycle   string
+	// Ending means the plan is already set to end with the current period, so
+	// RecurringCents will never be charged.
+	Ending bool
 }
 
 // Outbox events are modelled in pkg/outbox.Event. The billing_outbox table is

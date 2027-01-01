@@ -129,9 +129,9 @@ type ChangePreview struct {
 	DueNow    int64  // charged immediately; negative when the customer is credited
 	Recurring int64  // charged on each later renewal
 	Currency  string // ISO 4217 code
-	// Locked reports that a cancellation or pause is scheduled. Paddle still
-	// prices the change but refuses to apply it.
-	Locked bool
+	// Ending reports that a cancellation is scheduled. Paddle applies the change
+	// but keeps the cancellation, so Recurring is never charged.
+	Ending bool
 }
 
 // APIError is a non-2xx Paddle response. Code is Paddle's stable error code.
@@ -173,9 +173,11 @@ func (c *Client) PreviewSubscriptionChange(ctx context.Context, change Subscript
 		return nil, err
 	}
 	var d struct {
-		CurrencyCode    string          `json:"currency_code"`
-		ScheduledChange json.RawMessage `json:"scheduled_change"`
-		UpdateSummary   *struct {
+		CurrencyCode    string `json:"currency_code"`
+		ScheduledChange *struct {
+			Action string `json:"action"` // cancel | pause | resume
+		} `json:"scheduled_change"`
+		UpdateSummary *struct {
 			Result struct {
 				Action string `json:"action"` // "charge" or "credit"
 				Amount int64  `json:"amount,string"`
@@ -201,7 +203,7 @@ func (c *Client) PreviewSubscriptionChange(ctx context.Context, change Subscript
 		DueNow:    due,
 		Recurring: d.Recurring.Totals.Total,
 		Currency:  d.CurrencyCode,
-		Locked:    len(d.ScheduledChange) > 0 && string(d.ScheduledChange) != "null",
+		Ending:    d.ScheduledChange != nil && d.ScheduledChange.Action == "cancel",
 	}, nil
 }
 

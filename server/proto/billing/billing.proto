@@ -305,6 +305,7 @@ message PreviewPlanChangeResponse {
   int64 recurring_cents = 2;
   string currency = 3;
   string billing_cycle = 4;
+  bool ending = 5; // already set to end this period: recurring_cents never applies
 }
 message ChangePlanRequest {
   string user_id = 1;
