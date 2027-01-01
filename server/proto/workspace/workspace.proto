@@ -57,6 +57,9 @@ message Organization {
   // archived is true while the owner has no plan that includes organizations.
   // The gateway fills it from billing; the workspace service leaves it unset.
   bool archived = 10;
+  // deletes_at is when an archived org is due to be deleted (RFC 3339). Empty
+  // while the org is paid for or deletion is switched off.
+  string deletes_at = 11;
 }
 
 message OrgMember {

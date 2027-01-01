@@ -11,6 +11,8 @@ import (
 	"inkwell/server/internal/notifications/domain"
 	"inkwell/server/internal/notifications/mailer"
 	"inkwell/server/pkg/events"
+	"strings"
+	"time"
 )
 
 // captureMailer records the emails Send is asked to deliver.
@@ -442,5 +444,35 @@ func TestProcess_InvitationSent_SendsEmail(t *testing.T) {
 	}
 	if mail.sent[0].To != "invitee@example.com" {
 		t.Errorf("invite To = %q", mail.sent[0].To)
+	}
+}
+
+// The owner must hear that their org is about to be deleted even with every
+// notification switched off, and once per warning however often it is delivered.
+func TestProcess_OrgDeletionWarning_EmailsDespitePreferences(t *testing.T) {
+	repo, mail, owner := newFakeRepo(), &captureMailer{}, uuid.New()
+	repo.store[owner] = domain.Preferences{UserID: owner}
+	svc := newSvc(repo, mail, fakeUsers{owner.String(): "owner@example.com"})
+	payload, _ := json.Marshal(events.OrgDeletionWarning{
+		OrgID: uuid.NewString(), OrgName: "Ink & <b>Paper</b>", OwnerID: owner.String(),
+		DeletesAt: time.Date(2027, 7, 10, 3, 0, 0, 0, time.UTC),
+	})
+	for _, id := range []string{"first", "first", "final"} {
+		if err := svc.Process(context.Background(), events.Event{ID: id, Type: events.EventTypeOrgDeletionWarning, Payload: payload}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(mail.sent) != 2 {
+		t.Fatalf("sent %d emails, want one per warning", len(mail.sent))
+	}
+	got := mail.sent[0]
+	if got.To != "owner@example.com" || !strings.Contains(got.Subject, "10 July 2027") {
+		t.Errorf("to %q, subject %q", got.To, got.Subject)
+	}
+	if !strings.Contains(got.Body, "Ink &amp; &lt;b&gt;Paper") {
+		t.Errorf("org name not escaped: %s", got.Body)
+	}
+	if len(repo.notifs) != 0 {
+		t.Error("in-app notification created although switched off")
 	}
 }

@@ -64,6 +64,9 @@ returns a server error for transient persistence failures so Paddle retries.
    due, and that Paddle changes the same subscription instead of adding one.
 6. Cancel in Paddle and verify Inkwell retains access through the paid period
    and then applies the canceled state.
-7. Review `/terms`, `/privacy`, and `/refund` against the live business identity,
+7. Set `SMTP_HOST` and confirm a real email arrives, then set
+   `DELETE_UNPAID_ORGS=true` to start deleting organizations that stay unpaid for
+   6 months. The 6 months count from this moment, not from when a plan ended.
+8. Review `/terms`, `/privacy`, and `/refund` against the live business identity,
    support address, jurisdiction, and the policies configured in Paddle before
    requesting live domain approval.

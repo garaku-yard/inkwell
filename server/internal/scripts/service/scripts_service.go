@@ -30,6 +30,9 @@ type ScriptsService interface {
 	GetUserProjects(ctx context.Context, userID uuid.UUID, offset, limit int) ([]*domain.Project, int64, error)
 	// GetOrgProjects lists the projects owned by an organization.
 	GetOrgProjects(ctx context.Context, orgID uuid.UUID) ([]*domain.Project, error)
+	// DeleteOrgProjects permanently removes an org's projects from the server and
+	// reports how many there were. Internal; copies on desktops are untouched.
+	DeleteOrgProjects(ctx context.Context, orgID uuid.UUID) (int, error)
 	// GetProjectAccessMetadata resolves the ownership fields needed by the
 	// gateway before it has an already-resolved caller role.
 	GetProjectAccessMetadata(ctx context.Context, projectID uuid.UUID) (ownerID uuid.UUID, orgID *uuid.UUID, err error)
@@ -364,6 +367,32 @@ func (s *scriptsService) DeleteProject(ctx context.Context, projectID, userID uu
 	}
 
 	return nil
+}
+
+// DeleteOrgProjects hard-deletes an org's projects and enqueues project.deleted
+// for each, so the other services drop what they hold for them.
+func (s *scriptsService) DeleteOrgProjects(ctx context.Context, orgID uuid.UUID) (int, error) {
+	var deleted []*domain.Project
+	err := outbox.RunInTx(ctx, s.db, func(tx *sql.Tx) error {
+		var err error
+		if deleted, err = s.repo.Project.HardDeleteOrgProjectsTx(ctx, tx, orgID); err != nil {
+			return err
+		}
+		for _, p := range deleted {
+			payload, err := json.Marshal(map[string]string{"project_id": p.ID.String(), "user_id": p.OwnerID.String()})
+			if err != nil {
+				return err
+			}
+			if err := s.outbox.EnqueueTx(ctx, tx, outbox.Event{Type: events.EventTypeProjectDeleted, Payload: payload}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(deleted), nil
 }
 
 // GetOrgProjects lists the projects owned by an organization. Access control

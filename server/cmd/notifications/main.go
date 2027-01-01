@@ -94,8 +94,9 @@ func main() {
 	if b := strings.TrimSpace(os.Getenv("KAFKA_BROKERS")); b != "" {
 		brokers := strings.Split(b, ",")
 		// Subscribe to the families we deliver on: collaboration.added on
-		// collab-events, user.created (welcome email) on user-events.
-		cons = consumer.New(brokers, []string{"collab-events", "user-events"}, "notifications-service", svc)
+		// collab-events, user.created (welcome email) on user-events,
+		// organization.deletion_warning on org-events.
+		cons = consumer.New(brokers, []string{"collab-events", "user-events", "org-events"}, "notifications-service", svc)
 		go cons.Run(consumerCtx)
 		log.Printf("Kafka consumer enabled (brokers=%s)", b)
 	} else {

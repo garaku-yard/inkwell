@@ -2281,6 +2281,95 @@ func (x *GetOrgProjectsRequest) GetOrgId() string {
 	return ""
 }
 
+// DeleteOrgProjects permanently removes the server's copies of an org's projects.
+type DeleteOrgProjectsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOrgProjectsRequest) Reset() {
+	*x = DeleteOrgProjectsRequest{}
+	mi := &file_scripts_scripts_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOrgProjectsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOrgProjectsRequest) ProtoMessage() {}
+
+func (x *DeleteOrgProjectsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_scripts_scripts_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOrgProjectsRequest.ProtoReflect.Descriptor instead.
+func (*DeleteOrgProjectsRequest) Descriptor() ([]byte, []int) {
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DeleteOrgProjectsRequest) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
+	}
+	return ""
+}
+
+type DeleteOrgProjectsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       int32                  `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOrgProjectsResponse) Reset() {
+	*x = DeleteOrgProjectsResponse{}
+	mi := &file_scripts_scripts_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOrgProjectsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOrgProjectsResponse) ProtoMessage() {}
+
+func (x *DeleteOrgProjectsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_scripts_scripts_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOrgProjectsResponse.ProtoReflect.Descriptor instead.
+func (*DeleteOrgProjectsResponse) Descriptor() ([]byte, []int) {
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *DeleteOrgProjectsResponse) GetDeleted() int32 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
 type GetOrgProjectsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Projects      []*Project             `protobuf:"bytes,1,rep,name=projects,proto3" json:"projects,omitempty"`
@@ -2290,7 +2379,7 @@ type GetOrgProjectsResponse struct {
 
 func (x *GetOrgProjectsResponse) Reset() {
 	*x = GetOrgProjectsResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[25]
+	mi := &file_scripts_scripts_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2302,7 +2391,7 @@ func (x *GetOrgProjectsResponse) String() string {
 func (*GetOrgProjectsResponse) ProtoMessage() {}
 
 func (x *GetOrgProjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[25]
+	mi := &file_scripts_scripts_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2315,7 +2404,7 @@ func (x *GetOrgProjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrgProjectsResponse.ProtoReflect.Descriptor instead.
 func (*GetOrgProjectsResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{25}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetOrgProjectsResponse) GetProjects() []*Project {
@@ -2345,7 +2434,7 @@ type CreateOutlineUnitRequest struct {
 
 func (x *CreateOutlineUnitRequest) Reset() {
 	*x = CreateOutlineUnitRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[26]
+	mi := &file_scripts_scripts_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2357,7 +2446,7 @@ func (x *CreateOutlineUnitRequest) String() string {
 func (*CreateOutlineUnitRequest) ProtoMessage() {}
 
 func (x *CreateOutlineUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[26]
+	mi := &file_scripts_scripts_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2370,7 +2459,7 @@ func (x *CreateOutlineUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOutlineUnitRequest.ProtoReflect.Descriptor instead.
 func (*CreateOutlineUnitRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{26}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *CreateOutlineUnitRequest) GetProjectId() string {
@@ -2459,7 +2548,7 @@ type CreateOutlineUnitResponse struct {
 
 func (x *CreateOutlineUnitResponse) Reset() {
 	*x = CreateOutlineUnitResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[27]
+	mi := &file_scripts_scripts_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2471,7 +2560,7 @@ func (x *CreateOutlineUnitResponse) String() string {
 func (*CreateOutlineUnitResponse) ProtoMessage() {}
 
 func (x *CreateOutlineUnitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[27]
+	mi := &file_scripts_scripts_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2484,7 +2573,7 @@ func (x *CreateOutlineUnitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOutlineUnitResponse.ProtoReflect.Descriptor instead.
 func (*CreateOutlineUnitResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{27}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateOutlineUnitResponse) GetOutlineUnit() *OutlineUnit {
@@ -2505,7 +2594,7 @@ type GetProjectOutlineRequest struct {
 
 func (x *GetProjectOutlineRequest) Reset() {
 	*x = GetProjectOutlineRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[28]
+	mi := &file_scripts_scripts_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2517,7 +2606,7 @@ func (x *GetProjectOutlineRequest) String() string {
 func (*GetProjectOutlineRequest) ProtoMessage() {}
 
 func (x *GetProjectOutlineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[28]
+	mi := &file_scripts_scripts_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2530,7 +2619,7 @@ func (x *GetProjectOutlineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectOutlineRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectOutlineRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{28}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetProjectOutlineRequest) GetProjectId() string {
@@ -2563,7 +2652,7 @@ type GetProjectOutlineResponse struct {
 
 func (x *GetProjectOutlineResponse) Reset() {
 	*x = GetProjectOutlineResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[29]
+	mi := &file_scripts_scripts_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2575,7 +2664,7 @@ func (x *GetProjectOutlineResponse) String() string {
 func (*GetProjectOutlineResponse) ProtoMessage() {}
 
 func (x *GetProjectOutlineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[29]
+	mi := &file_scripts_scripts_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2588,7 +2677,7 @@ func (x *GetProjectOutlineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectOutlineResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectOutlineResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{29}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetProjectOutlineResponse) GetOutlineUnits() []*OutlineUnit {
@@ -2617,7 +2706,7 @@ type UpdateOutlineUnitRequest struct {
 
 func (x *UpdateOutlineUnitRequest) Reset() {
 	*x = UpdateOutlineUnitRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[30]
+	mi := &file_scripts_scripts_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2629,7 +2718,7 @@ func (x *UpdateOutlineUnitRequest) String() string {
 func (*UpdateOutlineUnitRequest) ProtoMessage() {}
 
 func (x *UpdateOutlineUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[30]
+	mi := &file_scripts_scripts_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2642,7 +2731,7 @@ func (x *UpdateOutlineUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOutlineUnitRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOutlineUnitRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{30}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UpdateOutlineUnitRequest) GetOutlineUnitId() string {
@@ -2731,7 +2820,7 @@ type UpdateOutlineUnitResponse struct {
 
 func (x *UpdateOutlineUnitResponse) Reset() {
 	*x = UpdateOutlineUnitResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[31]
+	mi := &file_scripts_scripts_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2743,7 +2832,7 @@ func (x *UpdateOutlineUnitResponse) String() string {
 func (*UpdateOutlineUnitResponse) ProtoMessage() {}
 
 func (x *UpdateOutlineUnitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[31]
+	mi := &file_scripts_scripts_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2756,7 +2845,7 @@ func (x *UpdateOutlineUnitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOutlineUnitResponse.ProtoReflect.Descriptor instead.
 func (*UpdateOutlineUnitResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{31}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *UpdateOutlineUnitResponse) GetOutlineUnit() *OutlineUnit {
@@ -2776,7 +2865,7 @@ type DeleteOutlineUnitRequest struct {
 
 func (x *DeleteOutlineUnitRequest) Reset() {
 	*x = DeleteOutlineUnitRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[32]
+	mi := &file_scripts_scripts_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2788,7 +2877,7 @@ func (x *DeleteOutlineUnitRequest) String() string {
 func (*DeleteOutlineUnitRequest) ProtoMessage() {}
 
 func (x *DeleteOutlineUnitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[32]
+	mi := &file_scripts_scripts_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2801,7 +2890,7 @@ func (x *DeleteOutlineUnitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOutlineUnitRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOutlineUnitRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{32}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *DeleteOutlineUnitRequest) GetOutlineUnitId() string {
@@ -2827,7 +2916,7 @@ type DeleteOutlineUnitResponse struct {
 
 func (x *DeleteOutlineUnitResponse) Reset() {
 	*x = DeleteOutlineUnitResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[33]
+	mi := &file_scripts_scripts_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2839,7 +2928,7 @@ func (x *DeleteOutlineUnitResponse) String() string {
 func (*DeleteOutlineUnitResponse) ProtoMessage() {}
 
 func (x *DeleteOutlineUnitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[33]
+	mi := &file_scripts_scripts_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2852,7 +2941,7 @@ func (x *DeleteOutlineUnitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOutlineUnitResponse.ProtoReflect.Descriptor instead.
 func (*DeleteOutlineUnitResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{33}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DeleteOutlineUnitResponse) GetSuccess() bool {
@@ -2881,7 +2970,7 @@ type CreateSceneRequest struct {
 
 func (x *CreateSceneRequest) Reset() {
 	*x = CreateSceneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[34]
+	mi := &file_scripts_scripts_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2893,7 +2982,7 @@ func (x *CreateSceneRequest) String() string {
 func (*CreateSceneRequest) ProtoMessage() {}
 
 func (x *CreateSceneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[34]
+	mi := &file_scripts_scripts_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2906,7 +2995,7 @@ func (x *CreateSceneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSceneRequest.ProtoReflect.Descriptor instead.
 func (*CreateSceneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{34}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CreateSceneRequest) GetProjectId() string {
@@ -2967,7 +3056,7 @@ type CreateSceneResponse struct {
 
 func (x *CreateSceneResponse) Reset() {
 	*x = CreateSceneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[35]
+	mi := &file_scripts_scripts_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2979,7 +3068,7 @@ func (x *CreateSceneResponse) String() string {
 func (*CreateSceneResponse) ProtoMessage() {}
 
 func (x *CreateSceneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[35]
+	mi := &file_scripts_scripts_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2992,7 +3081,7 @@ func (x *CreateSceneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSceneResponse.ProtoReflect.Descriptor instead.
 func (*CreateSceneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{35}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CreateSceneResponse) GetScene() *Scene {
@@ -3016,7 +3105,7 @@ type GetProjectScenesRequest struct {
 
 func (x *GetProjectScenesRequest) Reset() {
 	*x = GetProjectScenesRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[36]
+	mi := &file_scripts_scripts_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3028,7 +3117,7 @@ func (x *GetProjectScenesRequest) String() string {
 func (*GetProjectScenesRequest) ProtoMessage() {}
 
 func (x *GetProjectScenesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[36]
+	mi := &file_scripts_scripts_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3041,7 +3130,7 @@ func (x *GetProjectScenesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectScenesRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectScenesRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{36}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetProjectScenesRequest) GetProjectId() string {
@@ -3074,7 +3163,7 @@ type GetProjectScenesResponse struct {
 
 func (x *GetProjectScenesResponse) Reset() {
 	*x = GetProjectScenesResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[37]
+	mi := &file_scripts_scripts_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3086,7 +3175,7 @@ func (x *GetProjectScenesResponse) String() string {
 func (*GetProjectScenesResponse) ProtoMessage() {}
 
 func (x *GetProjectScenesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[37]
+	mi := &file_scripts_scripts_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3099,7 +3188,7 @@ func (x *GetProjectScenesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectScenesResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectScenesResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{37}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetProjectScenesResponse) GetScenes() []*Scene {
@@ -3127,7 +3216,7 @@ type UpdateSceneRequest struct {
 
 func (x *UpdateSceneRequest) Reset() {
 	*x = UpdateSceneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[38]
+	mi := &file_scripts_scripts_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3139,7 +3228,7 @@ func (x *UpdateSceneRequest) String() string {
 func (*UpdateSceneRequest) ProtoMessage() {}
 
 func (x *UpdateSceneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[38]
+	mi := &file_scripts_scripts_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3152,7 +3241,7 @@ func (x *UpdateSceneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSceneRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSceneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{38}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *UpdateSceneRequest) GetSceneId() string {
@@ -3213,7 +3302,7 @@ type UpdateSceneResponse struct {
 
 func (x *UpdateSceneResponse) Reset() {
 	*x = UpdateSceneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[39]
+	mi := &file_scripts_scripts_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3225,7 +3314,7 @@ func (x *UpdateSceneResponse) String() string {
 func (*UpdateSceneResponse) ProtoMessage() {}
 
 func (x *UpdateSceneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[39]
+	mi := &file_scripts_scripts_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3238,7 +3327,7 @@ func (x *UpdateSceneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSceneResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSceneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{39}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UpdateSceneResponse) GetScene() *Scene {
@@ -3262,7 +3351,7 @@ type DeleteSceneRequest struct {
 
 func (x *DeleteSceneRequest) Reset() {
 	*x = DeleteSceneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[40]
+	mi := &file_scripts_scripts_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3274,7 +3363,7 @@ func (x *DeleteSceneRequest) String() string {
 func (*DeleteSceneRequest) ProtoMessage() {}
 
 func (x *DeleteSceneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[40]
+	mi := &file_scripts_scripts_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3287,7 +3376,7 @@ func (x *DeleteSceneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSceneRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSceneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{40}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeleteSceneRequest) GetSceneId() string {
@@ -3320,7 +3409,7 @@ type DeleteSceneResponse struct {
 
 func (x *DeleteSceneResponse) Reset() {
 	*x = DeleteSceneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[41]
+	mi := &file_scripts_scripts_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3332,7 +3421,7 @@ func (x *DeleteSceneResponse) String() string {
 func (*DeleteSceneResponse) ProtoMessage() {}
 
 func (x *DeleteSceneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[41]
+	mi := &file_scripts_scripts_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3345,7 +3434,7 @@ func (x *DeleteSceneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSceneResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSceneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{41}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DeleteSceneResponse) GetSuccess() bool {
@@ -3371,7 +3460,7 @@ type CreateCharacterRequest struct {
 
 func (x *CreateCharacterRequest) Reset() {
 	*x = CreateCharacterRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[42]
+	mi := &file_scripts_scripts_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3383,7 +3472,7 @@ func (x *CreateCharacterRequest) String() string {
 func (*CreateCharacterRequest) ProtoMessage() {}
 
 func (x *CreateCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[42]
+	mi := &file_scripts_scripts_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3396,7 +3485,7 @@ func (x *CreateCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCharacterRequest.ProtoReflect.Descriptor instead.
 func (*CreateCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{42}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *CreateCharacterRequest) GetProjectId() string {
@@ -3457,7 +3546,7 @@ type CreateCharacterResponse struct {
 
 func (x *CreateCharacterResponse) Reset() {
 	*x = CreateCharacterResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[43]
+	mi := &file_scripts_scripts_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3469,7 +3558,7 @@ func (x *CreateCharacterResponse) String() string {
 func (*CreateCharacterResponse) ProtoMessage() {}
 
 func (x *CreateCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[43]
+	mi := &file_scripts_scripts_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3482,7 +3571,7 @@ func (x *CreateCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCharacterResponse.ProtoReflect.Descriptor instead.
 func (*CreateCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{43}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *CreateCharacterResponse) GetCharacter() *Character {
@@ -3503,7 +3592,7 @@ type GetProjectCharactersRequest struct {
 
 func (x *GetProjectCharactersRequest) Reset() {
 	*x = GetProjectCharactersRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[44]
+	mi := &file_scripts_scripts_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3515,7 +3604,7 @@ func (x *GetProjectCharactersRequest) String() string {
 func (*GetProjectCharactersRequest) ProtoMessage() {}
 
 func (x *GetProjectCharactersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[44]
+	mi := &file_scripts_scripts_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3528,7 +3617,7 @@ func (x *GetProjectCharactersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectCharactersRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectCharactersRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{44}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetProjectCharactersRequest) GetProjectId() string {
@@ -3561,7 +3650,7 @@ type GetProjectCharactersResponse struct {
 
 func (x *GetProjectCharactersResponse) Reset() {
 	*x = GetProjectCharactersResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[45]
+	mi := &file_scripts_scripts_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3573,7 +3662,7 @@ func (x *GetProjectCharactersResponse) String() string {
 func (*GetProjectCharactersResponse) ProtoMessage() {}
 
 func (x *GetProjectCharactersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[45]
+	mi := &file_scripts_scripts_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3586,7 +3675,7 @@ func (x *GetProjectCharactersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectCharactersResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectCharactersResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{45}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetProjectCharactersResponse) GetCharacters() []*Character {
@@ -3614,7 +3703,7 @@ type UpdateCharacterRequest struct {
 
 func (x *UpdateCharacterRequest) Reset() {
 	*x = UpdateCharacterRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[46]
+	mi := &file_scripts_scripts_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3626,7 +3715,7 @@ func (x *UpdateCharacterRequest) String() string {
 func (*UpdateCharacterRequest) ProtoMessage() {}
 
 func (x *UpdateCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[46]
+	mi := &file_scripts_scripts_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3639,7 +3728,7 @@ func (x *UpdateCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCharacterRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{46}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateCharacterRequest) GetCharacterId() string {
@@ -3707,7 +3796,7 @@ type UpdateCharacterResponse struct {
 
 func (x *UpdateCharacterResponse) Reset() {
 	*x = UpdateCharacterResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[47]
+	mi := &file_scripts_scripts_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +3808,7 @@ func (x *UpdateCharacterResponse) String() string {
 func (*UpdateCharacterResponse) ProtoMessage() {}
 
 func (x *UpdateCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[47]
+	mi := &file_scripts_scripts_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +3821,7 @@ func (x *UpdateCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCharacterResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{47}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *UpdateCharacterResponse) GetCharacter() *Character {
@@ -3753,7 +3842,7 @@ type DeleteCharacterRequest struct {
 
 func (x *DeleteCharacterRequest) Reset() {
 	*x = DeleteCharacterRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[48]
+	mi := &file_scripts_scripts_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3765,7 +3854,7 @@ func (x *DeleteCharacterRequest) String() string {
 func (*DeleteCharacterRequest) ProtoMessage() {}
 
 func (x *DeleteCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[48]
+	mi := &file_scripts_scripts_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3778,7 +3867,7 @@ func (x *DeleteCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCharacterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{48}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DeleteCharacterRequest) GetCharacterId() string {
@@ -3811,7 +3900,7 @@ type DeleteCharacterResponse struct {
 
 func (x *DeleteCharacterResponse) Reset() {
 	*x = DeleteCharacterResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[49]
+	mi := &file_scripts_scripts_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3823,7 +3912,7 @@ func (x *DeleteCharacterResponse) String() string {
 func (*DeleteCharacterResponse) ProtoMessage() {}
 
 func (x *DeleteCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[49]
+	mi := &file_scripts_scripts_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3836,7 +3925,7 @@ func (x *DeleteCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCharacterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{49}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *DeleteCharacterResponse) GetSuccess() bool {
@@ -3860,7 +3949,7 @@ type CreateLocationRequest struct {
 
 func (x *CreateLocationRequest) Reset() {
 	*x = CreateLocationRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[50]
+	mi := &file_scripts_scripts_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3872,7 +3961,7 @@ func (x *CreateLocationRequest) String() string {
 func (*CreateLocationRequest) ProtoMessage() {}
 
 func (x *CreateLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[50]
+	mi := &file_scripts_scripts_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3885,7 +3974,7 @@ func (x *CreateLocationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLocationRequest.ProtoReflect.Descriptor instead.
 func (*CreateLocationRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{50}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CreateLocationRequest) GetProjectId() string {
@@ -3932,7 +4021,7 @@ type CreateLocationResponse struct {
 
 func (x *CreateLocationResponse) Reset() {
 	*x = CreateLocationResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[51]
+	mi := &file_scripts_scripts_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3944,7 +4033,7 @@ func (x *CreateLocationResponse) String() string {
 func (*CreateLocationResponse) ProtoMessage() {}
 
 func (x *CreateLocationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[51]
+	mi := &file_scripts_scripts_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3957,7 +4046,7 @@ func (x *CreateLocationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLocationResponse.ProtoReflect.Descriptor instead.
 func (*CreateLocationResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{51}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *CreateLocationResponse) GetLocation() *Location {
@@ -3976,7 +4065,7 @@ type UpdateLocationResponse struct {
 
 func (x *UpdateLocationResponse) Reset() {
 	*x = UpdateLocationResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[52]
+	mi := &file_scripts_scripts_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3988,7 +4077,7 @@ func (x *UpdateLocationResponse) String() string {
 func (*UpdateLocationResponse) ProtoMessage() {}
 
 func (x *UpdateLocationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[52]
+	mi := &file_scripts_scripts_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4001,7 +4090,7 @@ func (x *UpdateLocationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLocationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLocationResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{52}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UpdateLocationResponse) GetLocation() *Location {
@@ -4026,7 +4115,7 @@ type DeleteScriptElementRequest struct {
 
 func (x *DeleteScriptElementRequest) Reset() {
 	*x = DeleteScriptElementRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[53]
+	mi := &file_scripts_scripts_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4038,7 +4127,7 @@ func (x *DeleteScriptElementRequest) String() string {
 func (*DeleteScriptElementRequest) ProtoMessage() {}
 
 func (x *DeleteScriptElementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[53]
+	mi := &file_scripts_scripts_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4051,7 +4140,7 @@ func (x *DeleteScriptElementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteScriptElementRequest.ProtoReflect.Descriptor instead.
 func (*DeleteScriptElementRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{53}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *DeleteScriptElementRequest) GetScriptElementId() string {
@@ -4084,7 +4173,7 @@ type DeleteScriptElementResponse struct {
 
 func (x *DeleteScriptElementResponse) Reset() {
 	*x = DeleteScriptElementResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[54]
+	mi := &file_scripts_scripts_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4096,7 +4185,7 @@ func (x *DeleteScriptElementResponse) String() string {
 func (*DeleteScriptElementResponse) ProtoMessage() {}
 
 func (x *DeleteScriptElementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[54]
+	mi := &file_scripts_scripts_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4109,7 +4198,7 @@ func (x *DeleteScriptElementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteScriptElementResponse.ProtoReflect.Descriptor instead.
 func (*DeleteScriptElementResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{54}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *DeleteScriptElementResponse) GetSuccess() bool {
@@ -4139,7 +4228,7 @@ type CreateElementRequest struct {
 
 func (x *CreateElementRequest) Reset() {
 	*x = CreateElementRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[55]
+	mi := &file_scripts_scripts_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4151,7 +4240,7 @@ func (x *CreateElementRequest) String() string {
 func (*CreateElementRequest) ProtoMessage() {}
 
 func (x *CreateElementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[55]
+	mi := &file_scripts_scripts_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4164,7 +4253,7 @@ func (x *CreateElementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateElementRequest.ProtoReflect.Descriptor instead.
 func (*CreateElementRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{55}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *CreateElementRequest) GetProjectId() string {
@@ -4232,7 +4321,7 @@ type CreateElementResponse struct {
 
 func (x *CreateElementResponse) Reset() {
 	*x = CreateElementResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[56]
+	mi := &file_scripts_scripts_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4244,7 +4333,7 @@ func (x *CreateElementResponse) String() string {
 func (*CreateElementResponse) ProtoMessage() {}
 
 func (x *CreateElementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[56]
+	mi := &file_scripts_scripts_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4257,7 +4346,7 @@ func (x *CreateElementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateElementResponse.ProtoReflect.Descriptor instead.
 func (*CreateElementResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{56}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *CreateElementResponse) GetElement() *ProjectElement {
@@ -4287,7 +4376,7 @@ type UpdateElementRequest struct {
 
 func (x *UpdateElementRequest) Reset() {
 	*x = UpdateElementRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[57]
+	mi := &file_scripts_scripts_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4299,7 +4388,7 @@ func (x *UpdateElementRequest) String() string {
 func (*UpdateElementRequest) ProtoMessage() {}
 
 func (x *UpdateElementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[57]
+	mi := &file_scripts_scripts_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4312,7 +4401,7 @@ func (x *UpdateElementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateElementRequest.ProtoReflect.Descriptor instead.
 func (*UpdateElementRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{57}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *UpdateElementRequest) GetElementId() string {
@@ -4373,7 +4462,7 @@ type UpdateElementResponse struct {
 
 func (x *UpdateElementResponse) Reset() {
 	*x = UpdateElementResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[58]
+	mi := &file_scripts_scripts_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4385,7 +4474,7 @@ func (x *UpdateElementResponse) String() string {
 func (*UpdateElementResponse) ProtoMessage() {}
 
 func (x *UpdateElementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[58]
+	mi := &file_scripts_scripts_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4398,7 +4487,7 @@ func (x *UpdateElementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateElementResponse.ProtoReflect.Descriptor instead.
 func (*UpdateElementResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{58}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *UpdateElementResponse) GetElement() *ProjectElement {
@@ -4422,7 +4511,7 @@ type GetSceneElementsRequest struct {
 
 func (x *GetSceneElementsRequest) Reset() {
 	*x = GetSceneElementsRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[59]
+	mi := &file_scripts_scripts_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4434,7 +4523,7 @@ func (x *GetSceneElementsRequest) String() string {
 func (*GetSceneElementsRequest) ProtoMessage() {}
 
 func (x *GetSceneElementsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[59]
+	mi := &file_scripts_scripts_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4447,7 +4536,7 @@ func (x *GetSceneElementsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSceneElementsRequest.ProtoReflect.Descriptor instead.
 func (*GetSceneElementsRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{59}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetSceneElementsRequest) GetSceneId() string {
@@ -4480,7 +4569,7 @@ type GetSceneElementsResponse struct {
 
 func (x *GetSceneElementsResponse) Reset() {
 	*x = GetSceneElementsResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[60]
+	mi := &file_scripts_scripts_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4492,7 +4581,7 @@ func (x *GetSceneElementsResponse) String() string {
 func (*GetSceneElementsResponse) ProtoMessage() {}
 
 func (x *GetSceneElementsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[60]
+	mi := &file_scripts_scripts_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4505,7 +4594,7 @@ func (x *GetSceneElementsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSceneElementsResponse.ProtoReflect.Descriptor instead.
 func (*GetSceneElementsResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{60}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetSceneElementsResponse) GetElements() []*ProjectElement {
@@ -4527,7 +4616,7 @@ type BatchCreateElementsRequest struct {
 
 func (x *BatchCreateElementsRequest) Reset() {
 	*x = BatchCreateElementsRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[61]
+	mi := &file_scripts_scripts_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4539,7 +4628,7 @@ func (x *BatchCreateElementsRequest) String() string {
 func (*BatchCreateElementsRequest) ProtoMessage() {}
 
 func (x *BatchCreateElementsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[61]
+	mi := &file_scripts_scripts_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4552,7 +4641,7 @@ func (x *BatchCreateElementsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchCreateElementsRequest.ProtoReflect.Descriptor instead.
 func (*BatchCreateElementsRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{61}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *BatchCreateElementsRequest) GetProjectId() string {
@@ -4585,7 +4674,7 @@ type BatchCreateElementsResponse struct {
 
 func (x *BatchCreateElementsResponse) Reset() {
 	*x = BatchCreateElementsResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[62]
+	mi := &file_scripts_scripts_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4597,7 +4686,7 @@ func (x *BatchCreateElementsResponse) String() string {
 func (*BatchCreateElementsResponse) ProtoMessage() {}
 
 func (x *BatchCreateElementsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[62]
+	mi := &file_scripts_scripts_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4610,7 +4699,7 @@ func (x *BatchCreateElementsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchCreateElementsResponse.ProtoReflect.Descriptor instead.
 func (*BatchCreateElementsResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{62}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *BatchCreateElementsResponse) GetCreatedElements() []*ProjectElement {
@@ -4648,7 +4737,7 @@ type CreateBeatRequest struct {
 
 func (x *CreateBeatRequest) Reset() {
 	*x = CreateBeatRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[63]
+	mi := &file_scripts_scripts_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4660,7 +4749,7 @@ func (x *CreateBeatRequest) String() string {
 func (*CreateBeatRequest) ProtoMessage() {}
 
 func (x *CreateBeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[63]
+	mi := &file_scripts_scripts_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4673,7 +4762,7 @@ func (x *CreateBeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBeatRequest.ProtoReflect.Descriptor instead.
 func (*CreateBeatRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{63}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *CreateBeatRequest) GetProjectId() string {
@@ -4797,7 +4886,7 @@ type CreateBeatResponse struct {
 
 func (x *CreateBeatResponse) Reset() {
 	*x = CreateBeatResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[64]
+	mi := &file_scripts_scripts_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4809,7 +4898,7 @@ func (x *CreateBeatResponse) String() string {
 func (*CreateBeatResponse) ProtoMessage() {}
 
 func (x *CreateBeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[64]
+	mi := &file_scripts_scripts_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4822,7 +4911,7 @@ func (x *CreateBeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBeatResponse.ProtoReflect.Descriptor instead.
 func (*CreateBeatResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{64}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *CreateBeatResponse) GetBeat() *Beat {
@@ -4846,7 +4935,7 @@ type GetBeatRequest struct {
 
 func (x *GetBeatRequest) Reset() {
 	*x = GetBeatRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[65]
+	mi := &file_scripts_scripts_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4858,7 +4947,7 @@ func (x *GetBeatRequest) String() string {
 func (*GetBeatRequest) ProtoMessage() {}
 
 func (x *GetBeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[65]
+	mi := &file_scripts_scripts_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4871,7 +4960,7 @@ func (x *GetBeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBeatRequest.ProtoReflect.Descriptor instead.
 func (*GetBeatRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{65}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetBeatRequest) GetBeatId() string {
@@ -4904,7 +4993,7 @@ type GetBeatResponse struct {
 
 func (x *GetBeatResponse) Reset() {
 	*x = GetBeatResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[66]
+	mi := &file_scripts_scripts_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4916,7 +5005,7 @@ func (x *GetBeatResponse) String() string {
 func (*GetBeatResponse) ProtoMessage() {}
 
 func (x *GetBeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[66]
+	mi := &file_scripts_scripts_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4929,7 +5018,7 @@ func (x *GetBeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBeatResponse.ProtoReflect.Descriptor instead.
 func (*GetBeatResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{66}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetBeatResponse) GetBeat() *Beat {
@@ -4953,7 +5042,7 @@ type GetProjectBeatBoardRequest struct {
 
 func (x *GetProjectBeatBoardRequest) Reset() {
 	*x = GetProjectBeatBoardRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[67]
+	mi := &file_scripts_scripts_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4965,7 +5054,7 @@ func (x *GetProjectBeatBoardRequest) String() string {
 func (*GetProjectBeatBoardRequest) ProtoMessage() {}
 
 func (x *GetProjectBeatBoardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[67]
+	mi := &file_scripts_scripts_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4978,7 +5067,7 @@ func (x *GetProjectBeatBoardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectBeatBoardRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectBeatBoardRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{67}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetProjectBeatBoardRequest) GetProjectId() string {
@@ -5011,7 +5100,7 @@ type GetProjectBeatBoardResponse struct {
 
 func (x *GetProjectBeatBoardResponse) Reset() {
 	*x = GetProjectBeatBoardResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[68]
+	mi := &file_scripts_scripts_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5023,7 +5112,7 @@ func (x *GetProjectBeatBoardResponse) String() string {
 func (*GetProjectBeatBoardResponse) ProtoMessage() {}
 
 func (x *GetProjectBeatBoardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[68]
+	mi := &file_scripts_scripts_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5036,7 +5125,7 @@ func (x *GetProjectBeatBoardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectBeatBoardResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectBeatBoardResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{68}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetProjectBeatBoardResponse) GetBeatBoard() *BeatBoardData {
@@ -5073,7 +5162,7 @@ type UpdateBeatRequest struct {
 
 func (x *UpdateBeatRequest) Reset() {
 	*x = UpdateBeatRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[69]
+	mi := &file_scripts_scripts_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5085,7 +5174,7 @@ func (x *UpdateBeatRequest) String() string {
 func (*UpdateBeatRequest) ProtoMessage() {}
 
 func (x *UpdateBeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[69]
+	mi := &file_scripts_scripts_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5098,7 +5187,7 @@ func (x *UpdateBeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBeatRequest.ProtoReflect.Descriptor instead.
 func (*UpdateBeatRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{69}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *UpdateBeatRequest) GetBeatId() string {
@@ -5222,7 +5311,7 @@ type UpdateBeatResponse struct {
 
 func (x *UpdateBeatResponse) Reset() {
 	*x = UpdateBeatResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[70]
+	mi := &file_scripts_scripts_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5234,7 +5323,7 @@ func (x *UpdateBeatResponse) String() string {
 func (*UpdateBeatResponse) ProtoMessage() {}
 
 func (x *UpdateBeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[70]
+	mi := &file_scripts_scripts_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5247,7 +5336,7 @@ func (x *UpdateBeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBeatResponse.ProtoReflect.Descriptor instead.
 func (*UpdateBeatResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{70}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *UpdateBeatResponse) GetBeat() *Beat {
@@ -5271,7 +5360,7 @@ type DeleteBeatRequest struct {
 
 func (x *DeleteBeatRequest) Reset() {
 	*x = DeleteBeatRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[71]
+	mi := &file_scripts_scripts_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5283,7 +5372,7 @@ func (x *DeleteBeatRequest) String() string {
 func (*DeleteBeatRequest) ProtoMessage() {}
 
 func (x *DeleteBeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[71]
+	mi := &file_scripts_scripts_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5296,7 +5385,7 @@ func (x *DeleteBeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBeatRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBeatRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{71}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *DeleteBeatRequest) GetBeatId() string {
@@ -5329,7 +5418,7 @@ type DeleteBeatResponse struct {
 
 func (x *DeleteBeatResponse) Reset() {
 	*x = DeleteBeatResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[72]
+	mi := &file_scripts_scripts_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5341,7 +5430,7 @@ func (x *DeleteBeatResponse) String() string {
 func (*DeleteBeatResponse) ProtoMessage() {}
 
 func (x *DeleteBeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[72]
+	mi := &file_scripts_scripts_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5354,7 +5443,7 @@ func (x *DeleteBeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBeatResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBeatResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{72}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *DeleteBeatResponse) GetSuccess() bool {
@@ -5382,7 +5471,7 @@ type CreateConnectionRequest struct {
 
 func (x *CreateConnectionRequest) Reset() {
 	*x = CreateConnectionRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[73]
+	mi := &file_scripts_scripts_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5394,7 +5483,7 @@ func (x *CreateConnectionRequest) String() string {
 func (*CreateConnectionRequest) ProtoMessage() {}
 
 func (x *CreateConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[73]
+	mi := &file_scripts_scripts_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5407,7 +5496,7 @@ func (x *CreateConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConnectionRequest.ProtoReflect.Descriptor instead.
 func (*CreateConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{73}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *CreateConnectionRequest) GetProjectId() string {
@@ -5468,7 +5557,7 @@ type CreateConnectionResponse struct {
 
 func (x *CreateConnectionResponse) Reset() {
 	*x = CreateConnectionResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[74]
+	mi := &file_scripts_scripts_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5480,7 +5569,7 @@ func (x *CreateConnectionResponse) String() string {
 func (*CreateConnectionResponse) ProtoMessage() {}
 
 func (x *CreateConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[74]
+	mi := &file_scripts_scripts_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5493,7 +5582,7 @@ func (x *CreateConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConnectionResponse.ProtoReflect.Descriptor instead.
 func (*CreateConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{74}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *CreateConnectionResponse) GetConnection() *Connection {
@@ -5517,7 +5606,7 @@ type DeleteConnectionRequest struct {
 
 func (x *DeleteConnectionRequest) Reset() {
 	*x = DeleteConnectionRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[75]
+	mi := &file_scripts_scripts_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5529,7 +5618,7 @@ func (x *DeleteConnectionRequest) String() string {
 func (*DeleteConnectionRequest) ProtoMessage() {}
 
 func (x *DeleteConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[75]
+	mi := &file_scripts_scripts_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5542,7 +5631,7 @@ func (x *DeleteConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConnectionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{75}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *DeleteConnectionRequest) GetConnectionId() string {
@@ -5575,7 +5664,7 @@ type DeleteConnectionResponse struct {
 
 func (x *DeleteConnectionResponse) Reset() {
 	*x = DeleteConnectionResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[76]
+	mi := &file_scripts_scripts_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5587,7 +5676,7 @@ func (x *DeleteConnectionResponse) String() string {
 func (*DeleteConnectionResponse) ProtoMessage() {}
 
 func (x *DeleteConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[76]
+	mi := &file_scripts_scripts_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5600,7 +5689,7 @@ func (x *DeleteConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConnectionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{76}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *DeleteConnectionResponse) GetSuccess() bool {
@@ -5627,7 +5716,7 @@ type CreateLaneRequest struct {
 
 func (x *CreateLaneRequest) Reset() {
 	*x = CreateLaneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[77]
+	mi := &file_scripts_scripts_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5639,7 +5728,7 @@ func (x *CreateLaneRequest) String() string {
 func (*CreateLaneRequest) ProtoMessage() {}
 
 func (x *CreateLaneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[77]
+	mi := &file_scripts_scripts_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5652,7 +5741,7 @@ func (x *CreateLaneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLaneRequest.ProtoReflect.Descriptor instead.
 func (*CreateLaneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{77}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *CreateLaneRequest) GetProjectId() string {
@@ -5706,7 +5795,7 @@ type CreateLaneResponse struct {
 
 func (x *CreateLaneResponse) Reset() {
 	*x = CreateLaneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[78]
+	mi := &file_scripts_scripts_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5718,7 +5807,7 @@ func (x *CreateLaneResponse) String() string {
 func (*CreateLaneResponse) ProtoMessage() {}
 
 func (x *CreateLaneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[78]
+	mi := &file_scripts_scripts_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5731,7 +5820,7 @@ func (x *CreateLaneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLaneResponse.ProtoReflect.Descriptor instead.
 func (*CreateLaneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{78}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *CreateLaneResponse) GetLane() *Lane {
@@ -5755,7 +5844,7 @@ type GetProjectLanesRequest struct {
 
 func (x *GetProjectLanesRequest) Reset() {
 	*x = GetProjectLanesRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[79]
+	mi := &file_scripts_scripts_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5767,7 +5856,7 @@ func (x *GetProjectLanesRequest) String() string {
 func (*GetProjectLanesRequest) ProtoMessage() {}
 
 func (x *GetProjectLanesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[79]
+	mi := &file_scripts_scripts_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5780,7 +5869,7 @@ func (x *GetProjectLanesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectLanesRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectLanesRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{79}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetProjectLanesRequest) GetProjectId() string {
@@ -5813,7 +5902,7 @@ type GetProjectLanesResponse struct {
 
 func (x *GetProjectLanesResponse) Reset() {
 	*x = GetProjectLanesResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[80]
+	mi := &file_scripts_scripts_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5825,7 +5914,7 @@ func (x *GetProjectLanesResponse) String() string {
 func (*GetProjectLanesResponse) ProtoMessage() {}
 
 func (x *GetProjectLanesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[80]
+	mi := &file_scripts_scripts_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5838,7 +5927,7 @@ func (x *GetProjectLanesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectLanesResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectLanesResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{80}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetProjectLanesResponse) GetLanes() []*Lane {
@@ -5865,7 +5954,7 @@ type UpdateLaneRequest struct {
 
 func (x *UpdateLaneRequest) Reset() {
 	*x = UpdateLaneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[81]
+	mi := &file_scripts_scripts_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5877,7 +5966,7 @@ func (x *UpdateLaneRequest) String() string {
 func (*UpdateLaneRequest) ProtoMessage() {}
 
 func (x *UpdateLaneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[81]
+	mi := &file_scripts_scripts_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5890,7 +5979,7 @@ func (x *UpdateLaneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLaneRequest.ProtoReflect.Descriptor instead.
 func (*UpdateLaneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{81}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *UpdateLaneRequest) GetLaneId() string {
@@ -5944,7 +6033,7 @@ type UpdateLaneResponse struct {
 
 func (x *UpdateLaneResponse) Reset() {
 	*x = UpdateLaneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[82]
+	mi := &file_scripts_scripts_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5956,7 +6045,7 @@ func (x *UpdateLaneResponse) String() string {
 func (*UpdateLaneResponse) ProtoMessage() {}
 
 func (x *UpdateLaneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[82]
+	mi := &file_scripts_scripts_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5969,7 +6058,7 @@ func (x *UpdateLaneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLaneResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLaneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{82}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *UpdateLaneResponse) GetLane() *Lane {
@@ -5994,7 +6083,7 @@ type UpdateLaneOrderRequest struct {
 
 func (x *UpdateLaneOrderRequest) Reset() {
 	*x = UpdateLaneOrderRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[83]
+	mi := &file_scripts_scripts_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6006,7 +6095,7 @@ func (x *UpdateLaneOrderRequest) String() string {
 func (*UpdateLaneOrderRequest) ProtoMessage() {}
 
 func (x *UpdateLaneOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[83]
+	mi := &file_scripts_scripts_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6019,7 +6108,7 @@ func (x *UpdateLaneOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLaneOrderRequest.ProtoReflect.Descriptor instead.
 func (*UpdateLaneOrderRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{83}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *UpdateLaneOrderRequest) GetProjectId() string {
@@ -6059,7 +6148,7 @@ type UpdateLaneOrderResponse struct {
 
 func (x *UpdateLaneOrderResponse) Reset() {
 	*x = UpdateLaneOrderResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[84]
+	mi := &file_scripts_scripts_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6071,7 +6160,7 @@ func (x *UpdateLaneOrderResponse) String() string {
 func (*UpdateLaneOrderResponse) ProtoMessage() {}
 
 func (x *UpdateLaneOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[84]
+	mi := &file_scripts_scripts_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6084,7 +6173,7 @@ func (x *UpdateLaneOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLaneOrderResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLaneOrderResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{84}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *UpdateLaneOrderResponse) GetSuccess() bool {
@@ -6108,7 +6197,7 @@ type DeleteLaneRequest struct {
 
 func (x *DeleteLaneRequest) Reset() {
 	*x = DeleteLaneRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[85]
+	mi := &file_scripts_scripts_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6120,7 +6209,7 @@ func (x *DeleteLaneRequest) String() string {
 func (*DeleteLaneRequest) ProtoMessage() {}
 
 func (x *DeleteLaneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[85]
+	mi := &file_scripts_scripts_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6133,7 +6222,7 @@ func (x *DeleteLaneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteLaneRequest.ProtoReflect.Descriptor instead.
 func (*DeleteLaneRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{85}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *DeleteLaneRequest) GetLaneId() string {
@@ -6166,7 +6255,7 @@ type DeleteLaneResponse struct {
 
 func (x *DeleteLaneResponse) Reset() {
 	*x = DeleteLaneResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[86]
+	mi := &file_scripts_scripts_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6178,7 +6267,7 @@ func (x *DeleteLaneResponse) String() string {
 func (*DeleteLaneResponse) ProtoMessage() {}
 
 func (x *DeleteLaneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[86]
+	mi := &file_scripts_scripts_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6191,7 +6280,7 @@ func (x *DeleteLaneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteLaneResponse.ProtoReflect.Descriptor instead.
 func (*DeleteLaneResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{86}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *DeleteLaneResponse) GetSuccess() bool {
@@ -6220,7 +6309,7 @@ type CreateOutlineItemRequest struct {
 
 func (x *CreateOutlineItemRequest) Reset() {
 	*x = CreateOutlineItemRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[87]
+	mi := &file_scripts_scripts_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6232,7 +6321,7 @@ func (x *CreateOutlineItemRequest) String() string {
 func (*CreateOutlineItemRequest) ProtoMessage() {}
 
 func (x *CreateOutlineItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[87]
+	mi := &file_scripts_scripts_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6245,7 +6334,7 @@ func (x *CreateOutlineItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOutlineItemRequest.ProtoReflect.Descriptor instead.
 func (*CreateOutlineItemRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{87}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *CreateOutlineItemRequest) GetProjectId() string {
@@ -6313,7 +6402,7 @@ type CreateOutlineItemResponse struct {
 
 func (x *CreateOutlineItemResponse) Reset() {
 	*x = CreateOutlineItemResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[88]
+	mi := &file_scripts_scripts_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6325,7 +6414,7 @@ func (x *CreateOutlineItemResponse) String() string {
 func (*CreateOutlineItemResponse) ProtoMessage() {}
 
 func (x *CreateOutlineItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[88]
+	mi := &file_scripts_scripts_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6338,7 +6427,7 @@ func (x *CreateOutlineItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOutlineItemResponse.ProtoReflect.Descriptor instead.
 func (*CreateOutlineItemResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{88}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *CreateOutlineItemResponse) GetOutlineItem() *OutlineItem {
@@ -6367,7 +6456,7 @@ type UpdateOutlineItemRequest struct {
 
 func (x *UpdateOutlineItemRequest) Reset() {
 	*x = UpdateOutlineItemRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[89]
+	mi := &file_scripts_scripts_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6379,7 +6468,7 @@ func (x *UpdateOutlineItemRequest) String() string {
 func (*UpdateOutlineItemRequest) ProtoMessage() {}
 
 func (x *UpdateOutlineItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[89]
+	mi := &file_scripts_scripts_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6392,7 +6481,7 @@ func (x *UpdateOutlineItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOutlineItemRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOutlineItemRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{89}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *UpdateOutlineItemRequest) GetOutlineItemId() string {
@@ -6460,7 +6549,7 @@ type UpdateOutlineItemResponse struct {
 
 func (x *UpdateOutlineItemResponse) Reset() {
 	*x = UpdateOutlineItemResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[90]
+	mi := &file_scripts_scripts_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6472,7 +6561,7 @@ func (x *UpdateOutlineItemResponse) String() string {
 func (*UpdateOutlineItemResponse) ProtoMessage() {}
 
 func (x *UpdateOutlineItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[90]
+	mi := &file_scripts_scripts_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6485,7 +6574,7 @@ func (x *UpdateOutlineItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOutlineItemResponse.ProtoReflect.Descriptor instead.
 func (*UpdateOutlineItemResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{90}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *UpdateOutlineItemResponse) GetOutlineItem() *OutlineItem {
@@ -6509,7 +6598,7 @@ type DeleteOutlineItemRequest struct {
 
 func (x *DeleteOutlineItemRequest) Reset() {
 	*x = DeleteOutlineItemRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[91]
+	mi := &file_scripts_scripts_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6521,7 +6610,7 @@ func (x *DeleteOutlineItemRequest) String() string {
 func (*DeleteOutlineItemRequest) ProtoMessage() {}
 
 func (x *DeleteOutlineItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[91]
+	mi := &file_scripts_scripts_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6534,7 +6623,7 @@ func (x *DeleteOutlineItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOutlineItemRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOutlineItemRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{91}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *DeleteOutlineItemRequest) GetOutlineItemId() string {
@@ -6567,7 +6656,7 @@ type DeleteOutlineItemResponse struct {
 
 func (x *DeleteOutlineItemResponse) Reset() {
 	*x = DeleteOutlineItemResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[92]
+	mi := &file_scripts_scripts_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6579,7 +6668,7 @@ func (x *DeleteOutlineItemResponse) String() string {
 func (*DeleteOutlineItemResponse) ProtoMessage() {}
 
 func (x *DeleteOutlineItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[92]
+	mi := &file_scripts_scripts_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6592,7 +6681,7 @@ func (x *DeleteOutlineItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOutlineItemResponse.ProtoReflect.Descriptor instead.
 func (*DeleteOutlineItemResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{92}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *DeleteOutlineItemResponse) GetSuccess() bool {
@@ -6619,7 +6708,7 @@ type CreateDrawingRequest struct {
 
 func (x *CreateDrawingRequest) Reset() {
 	*x = CreateDrawingRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[93]
+	mi := &file_scripts_scripts_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6631,7 +6720,7 @@ func (x *CreateDrawingRequest) String() string {
 func (*CreateDrawingRequest) ProtoMessage() {}
 
 func (x *CreateDrawingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[93]
+	mi := &file_scripts_scripts_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6644,7 +6733,7 @@ func (x *CreateDrawingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDrawingRequest.ProtoReflect.Descriptor instead.
 func (*CreateDrawingRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{93}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *CreateDrawingRequest) GetProjectId() string {
@@ -6698,7 +6787,7 @@ type CreateDrawingResponse struct {
 
 func (x *CreateDrawingResponse) Reset() {
 	*x = CreateDrawingResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[94]
+	mi := &file_scripts_scripts_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6710,7 +6799,7 @@ func (x *CreateDrawingResponse) String() string {
 func (*CreateDrawingResponse) ProtoMessage() {}
 
 func (x *CreateDrawingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[94]
+	mi := &file_scripts_scripts_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6723,7 +6812,7 @@ func (x *CreateDrawingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDrawingResponse.ProtoReflect.Descriptor instead.
 func (*CreateDrawingResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{94}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *CreateDrawingResponse) GetDrawing() *Drawing {
@@ -6752,7 +6841,7 @@ type UpdateDrawingRequest struct {
 
 func (x *UpdateDrawingRequest) Reset() {
 	*x = UpdateDrawingRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[95]
+	mi := &file_scripts_scripts_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6764,7 +6853,7 @@ func (x *UpdateDrawingRequest) String() string {
 func (*UpdateDrawingRequest) ProtoMessage() {}
 
 func (x *UpdateDrawingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[95]
+	mi := &file_scripts_scripts_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6777,7 +6866,7 @@ func (x *UpdateDrawingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDrawingRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDrawingRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{95}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *UpdateDrawingRequest) GetDrawingId() string {
@@ -6831,7 +6920,7 @@ type UpdateDrawingResponse struct {
 
 func (x *UpdateDrawingResponse) Reset() {
 	*x = UpdateDrawingResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[96]
+	mi := &file_scripts_scripts_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6843,7 +6932,7 @@ func (x *UpdateDrawingResponse) String() string {
 func (*UpdateDrawingResponse) ProtoMessage() {}
 
 func (x *UpdateDrawingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[96]
+	mi := &file_scripts_scripts_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6856,7 +6945,7 @@ func (x *UpdateDrawingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDrawingResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDrawingResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{96}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *UpdateDrawingResponse) GetDrawing() *Drawing {
@@ -6880,7 +6969,7 @@ type DeleteDrawingRequest struct {
 
 func (x *DeleteDrawingRequest) Reset() {
 	*x = DeleteDrawingRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[97]
+	mi := &file_scripts_scripts_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6892,7 +6981,7 @@ func (x *DeleteDrawingRequest) String() string {
 func (*DeleteDrawingRequest) ProtoMessage() {}
 
 func (x *DeleteDrawingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[97]
+	mi := &file_scripts_scripts_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6905,7 +6994,7 @@ func (x *DeleteDrawingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDrawingRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDrawingRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{97}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *DeleteDrawingRequest) GetDrawingId() string {
@@ -6938,7 +7027,7 @@ type DeleteDrawingResponse struct {
 
 func (x *DeleteDrawingResponse) Reset() {
 	*x = DeleteDrawingResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[98]
+	mi := &file_scripts_scripts_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6950,7 +7039,7 @@ func (x *DeleteDrawingResponse) String() string {
 func (*DeleteDrawingResponse) ProtoMessage() {}
 
 func (x *DeleteDrawingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[98]
+	mi := &file_scripts_scripts_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6963,7 +7052,7 @@ func (x *DeleteDrawingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDrawingResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDrawingResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{98}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *DeleteDrawingResponse) GetSuccess() bool {
@@ -6983,7 +7072,7 @@ type GetResourceProjectRequest struct {
 
 func (x *GetResourceProjectRequest) Reset() {
 	*x = GetResourceProjectRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[99]
+	mi := &file_scripts_scripts_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6995,7 +7084,7 @@ func (x *GetResourceProjectRequest) String() string {
 func (*GetResourceProjectRequest) ProtoMessage() {}
 
 func (x *GetResourceProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[99]
+	mi := &file_scripts_scripts_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7008,7 +7097,7 @@ func (x *GetResourceProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceProjectRequest.ProtoReflect.Descriptor instead.
 func (*GetResourceProjectRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{99}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *GetResourceProjectRequest) GetResourceType() ResourceType {
@@ -7034,7 +7123,7 @@ type GetResourceProjectResponse struct {
 
 func (x *GetResourceProjectResponse) Reset() {
 	*x = GetResourceProjectResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[100]
+	mi := &file_scripts_scripts_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7046,7 +7135,7 @@ func (x *GetResourceProjectResponse) String() string {
 func (*GetResourceProjectResponse) ProtoMessage() {}
 
 func (x *GetResourceProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[100]
+	mi := &file_scripts_scripts_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7059,7 +7148,7 @@ func (x *GetResourceProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceProjectResponse.ProtoReflect.Descriptor instead.
 func (*GetResourceProjectResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{100}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *GetResourceProjectResponse) GetProjectId() string {
@@ -7083,7 +7172,7 @@ type GetProjectAccessMetadataRequest struct {
 
 func (x *GetProjectAccessMetadataRequest) Reset() {
 	*x = GetProjectAccessMetadataRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[101]
+	mi := &file_scripts_scripts_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7095,7 +7184,7 @@ func (x *GetProjectAccessMetadataRequest) String() string {
 func (*GetProjectAccessMetadataRequest) ProtoMessage() {}
 
 func (x *GetProjectAccessMetadataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[101]
+	mi := &file_scripts_scripts_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7108,7 +7197,7 @@ func (x *GetProjectAccessMetadataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectAccessMetadataRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectAccessMetadataRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{101}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *GetProjectAccessMetadataRequest) GetProjectId() string {
@@ -7128,7 +7217,7 @@ type GetProjectAccessMetadataResponse struct {
 
 func (x *GetProjectAccessMetadataResponse) Reset() {
 	*x = GetProjectAccessMetadataResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[102]
+	mi := &file_scripts_scripts_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7140,7 +7229,7 @@ func (x *GetProjectAccessMetadataResponse) String() string {
 func (*GetProjectAccessMetadataResponse) ProtoMessage() {}
 
 func (x *GetProjectAccessMetadataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[102]
+	mi := &file_scripts_scripts_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7153,7 +7242,7 @@ func (x *GetProjectAccessMetadataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectAccessMetadataResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectAccessMetadataResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{102}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *GetProjectAccessMetadataResponse) GetOrgId() string {
@@ -7180,7 +7269,7 @@ type GetProjectLocationsRequest struct {
 
 func (x *GetProjectLocationsRequest) Reset() {
 	*x = GetProjectLocationsRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[103]
+	mi := &file_scripts_scripts_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7192,7 +7281,7 @@ func (x *GetProjectLocationsRequest) String() string {
 func (*GetProjectLocationsRequest) ProtoMessage() {}
 
 func (x *GetProjectLocationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[103]
+	mi := &file_scripts_scripts_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7205,7 +7294,7 @@ func (x *GetProjectLocationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectLocationsRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectLocationsRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{103}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetProjectLocationsRequest) GetProjectId() string {
@@ -7231,7 +7320,7 @@ type GetProjectLocationsResponse struct {
 
 func (x *GetProjectLocationsResponse) Reset() {
 	*x = GetProjectLocationsResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[104]
+	mi := &file_scripts_scripts_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7243,7 +7332,7 @@ func (x *GetProjectLocationsResponse) String() string {
 func (*GetProjectLocationsResponse) ProtoMessage() {}
 
 func (x *GetProjectLocationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[104]
+	mi := &file_scripts_scripts_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7256,7 +7345,7 @@ func (x *GetProjectLocationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectLocationsResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectLocationsResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{104}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *GetProjectLocationsResponse) GetLocations() []*Location {
@@ -7288,7 +7377,7 @@ type SyncChanges struct {
 
 func (x *SyncChanges) Reset() {
 	*x = SyncChanges{}
-	mi := &file_scripts_scripts_proto_msgTypes[105]
+	mi := &file_scripts_scripts_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7300,7 +7389,7 @@ func (x *SyncChanges) String() string {
 func (*SyncChanges) ProtoMessage() {}
 
 func (x *SyncChanges) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[105]
+	mi := &file_scripts_scripts_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7313,7 +7402,7 @@ func (x *SyncChanges) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncChanges.ProtoReflect.Descriptor instead.
 func (*SyncChanges) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{105}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *SyncChanges) GetProject() *Project {
@@ -7398,7 +7487,7 @@ type SyncProjectRequest struct {
 
 func (x *SyncProjectRequest) Reset() {
 	*x = SyncProjectRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[106]
+	mi := &file_scripts_scripts_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7410,7 +7499,7 @@ func (x *SyncProjectRequest) String() string {
 func (*SyncProjectRequest) ProtoMessage() {}
 
 func (x *SyncProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[106]
+	mi := &file_scripts_scripts_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7423,7 +7512,7 @@ func (x *SyncProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncProjectRequest.ProtoReflect.Descriptor instead.
 func (*SyncProjectRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{106}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *SyncProjectRequest) GetProjectId() string {
@@ -7464,7 +7553,7 @@ type SyncProjectResponse struct {
 
 func (x *SyncProjectResponse) Reset() {
 	*x = SyncProjectResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[107]
+	mi := &file_scripts_scripts_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7476,7 +7565,7 @@ func (x *SyncProjectResponse) String() string {
 func (*SyncProjectResponse) ProtoMessage() {}
 
 func (x *SyncProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[107]
+	mi := &file_scripts_scripts_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7489,7 +7578,7 @@ func (x *SyncProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncProjectResponse.ProtoReflect.Descriptor instead.
 func (*SyncProjectResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{107}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *SyncProjectResponse) GetChanges() *SyncChanges {
@@ -7524,7 +7613,7 @@ type VaultFile struct {
 
 func (x *VaultFile) Reset() {
 	*x = VaultFile{}
-	mi := &file_scripts_scripts_proto_msgTypes[108]
+	mi := &file_scripts_scripts_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7536,7 +7625,7 @@ func (x *VaultFile) String() string {
 func (*VaultFile) ProtoMessage() {}
 
 func (x *VaultFile) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[108]
+	mi := &file_scripts_scripts_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7549,7 +7638,7 @@ func (x *VaultFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VaultFile.ProtoReflect.Descriptor instead.
 func (*VaultFile) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{108}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *VaultFile) GetPath() string {
@@ -7600,7 +7689,7 @@ type VaultCursor struct {
 
 func (x *VaultCursor) Reset() {
 	*x = VaultCursor{}
-	mi := &file_scripts_scripts_proto_msgTypes[109]
+	mi := &file_scripts_scripts_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7612,7 +7701,7 @@ func (x *VaultCursor) String() string {
 func (*VaultCursor) ProtoMessage() {}
 
 func (x *VaultCursor) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[109]
+	mi := &file_scripts_scripts_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7625,7 +7714,7 @@ func (x *VaultCursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VaultCursor.ProtoReflect.Descriptor instead.
 func (*VaultCursor) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{109}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *VaultCursor) GetUpdatedAt() *common.Timestamp {
@@ -7655,7 +7744,7 @@ type SyncVaultRequest struct {
 
 func (x *SyncVaultRequest) Reset() {
 	*x = SyncVaultRequest{}
-	mi := &file_scripts_scripts_proto_msgTypes[110]
+	mi := &file_scripts_scripts_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7667,7 +7756,7 @@ func (x *SyncVaultRequest) String() string {
 func (*SyncVaultRequest) ProtoMessage() {}
 
 func (x *SyncVaultRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[110]
+	mi := &file_scripts_scripts_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7680,7 +7769,7 @@ func (x *SyncVaultRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncVaultRequest.ProtoReflect.Descriptor instead.
 func (*SyncVaultRequest) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{110}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *SyncVaultRequest) GetProjectId() string {
@@ -7729,7 +7818,7 @@ type SyncVaultResponse struct {
 
 func (x *SyncVaultResponse) Reset() {
 	*x = SyncVaultResponse{}
-	mi := &file_scripts_scripts_proto_msgTypes[111]
+	mi := &file_scripts_scripts_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7741,7 +7830,7 @@ func (x *SyncVaultResponse) String() string {
 func (*SyncVaultResponse) ProtoMessage() {}
 
 func (x *SyncVaultResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_scripts_scripts_proto_msgTypes[111]
+	mi := &file_scripts_scripts_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7754,7 +7843,7 @@ func (x *SyncVaultResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncVaultResponse.ProtoReflect.Descriptor instead.
 func (*SyncVaultResponse) Descriptor() ([]byte, []int) {
-	return file_scripts_scripts_proto_rawDescGZIP(), []int{111}
+	return file_scripts_scripts_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *SyncVaultResponse) GetFiles() []*VaultFile {
@@ -8040,7 +8129,11 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"pagination\x18\x02 \x01(\v2\x1a.common.PaginationResponseR\n" +
 	"pagination\".\n" +
 	"\x15GetOrgProjectsRequest\x12\x15\n" +
-	"\x06org_id\x18\x01 \x01(\tR\x05orgId\"F\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\"1\n" +
+	"\x18DeleteOrgProjectsRequest\x12\x15\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\"5\n" +
+	"\x19DeleteOrgProjectsResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\x05R\adeleted\"F\n" +
 	"\x16GetOrgProjectsResponse\x12,\n" +
 	"\bprojects\x18\x01 \x03(\v2\x10.scripts.ProjectR\bprojects\"\xf7\x02\n" +
 	"\x18CreateOutlineUnitRequest\x12\x1d\n" +
@@ -8590,7 +8683,7 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"\x15RESOURCE_TYPE_ELEMENT\x10\x05\x12\x19\n" +
 	"\x15RESOURCE_TYPE_DRAWING\x10\x06\x12\x17\n" +
 	"\x13RESOURCE_TYPE_SCENE\x10\a\x12\x1b\n" +
-	"\x17RESOURCE_TYPE_CHARACTER\x10\b2\xd6\x1f\n" +
+	"\x17RESOURCE_TYPE_CHARACTER\x10\b2\xb2 \n" +
 	"\x0eScriptsService\x12N\n" +
 	"\rCreateProject\x12\x1d.scripts.CreateProjectRequest\x1a\x1e.scripts.CreateProjectResponse\x12E\n" +
 	"\n" +
@@ -8600,6 +8693,7 @@ const file_scripts_scripts_proto_rawDesc = "" +
 	"\rDeleteProject\x12\x1d.scripts.DeleteProjectRequest\x1a\x1e.scripts.DeleteProjectResponse\x12T\n" +
 	"\x0fGetUserProjects\x12\x1f.scripts.GetUserProjectsRequest\x1a .scripts.GetUserProjectsResponse\x12Q\n" +
 	"\x0eGetOrgProjects\x12\x1e.scripts.GetOrgProjectsRequest\x1a\x1f.scripts.GetOrgProjectsResponse\x12Z\n" +
+	"\x11DeleteOrgProjects\x12!.scripts.DeleteOrgProjectsRequest\x1a\".scripts.DeleteOrgProjectsResponse\x12Z\n" +
 	"\x11CreateOutlineUnit\x12!.scripts.CreateOutlineUnitRequest\x1a\".scripts.CreateOutlineUnitResponse\x12Z\n" +
 	"\x11GetProjectOutline\x12!.scripts.GetProjectOutlineRequest\x1a\".scripts.GetProjectOutlineResponse\x12Z\n" +
 	"\x11UpdateOutlineUnit\x12!.scripts.UpdateOutlineUnitRequest\x1a\".scripts.UpdateOutlineUnitResponse\x12Z\n" +
@@ -8661,7 +8755,7 @@ func file_scripts_scripts_proto_rawDescGZIP() []byte {
 }
 
 var file_scripts_scripts_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_scripts_scripts_proto_msgTypes = make([]protoimpl.MessageInfo, 118)
+var file_scripts_scripts_proto_msgTypes = make([]protoimpl.MessageInfo, 120)
 var file_scripts_scripts_proto_goTypes = []any{
 	(CallerRole)(0),                          // 0: scripts.CallerRole
 	(ResourceType)(0),                        // 1: scripts.ResourceType
@@ -8690,138 +8784,140 @@ var file_scripts_scripts_proto_goTypes = []any{
 	(*GetUserProjectsRequest)(nil),           // 24: scripts.GetUserProjectsRequest
 	(*GetUserProjectsResponse)(nil),          // 25: scripts.GetUserProjectsResponse
 	(*GetOrgProjectsRequest)(nil),            // 26: scripts.GetOrgProjectsRequest
-	(*GetOrgProjectsResponse)(nil),           // 27: scripts.GetOrgProjectsResponse
-	(*CreateOutlineUnitRequest)(nil),         // 28: scripts.CreateOutlineUnitRequest
-	(*CreateOutlineUnitResponse)(nil),        // 29: scripts.CreateOutlineUnitResponse
-	(*GetProjectOutlineRequest)(nil),         // 30: scripts.GetProjectOutlineRequest
-	(*GetProjectOutlineResponse)(nil),        // 31: scripts.GetProjectOutlineResponse
-	(*UpdateOutlineUnitRequest)(nil),         // 32: scripts.UpdateOutlineUnitRequest
-	(*UpdateOutlineUnitResponse)(nil),        // 33: scripts.UpdateOutlineUnitResponse
-	(*DeleteOutlineUnitRequest)(nil),         // 34: scripts.DeleteOutlineUnitRequest
-	(*DeleteOutlineUnitResponse)(nil),        // 35: scripts.DeleteOutlineUnitResponse
-	(*CreateSceneRequest)(nil),               // 36: scripts.CreateSceneRequest
-	(*CreateSceneResponse)(nil),              // 37: scripts.CreateSceneResponse
-	(*GetProjectScenesRequest)(nil),          // 38: scripts.GetProjectScenesRequest
-	(*GetProjectScenesResponse)(nil),         // 39: scripts.GetProjectScenesResponse
-	(*UpdateSceneRequest)(nil),               // 40: scripts.UpdateSceneRequest
-	(*UpdateSceneResponse)(nil),              // 41: scripts.UpdateSceneResponse
-	(*DeleteSceneRequest)(nil),               // 42: scripts.DeleteSceneRequest
-	(*DeleteSceneResponse)(nil),              // 43: scripts.DeleteSceneResponse
-	(*CreateCharacterRequest)(nil),           // 44: scripts.CreateCharacterRequest
-	(*CreateCharacterResponse)(nil),          // 45: scripts.CreateCharacterResponse
-	(*GetProjectCharactersRequest)(nil),      // 46: scripts.GetProjectCharactersRequest
-	(*GetProjectCharactersResponse)(nil),     // 47: scripts.GetProjectCharactersResponse
-	(*UpdateCharacterRequest)(nil),           // 48: scripts.UpdateCharacterRequest
-	(*UpdateCharacterResponse)(nil),          // 49: scripts.UpdateCharacterResponse
-	(*DeleteCharacterRequest)(nil),           // 50: scripts.DeleteCharacterRequest
-	(*DeleteCharacterResponse)(nil),          // 51: scripts.DeleteCharacterResponse
-	(*CreateLocationRequest)(nil),            // 52: scripts.CreateLocationRequest
-	(*CreateLocationResponse)(nil),           // 53: scripts.CreateLocationResponse
-	(*UpdateLocationResponse)(nil),           // 54: scripts.UpdateLocationResponse
-	(*DeleteScriptElementRequest)(nil),       // 55: scripts.DeleteScriptElementRequest
-	(*DeleteScriptElementResponse)(nil),      // 56: scripts.DeleteScriptElementResponse
-	(*CreateElementRequest)(nil),             // 57: scripts.CreateElementRequest
-	(*CreateElementResponse)(nil),            // 58: scripts.CreateElementResponse
-	(*UpdateElementRequest)(nil),             // 59: scripts.UpdateElementRequest
-	(*UpdateElementResponse)(nil),            // 60: scripts.UpdateElementResponse
-	(*GetSceneElementsRequest)(nil),          // 61: scripts.GetSceneElementsRequest
-	(*GetSceneElementsResponse)(nil),         // 62: scripts.GetSceneElementsResponse
-	(*BatchCreateElementsRequest)(nil),       // 63: scripts.BatchCreateElementsRequest
-	(*BatchCreateElementsResponse)(nil),      // 64: scripts.BatchCreateElementsResponse
-	(*CreateBeatRequest)(nil),                // 65: scripts.CreateBeatRequest
-	(*CreateBeatResponse)(nil),               // 66: scripts.CreateBeatResponse
-	(*GetBeatRequest)(nil),                   // 67: scripts.GetBeatRequest
-	(*GetBeatResponse)(nil),                  // 68: scripts.GetBeatResponse
-	(*GetProjectBeatBoardRequest)(nil),       // 69: scripts.GetProjectBeatBoardRequest
-	(*GetProjectBeatBoardResponse)(nil),      // 70: scripts.GetProjectBeatBoardResponse
-	(*UpdateBeatRequest)(nil),                // 71: scripts.UpdateBeatRequest
-	(*UpdateBeatResponse)(nil),               // 72: scripts.UpdateBeatResponse
-	(*DeleteBeatRequest)(nil),                // 73: scripts.DeleteBeatRequest
-	(*DeleteBeatResponse)(nil),               // 74: scripts.DeleteBeatResponse
-	(*CreateConnectionRequest)(nil),          // 75: scripts.CreateConnectionRequest
-	(*CreateConnectionResponse)(nil),         // 76: scripts.CreateConnectionResponse
-	(*DeleteConnectionRequest)(nil),          // 77: scripts.DeleteConnectionRequest
-	(*DeleteConnectionResponse)(nil),         // 78: scripts.DeleteConnectionResponse
-	(*CreateLaneRequest)(nil),                // 79: scripts.CreateLaneRequest
-	(*CreateLaneResponse)(nil),               // 80: scripts.CreateLaneResponse
-	(*GetProjectLanesRequest)(nil),           // 81: scripts.GetProjectLanesRequest
-	(*GetProjectLanesResponse)(nil),          // 82: scripts.GetProjectLanesResponse
-	(*UpdateLaneRequest)(nil),                // 83: scripts.UpdateLaneRequest
-	(*UpdateLaneResponse)(nil),               // 84: scripts.UpdateLaneResponse
-	(*UpdateLaneOrderRequest)(nil),           // 85: scripts.UpdateLaneOrderRequest
-	(*UpdateLaneOrderResponse)(nil),          // 86: scripts.UpdateLaneOrderResponse
-	(*DeleteLaneRequest)(nil),                // 87: scripts.DeleteLaneRequest
-	(*DeleteLaneResponse)(nil),               // 88: scripts.DeleteLaneResponse
-	(*CreateOutlineItemRequest)(nil),         // 89: scripts.CreateOutlineItemRequest
-	(*CreateOutlineItemResponse)(nil),        // 90: scripts.CreateOutlineItemResponse
-	(*UpdateOutlineItemRequest)(nil),         // 91: scripts.UpdateOutlineItemRequest
-	(*UpdateOutlineItemResponse)(nil),        // 92: scripts.UpdateOutlineItemResponse
-	(*DeleteOutlineItemRequest)(nil),         // 93: scripts.DeleteOutlineItemRequest
-	(*DeleteOutlineItemResponse)(nil),        // 94: scripts.DeleteOutlineItemResponse
-	(*CreateDrawingRequest)(nil),             // 95: scripts.CreateDrawingRequest
-	(*CreateDrawingResponse)(nil),            // 96: scripts.CreateDrawingResponse
-	(*UpdateDrawingRequest)(nil),             // 97: scripts.UpdateDrawingRequest
-	(*UpdateDrawingResponse)(nil),            // 98: scripts.UpdateDrawingResponse
-	(*DeleteDrawingRequest)(nil),             // 99: scripts.DeleteDrawingRequest
-	(*DeleteDrawingResponse)(nil),            // 100: scripts.DeleteDrawingResponse
-	(*GetResourceProjectRequest)(nil),        // 101: scripts.GetResourceProjectRequest
-	(*GetResourceProjectResponse)(nil),       // 102: scripts.GetResourceProjectResponse
-	(*GetProjectAccessMetadataRequest)(nil),  // 103: scripts.GetProjectAccessMetadataRequest
-	(*GetProjectAccessMetadataResponse)(nil), // 104: scripts.GetProjectAccessMetadataResponse
-	(*GetProjectLocationsRequest)(nil),       // 105: scripts.GetProjectLocationsRequest
-	(*GetProjectLocationsResponse)(nil),      // 106: scripts.GetProjectLocationsResponse
-	(*SyncChanges)(nil),                      // 107: scripts.SyncChanges
-	(*SyncProjectRequest)(nil),               // 108: scripts.SyncProjectRequest
-	(*SyncProjectResponse)(nil),              // 109: scripts.SyncProjectResponse
-	(*VaultFile)(nil),                        // 110: scripts.VaultFile
-	(*VaultCursor)(nil),                      // 111: scripts.VaultCursor
-	(*SyncVaultRequest)(nil),                 // 112: scripts.SyncVaultRequest
-	(*SyncVaultResponse)(nil),                // 113: scripts.SyncVaultResponse
-	nil,                                      // 114: scripts.ProjectElement.FormattingEntry
-	nil,                                      // 115: scripts.Character.AttributesEntry
-	nil,                                      // 116: scripts.CreateCharacterRequest.AttributesEntry
-	nil,                                      // 117: scripts.UpdateCharacterRequest.AttributesEntry
-	nil,                                      // 118: scripts.CreateElementRequest.FormattingEntry
-	nil,                                      // 119: scripts.UpdateElementRequest.FormattingEntry
-	(*common.Timestamp)(nil),                 // 120: common.Timestamp
-	(*common.PaginationRequest)(nil),         // 121: common.PaginationRequest
-	(*common.PaginationResponse)(nil),        // 122: common.PaginationResponse
+	(*DeleteOrgProjectsRequest)(nil),         // 27: scripts.DeleteOrgProjectsRequest
+	(*DeleteOrgProjectsResponse)(nil),        // 28: scripts.DeleteOrgProjectsResponse
+	(*GetOrgProjectsResponse)(nil),           // 29: scripts.GetOrgProjectsResponse
+	(*CreateOutlineUnitRequest)(nil),         // 30: scripts.CreateOutlineUnitRequest
+	(*CreateOutlineUnitResponse)(nil),        // 31: scripts.CreateOutlineUnitResponse
+	(*GetProjectOutlineRequest)(nil),         // 32: scripts.GetProjectOutlineRequest
+	(*GetProjectOutlineResponse)(nil),        // 33: scripts.GetProjectOutlineResponse
+	(*UpdateOutlineUnitRequest)(nil),         // 34: scripts.UpdateOutlineUnitRequest
+	(*UpdateOutlineUnitResponse)(nil),        // 35: scripts.UpdateOutlineUnitResponse
+	(*DeleteOutlineUnitRequest)(nil),         // 36: scripts.DeleteOutlineUnitRequest
+	(*DeleteOutlineUnitResponse)(nil),        // 37: scripts.DeleteOutlineUnitResponse
+	(*CreateSceneRequest)(nil),               // 38: scripts.CreateSceneRequest
+	(*CreateSceneResponse)(nil),              // 39: scripts.CreateSceneResponse
+	(*GetProjectScenesRequest)(nil),          // 40: scripts.GetProjectScenesRequest
+	(*GetProjectScenesResponse)(nil),         // 41: scripts.GetProjectScenesResponse
+	(*UpdateSceneRequest)(nil),               // 42: scripts.UpdateSceneRequest
+	(*UpdateSceneResponse)(nil),              // 43: scripts.UpdateSceneResponse
+	(*DeleteSceneRequest)(nil),               // 44: scripts.DeleteSceneRequest
+	(*DeleteSceneResponse)(nil),              // 45: scripts.DeleteSceneResponse
+	(*CreateCharacterRequest)(nil),           // 46: scripts.CreateCharacterRequest
+	(*CreateCharacterResponse)(nil),          // 47: scripts.CreateCharacterResponse
+	(*GetProjectCharactersRequest)(nil),      // 48: scripts.GetProjectCharactersRequest
+	(*GetProjectCharactersResponse)(nil),     // 49: scripts.GetProjectCharactersResponse
+	(*UpdateCharacterRequest)(nil),           // 50: scripts.UpdateCharacterRequest
+	(*UpdateCharacterResponse)(nil),          // 51: scripts.UpdateCharacterResponse
+	(*DeleteCharacterRequest)(nil),           // 52: scripts.DeleteCharacterRequest
+	(*DeleteCharacterResponse)(nil),          // 53: scripts.DeleteCharacterResponse
+	(*CreateLocationRequest)(nil),            // 54: scripts.CreateLocationRequest
+	(*CreateLocationResponse)(nil),           // 55: scripts.CreateLocationResponse
+	(*UpdateLocationResponse)(nil),           // 56: scripts.UpdateLocationResponse
+	(*DeleteScriptElementRequest)(nil),       // 57: scripts.DeleteScriptElementRequest
+	(*DeleteScriptElementResponse)(nil),      // 58: scripts.DeleteScriptElementResponse
+	(*CreateElementRequest)(nil),             // 59: scripts.CreateElementRequest
+	(*CreateElementResponse)(nil),            // 60: scripts.CreateElementResponse
+	(*UpdateElementRequest)(nil),             // 61: scripts.UpdateElementRequest
+	(*UpdateElementResponse)(nil),            // 62: scripts.UpdateElementResponse
+	(*GetSceneElementsRequest)(nil),          // 63: scripts.GetSceneElementsRequest
+	(*GetSceneElementsResponse)(nil),         // 64: scripts.GetSceneElementsResponse
+	(*BatchCreateElementsRequest)(nil),       // 65: scripts.BatchCreateElementsRequest
+	(*BatchCreateElementsResponse)(nil),      // 66: scripts.BatchCreateElementsResponse
+	(*CreateBeatRequest)(nil),                // 67: scripts.CreateBeatRequest
+	(*CreateBeatResponse)(nil),               // 68: scripts.CreateBeatResponse
+	(*GetBeatRequest)(nil),                   // 69: scripts.GetBeatRequest
+	(*GetBeatResponse)(nil),                  // 70: scripts.GetBeatResponse
+	(*GetProjectBeatBoardRequest)(nil),       // 71: scripts.GetProjectBeatBoardRequest
+	(*GetProjectBeatBoardResponse)(nil),      // 72: scripts.GetProjectBeatBoardResponse
+	(*UpdateBeatRequest)(nil),                // 73: scripts.UpdateBeatRequest
+	(*UpdateBeatResponse)(nil),               // 74: scripts.UpdateBeatResponse
+	(*DeleteBeatRequest)(nil),                // 75: scripts.DeleteBeatRequest
+	(*DeleteBeatResponse)(nil),               // 76: scripts.DeleteBeatResponse
+	(*CreateConnectionRequest)(nil),          // 77: scripts.CreateConnectionRequest
+	(*CreateConnectionResponse)(nil),         // 78: scripts.CreateConnectionResponse
+	(*DeleteConnectionRequest)(nil),          // 79: scripts.DeleteConnectionRequest
+	(*DeleteConnectionResponse)(nil),         // 80: scripts.DeleteConnectionResponse
+	(*CreateLaneRequest)(nil),                // 81: scripts.CreateLaneRequest
+	(*CreateLaneResponse)(nil),               // 82: scripts.CreateLaneResponse
+	(*GetProjectLanesRequest)(nil),           // 83: scripts.GetProjectLanesRequest
+	(*GetProjectLanesResponse)(nil),          // 84: scripts.GetProjectLanesResponse
+	(*UpdateLaneRequest)(nil),                // 85: scripts.UpdateLaneRequest
+	(*UpdateLaneResponse)(nil),               // 86: scripts.UpdateLaneResponse
+	(*UpdateLaneOrderRequest)(nil),           // 87: scripts.UpdateLaneOrderRequest
+	(*UpdateLaneOrderResponse)(nil),          // 88: scripts.UpdateLaneOrderResponse
+	(*DeleteLaneRequest)(nil),                // 89: scripts.DeleteLaneRequest
+	(*DeleteLaneResponse)(nil),               // 90: scripts.DeleteLaneResponse
+	(*CreateOutlineItemRequest)(nil),         // 91: scripts.CreateOutlineItemRequest
+	(*CreateOutlineItemResponse)(nil),        // 92: scripts.CreateOutlineItemResponse
+	(*UpdateOutlineItemRequest)(nil),         // 93: scripts.UpdateOutlineItemRequest
+	(*UpdateOutlineItemResponse)(nil),        // 94: scripts.UpdateOutlineItemResponse
+	(*DeleteOutlineItemRequest)(nil),         // 95: scripts.DeleteOutlineItemRequest
+	(*DeleteOutlineItemResponse)(nil),        // 96: scripts.DeleteOutlineItemResponse
+	(*CreateDrawingRequest)(nil),             // 97: scripts.CreateDrawingRequest
+	(*CreateDrawingResponse)(nil),            // 98: scripts.CreateDrawingResponse
+	(*UpdateDrawingRequest)(nil),             // 99: scripts.UpdateDrawingRequest
+	(*UpdateDrawingResponse)(nil),            // 100: scripts.UpdateDrawingResponse
+	(*DeleteDrawingRequest)(nil),             // 101: scripts.DeleteDrawingRequest
+	(*DeleteDrawingResponse)(nil),            // 102: scripts.DeleteDrawingResponse
+	(*GetResourceProjectRequest)(nil),        // 103: scripts.GetResourceProjectRequest
+	(*GetResourceProjectResponse)(nil),       // 104: scripts.GetResourceProjectResponse
+	(*GetProjectAccessMetadataRequest)(nil),  // 105: scripts.GetProjectAccessMetadataRequest
+	(*GetProjectAccessMetadataResponse)(nil), // 106: scripts.GetProjectAccessMetadataResponse
+	(*GetProjectLocationsRequest)(nil),       // 107: scripts.GetProjectLocationsRequest
+	(*GetProjectLocationsResponse)(nil),      // 108: scripts.GetProjectLocationsResponse
+	(*SyncChanges)(nil),                      // 109: scripts.SyncChanges
+	(*SyncProjectRequest)(nil),               // 110: scripts.SyncProjectRequest
+	(*SyncProjectResponse)(nil),              // 111: scripts.SyncProjectResponse
+	(*VaultFile)(nil),                        // 112: scripts.VaultFile
+	(*VaultCursor)(nil),                      // 113: scripts.VaultCursor
+	(*SyncVaultRequest)(nil),                 // 114: scripts.SyncVaultRequest
+	(*SyncVaultResponse)(nil),                // 115: scripts.SyncVaultResponse
+	nil,                                      // 116: scripts.ProjectElement.FormattingEntry
+	nil,                                      // 117: scripts.Character.AttributesEntry
+	nil,                                      // 118: scripts.CreateCharacterRequest.AttributesEntry
+	nil,                                      // 119: scripts.UpdateCharacterRequest.AttributesEntry
+	nil,                                      // 120: scripts.CreateElementRequest.FormattingEntry
+	nil,                                      // 121: scripts.UpdateElementRequest.FormattingEntry
+	(*common.Timestamp)(nil),                 // 122: common.Timestamp
+	(*common.PaginationRequest)(nil),         // 123: common.PaginationRequest
+	(*common.PaginationResponse)(nil),        // 124: common.PaginationResponse
 }
 var file_scripts_scripts_proto_depIdxs = []int32{
-	120, // 0: scripts.Project.created_at:type_name -> common.Timestamp
-	120, // 1: scripts.Project.updated_at:type_name -> common.Timestamp
-	120, // 2: scripts.Project.deleted_at:type_name -> common.Timestamp
-	120, // 3: scripts.Scene.created_at:type_name -> common.Timestamp
-	120, // 4: scripts.Scene.updated_at:type_name -> common.Timestamp
-	120, // 5: scripts.Scene.deleted_at:type_name -> common.Timestamp
-	114, // 6: scripts.ProjectElement.formatting:type_name -> scripts.ProjectElement.FormattingEntry
-	120, // 7: scripts.ProjectElement.created_at:type_name -> common.Timestamp
-	120, // 8: scripts.ProjectElement.updated_at:type_name -> common.Timestamp
-	120, // 9: scripts.ProjectElement.deleted_at:type_name -> common.Timestamp
-	120, // 10: scripts.OutlineUnit.created_at:type_name -> common.Timestamp
-	120, // 11: scripts.OutlineUnit.updated_at:type_name -> common.Timestamp
-	115, // 12: scripts.Character.attributes:type_name -> scripts.Character.AttributesEntry
-	120, // 13: scripts.Character.created_at:type_name -> common.Timestamp
-	120, // 14: scripts.Character.updated_at:type_name -> common.Timestamp
-	120, // 15: scripts.Character.deleted_at:type_name -> common.Timestamp
-	120, // 16: scripts.Location.created_at:type_name -> common.Timestamp
-	120, // 17: scripts.Location.updated_at:type_name -> common.Timestamp
-	120, // 18: scripts.Location.deleted_at:type_name -> common.Timestamp
-	120, // 19: scripts.Beat.created_at:type_name -> common.Timestamp
-	120, // 20: scripts.Beat.updated_at:type_name -> common.Timestamp
-	120, // 21: scripts.Beat.deleted_at:type_name -> common.Timestamp
-	120, // 22: scripts.Connection.created_at:type_name -> common.Timestamp
-	120, // 23: scripts.Connection.updated_at:type_name -> common.Timestamp
-	120, // 24: scripts.Connection.deleted_at:type_name -> common.Timestamp
-	120, // 25: scripts.Lane.created_at:type_name -> common.Timestamp
-	120, // 26: scripts.Lane.updated_at:type_name -> common.Timestamp
-	120, // 27: scripts.Lane.deleted_at:type_name -> common.Timestamp
-	120, // 28: scripts.OutlineItem.created_at:type_name -> common.Timestamp
-	120, // 29: scripts.OutlineItem.updated_at:type_name -> common.Timestamp
-	120, // 30: scripts.OutlineItem.deleted_at:type_name -> common.Timestamp
-	120, // 31: scripts.Drawing.created_at:type_name -> common.Timestamp
-	120, // 32: scripts.Drawing.updated_at:type_name -> common.Timestamp
-	120, // 33: scripts.Drawing.deleted_at:type_name -> common.Timestamp
+	122, // 0: scripts.Project.created_at:type_name -> common.Timestamp
+	122, // 1: scripts.Project.updated_at:type_name -> common.Timestamp
+	122, // 2: scripts.Project.deleted_at:type_name -> common.Timestamp
+	122, // 3: scripts.Scene.created_at:type_name -> common.Timestamp
+	122, // 4: scripts.Scene.updated_at:type_name -> common.Timestamp
+	122, // 5: scripts.Scene.deleted_at:type_name -> common.Timestamp
+	116, // 6: scripts.ProjectElement.formatting:type_name -> scripts.ProjectElement.FormattingEntry
+	122, // 7: scripts.ProjectElement.created_at:type_name -> common.Timestamp
+	122, // 8: scripts.ProjectElement.updated_at:type_name -> common.Timestamp
+	122, // 9: scripts.ProjectElement.deleted_at:type_name -> common.Timestamp
+	122, // 10: scripts.OutlineUnit.created_at:type_name -> common.Timestamp
+	122, // 11: scripts.OutlineUnit.updated_at:type_name -> common.Timestamp
+	117, // 12: scripts.Character.attributes:type_name -> scripts.Character.AttributesEntry
+	122, // 13: scripts.Character.created_at:type_name -> common.Timestamp
+	122, // 14: scripts.Character.updated_at:type_name -> common.Timestamp
+	122, // 15: scripts.Character.deleted_at:type_name -> common.Timestamp
+	122, // 16: scripts.Location.created_at:type_name -> common.Timestamp
+	122, // 17: scripts.Location.updated_at:type_name -> common.Timestamp
+	122, // 18: scripts.Location.deleted_at:type_name -> common.Timestamp
+	122, // 19: scripts.Beat.created_at:type_name -> common.Timestamp
+	122, // 20: scripts.Beat.updated_at:type_name -> common.Timestamp
+	122, // 21: scripts.Beat.deleted_at:type_name -> common.Timestamp
+	122, // 22: scripts.Connection.created_at:type_name -> common.Timestamp
+	122, // 23: scripts.Connection.updated_at:type_name -> common.Timestamp
+	122, // 24: scripts.Connection.deleted_at:type_name -> common.Timestamp
+	122, // 25: scripts.Lane.created_at:type_name -> common.Timestamp
+	122, // 26: scripts.Lane.updated_at:type_name -> common.Timestamp
+	122, // 27: scripts.Lane.deleted_at:type_name -> common.Timestamp
+	122, // 28: scripts.OutlineItem.created_at:type_name -> common.Timestamp
+	122, // 29: scripts.OutlineItem.updated_at:type_name -> common.Timestamp
+	122, // 30: scripts.OutlineItem.deleted_at:type_name -> common.Timestamp
+	122, // 31: scripts.Drawing.created_at:type_name -> common.Timestamp
+	122, // 32: scripts.Drawing.updated_at:type_name -> common.Timestamp
+	122, // 33: scripts.Drawing.deleted_at:type_name -> common.Timestamp
 	8,   // 34: scripts.BeatBoardData.beats:type_name -> scripts.Beat
 	9,   // 35: scripts.BeatBoardData.connections:type_name -> scripts.Connection
 	10,  // 36: scripts.BeatBoardData.lanes:type_name -> scripts.Lane
@@ -8832,9 +8928,9 @@ var file_scripts_scripts_proto_depIdxs = []int32{
 	2,   // 41: scripts.GetProjectResponse.project:type_name -> scripts.Project
 	2,   // 42: scripts.UpdateProjectResponse.project:type_name -> scripts.Project
 	2,   // 43: scripts.ToggleProjectStarResponse.project:type_name -> scripts.Project
-	121, // 44: scripts.GetUserProjectsRequest.pagination:type_name -> common.PaginationRequest
+	123, // 44: scripts.GetUserProjectsRequest.pagination:type_name -> common.PaginationRequest
 	2,   // 45: scripts.GetUserProjectsResponse.projects:type_name -> scripts.Project
-	122, // 46: scripts.GetUserProjectsResponse.pagination:type_name -> common.PaginationResponse
+	124, // 46: scripts.GetUserProjectsResponse.pagination:type_name -> common.PaginationResponse
 	2,   // 47: scripts.GetOrgProjectsResponse.projects:type_name -> scripts.Project
 	5,   // 48: scripts.CreateOutlineUnitResponse.outline_unit:type_name -> scripts.OutlineUnit
 	5,   // 49: scripts.GetProjectOutlineResponse.outline_units:type_name -> scripts.OutlineUnit
@@ -8846,23 +8942,23 @@ var file_scripts_scripts_proto_depIdxs = []int32{
 	0,   // 55: scripts.UpdateSceneRequest.caller_role:type_name -> scripts.CallerRole
 	3,   // 56: scripts.UpdateSceneResponse.scene:type_name -> scripts.Scene
 	0,   // 57: scripts.DeleteSceneRequest.caller_role:type_name -> scripts.CallerRole
-	116, // 58: scripts.CreateCharacterRequest.attributes:type_name -> scripts.CreateCharacterRequest.AttributesEntry
+	118, // 58: scripts.CreateCharacterRequest.attributes:type_name -> scripts.CreateCharacterRequest.AttributesEntry
 	0,   // 59: scripts.CreateCharacterRequest.caller_role:type_name -> scripts.CallerRole
 	6,   // 60: scripts.CreateCharacterResponse.character:type_name -> scripts.Character
 	0,   // 61: scripts.GetProjectCharactersRequest.caller_role:type_name -> scripts.CallerRole
 	6,   // 62: scripts.GetProjectCharactersResponse.characters:type_name -> scripts.Character
-	117, // 63: scripts.UpdateCharacterRequest.attributes:type_name -> scripts.UpdateCharacterRequest.AttributesEntry
+	119, // 63: scripts.UpdateCharacterRequest.attributes:type_name -> scripts.UpdateCharacterRequest.AttributesEntry
 	0,   // 64: scripts.UpdateCharacterRequest.caller_role:type_name -> scripts.CallerRole
 	6,   // 65: scripts.UpdateCharacterResponse.character:type_name -> scripts.Character
 	0,   // 66: scripts.DeleteCharacterRequest.caller_role:type_name -> scripts.CallerRole
 	7,   // 67: scripts.CreateLocationResponse.location:type_name -> scripts.Location
 	7,   // 68: scripts.UpdateLocationResponse.location:type_name -> scripts.Location
 	0,   // 69: scripts.DeleteScriptElementRequest.caller_role:type_name -> scripts.CallerRole
-	118, // 70: scripts.CreateElementRequest.formatting:type_name -> scripts.CreateElementRequest.FormattingEntry
+	120, // 70: scripts.CreateElementRequest.formatting:type_name -> scripts.CreateElementRequest.FormattingEntry
 	0,   // 71: scripts.CreateElementRequest.caller_role:type_name -> scripts.CallerRole
 	4,   // 72: scripts.CreateElementResponse.element:type_name -> scripts.ProjectElement
 	0,   // 73: scripts.UpdateElementRequest.caller_role:type_name -> scripts.CallerRole
-	119, // 74: scripts.UpdateElementRequest.formatting:type_name -> scripts.UpdateElementRequest.FormattingEntry
+	121, // 74: scripts.UpdateElementRequest.formatting:type_name -> scripts.UpdateElementRequest.FormattingEntry
 	4,   // 75: scripts.UpdateElementResponse.element:type_name -> scripts.ProjectElement
 	0,   // 76: scripts.GetSceneElementsRequest.caller_role:type_name -> scripts.CallerRole
 	4,   // 77: scripts.GetSceneElementsResponse.elements:type_name -> scripts.ProjectElement
@@ -8910,18 +9006,18 @@ var file_scripts_scripts_proto_depIdxs = []int32{
 	10,  // 119: scripts.SyncChanges.lanes:type_name -> scripts.Lane
 	11,  // 120: scripts.SyncChanges.outline_items:type_name -> scripts.OutlineItem
 	12,  // 121: scripts.SyncChanges.drawings:type_name -> scripts.Drawing
-	120, // 122: scripts.SyncProjectRequest.cursor:type_name -> common.Timestamp
-	107, // 123: scripts.SyncProjectRequest.changes:type_name -> scripts.SyncChanges
-	107, // 124: scripts.SyncProjectResponse.changes:type_name -> scripts.SyncChanges
-	120, // 125: scripts.SyncProjectResponse.cursor:type_name -> common.Timestamp
-	120, // 126: scripts.VaultFile.updated_at:type_name -> common.Timestamp
-	120, // 127: scripts.VaultFile.deleted_at:type_name -> common.Timestamp
-	120, // 128: scripts.VaultCursor.updated_at:type_name -> common.Timestamp
-	111, // 129: scripts.SyncVaultRequest.cursor:type_name -> scripts.VaultCursor
+	122, // 122: scripts.SyncProjectRequest.cursor:type_name -> common.Timestamp
+	109, // 123: scripts.SyncProjectRequest.changes:type_name -> scripts.SyncChanges
+	109, // 124: scripts.SyncProjectResponse.changes:type_name -> scripts.SyncChanges
+	122, // 125: scripts.SyncProjectResponse.cursor:type_name -> common.Timestamp
+	122, // 126: scripts.VaultFile.updated_at:type_name -> common.Timestamp
+	122, // 127: scripts.VaultFile.deleted_at:type_name -> common.Timestamp
+	122, // 128: scripts.VaultCursor.updated_at:type_name -> common.Timestamp
+	113, // 129: scripts.SyncVaultRequest.cursor:type_name -> scripts.VaultCursor
 	2,   // 130: scripts.SyncVaultRequest.project:type_name -> scripts.Project
-	110, // 131: scripts.SyncVaultRequest.files:type_name -> scripts.VaultFile
-	110, // 132: scripts.SyncVaultResponse.files:type_name -> scripts.VaultFile
-	111, // 133: scripts.SyncVaultResponse.cursor:type_name -> scripts.VaultCursor
+	112, // 131: scripts.SyncVaultRequest.files:type_name -> scripts.VaultFile
+	112, // 132: scripts.SyncVaultResponse.files:type_name -> scripts.VaultFile
+	113, // 133: scripts.SyncVaultResponse.cursor:type_name -> scripts.VaultCursor
 	14,  // 134: scripts.ScriptsService.CreateProject:input_type -> scripts.CreateProjectRequest
 	16,  // 135: scripts.ScriptsService.GetProject:input_type -> scripts.GetProjectRequest
 	18,  // 136: scripts.ScriptsService.UpdateProject:input_type -> scripts.UpdateProjectRequest
@@ -8929,97 +9025,99 @@ var file_scripts_scripts_proto_depIdxs = []int32{
 	22,  // 138: scripts.ScriptsService.DeleteProject:input_type -> scripts.DeleteProjectRequest
 	24,  // 139: scripts.ScriptsService.GetUserProjects:input_type -> scripts.GetUserProjectsRequest
 	26,  // 140: scripts.ScriptsService.GetOrgProjects:input_type -> scripts.GetOrgProjectsRequest
-	28,  // 141: scripts.ScriptsService.CreateOutlineUnit:input_type -> scripts.CreateOutlineUnitRequest
-	30,  // 142: scripts.ScriptsService.GetProjectOutline:input_type -> scripts.GetProjectOutlineRequest
-	32,  // 143: scripts.ScriptsService.UpdateOutlineUnit:input_type -> scripts.UpdateOutlineUnitRequest
-	34,  // 144: scripts.ScriptsService.DeleteOutlineUnit:input_type -> scripts.DeleteOutlineUnitRequest
-	36,  // 145: scripts.ScriptsService.CreateScene:input_type -> scripts.CreateSceneRequest
-	38,  // 146: scripts.ScriptsService.GetProjectScenes:input_type -> scripts.GetProjectScenesRequest
-	40,  // 147: scripts.ScriptsService.UpdateScene:input_type -> scripts.UpdateSceneRequest
-	42,  // 148: scripts.ScriptsService.DeleteScene:input_type -> scripts.DeleteSceneRequest
-	44,  // 149: scripts.ScriptsService.CreateCharacter:input_type -> scripts.CreateCharacterRequest
-	46,  // 150: scripts.ScriptsService.GetProjectCharacters:input_type -> scripts.GetProjectCharactersRequest
-	48,  // 151: scripts.ScriptsService.UpdateCharacter:input_type -> scripts.UpdateCharacterRequest
-	50,  // 152: scripts.ScriptsService.DeleteCharacter:input_type -> scripts.DeleteCharacterRequest
-	52,  // 153: scripts.ScriptsService.CreateLocation:input_type -> scripts.CreateLocationRequest
-	105, // 154: scripts.ScriptsService.GetProjectLocations:input_type -> scripts.GetProjectLocationsRequest
-	57,  // 155: scripts.ScriptsService.CreateElement:input_type -> scripts.CreateElementRequest
-	59,  // 156: scripts.ScriptsService.UpdateElement:input_type -> scripts.UpdateElementRequest
-	61,  // 157: scripts.ScriptsService.GetSceneElements:input_type -> scripts.GetSceneElementsRequest
-	55,  // 158: scripts.ScriptsService.DeleteScriptElement:input_type -> scripts.DeleteScriptElementRequest
-	63,  // 159: scripts.ScriptsService.BatchCreateElements:input_type -> scripts.BatchCreateElementsRequest
-	65,  // 160: scripts.ScriptsService.CreateBeat:input_type -> scripts.CreateBeatRequest
-	67,  // 161: scripts.ScriptsService.GetBeat:input_type -> scripts.GetBeatRequest
-	69,  // 162: scripts.ScriptsService.GetProjectBeatBoard:input_type -> scripts.GetProjectBeatBoardRequest
-	71,  // 163: scripts.ScriptsService.UpdateBeat:input_type -> scripts.UpdateBeatRequest
-	73,  // 164: scripts.ScriptsService.DeleteBeat:input_type -> scripts.DeleteBeatRequest
-	75,  // 165: scripts.ScriptsService.CreateConnection:input_type -> scripts.CreateConnectionRequest
-	77,  // 166: scripts.ScriptsService.DeleteConnection:input_type -> scripts.DeleteConnectionRequest
-	79,  // 167: scripts.ScriptsService.CreateLane:input_type -> scripts.CreateLaneRequest
-	81,  // 168: scripts.ScriptsService.GetProjectLanes:input_type -> scripts.GetProjectLanesRequest
-	83,  // 169: scripts.ScriptsService.UpdateLane:input_type -> scripts.UpdateLaneRequest
-	85,  // 170: scripts.ScriptsService.UpdateLaneOrder:input_type -> scripts.UpdateLaneOrderRequest
-	87,  // 171: scripts.ScriptsService.DeleteLane:input_type -> scripts.DeleteLaneRequest
-	89,  // 172: scripts.ScriptsService.CreateOutlineItem:input_type -> scripts.CreateOutlineItemRequest
-	91,  // 173: scripts.ScriptsService.UpdateOutlineItem:input_type -> scripts.UpdateOutlineItemRequest
-	93,  // 174: scripts.ScriptsService.DeleteOutlineItem:input_type -> scripts.DeleteOutlineItemRequest
-	95,  // 175: scripts.ScriptsService.CreateDrawing:input_type -> scripts.CreateDrawingRequest
-	97,  // 176: scripts.ScriptsService.UpdateDrawing:input_type -> scripts.UpdateDrawingRequest
-	99,  // 177: scripts.ScriptsService.DeleteDrawing:input_type -> scripts.DeleteDrawingRequest
-	101, // 178: scripts.ScriptsService.GetResourceProject:input_type -> scripts.GetResourceProjectRequest
-	103, // 179: scripts.ScriptsService.GetProjectAccessMetadata:input_type -> scripts.GetProjectAccessMetadataRequest
-	108, // 180: scripts.ScriptsService.SyncProject:input_type -> scripts.SyncProjectRequest
-	112, // 181: scripts.ScriptsService.SyncVault:input_type -> scripts.SyncVaultRequest
-	15,  // 182: scripts.ScriptsService.CreateProject:output_type -> scripts.CreateProjectResponse
-	17,  // 183: scripts.ScriptsService.GetProject:output_type -> scripts.GetProjectResponse
-	19,  // 184: scripts.ScriptsService.UpdateProject:output_type -> scripts.UpdateProjectResponse
-	21,  // 185: scripts.ScriptsService.ToggleProjectStar:output_type -> scripts.ToggleProjectStarResponse
-	23,  // 186: scripts.ScriptsService.DeleteProject:output_type -> scripts.DeleteProjectResponse
-	25,  // 187: scripts.ScriptsService.GetUserProjects:output_type -> scripts.GetUserProjectsResponse
-	27,  // 188: scripts.ScriptsService.GetOrgProjects:output_type -> scripts.GetOrgProjectsResponse
-	29,  // 189: scripts.ScriptsService.CreateOutlineUnit:output_type -> scripts.CreateOutlineUnitResponse
-	31,  // 190: scripts.ScriptsService.GetProjectOutline:output_type -> scripts.GetProjectOutlineResponse
-	33,  // 191: scripts.ScriptsService.UpdateOutlineUnit:output_type -> scripts.UpdateOutlineUnitResponse
-	35,  // 192: scripts.ScriptsService.DeleteOutlineUnit:output_type -> scripts.DeleteOutlineUnitResponse
-	37,  // 193: scripts.ScriptsService.CreateScene:output_type -> scripts.CreateSceneResponse
-	39,  // 194: scripts.ScriptsService.GetProjectScenes:output_type -> scripts.GetProjectScenesResponse
-	41,  // 195: scripts.ScriptsService.UpdateScene:output_type -> scripts.UpdateSceneResponse
-	43,  // 196: scripts.ScriptsService.DeleteScene:output_type -> scripts.DeleteSceneResponse
-	45,  // 197: scripts.ScriptsService.CreateCharacter:output_type -> scripts.CreateCharacterResponse
-	47,  // 198: scripts.ScriptsService.GetProjectCharacters:output_type -> scripts.GetProjectCharactersResponse
-	49,  // 199: scripts.ScriptsService.UpdateCharacter:output_type -> scripts.UpdateCharacterResponse
-	51,  // 200: scripts.ScriptsService.DeleteCharacter:output_type -> scripts.DeleteCharacterResponse
-	53,  // 201: scripts.ScriptsService.CreateLocation:output_type -> scripts.CreateLocationResponse
-	106, // 202: scripts.ScriptsService.GetProjectLocations:output_type -> scripts.GetProjectLocationsResponse
-	58,  // 203: scripts.ScriptsService.CreateElement:output_type -> scripts.CreateElementResponse
-	60,  // 204: scripts.ScriptsService.UpdateElement:output_type -> scripts.UpdateElementResponse
-	62,  // 205: scripts.ScriptsService.GetSceneElements:output_type -> scripts.GetSceneElementsResponse
-	56,  // 206: scripts.ScriptsService.DeleteScriptElement:output_type -> scripts.DeleteScriptElementResponse
-	64,  // 207: scripts.ScriptsService.BatchCreateElements:output_type -> scripts.BatchCreateElementsResponse
-	66,  // 208: scripts.ScriptsService.CreateBeat:output_type -> scripts.CreateBeatResponse
-	68,  // 209: scripts.ScriptsService.GetBeat:output_type -> scripts.GetBeatResponse
-	70,  // 210: scripts.ScriptsService.GetProjectBeatBoard:output_type -> scripts.GetProjectBeatBoardResponse
-	72,  // 211: scripts.ScriptsService.UpdateBeat:output_type -> scripts.UpdateBeatResponse
-	74,  // 212: scripts.ScriptsService.DeleteBeat:output_type -> scripts.DeleteBeatResponse
-	76,  // 213: scripts.ScriptsService.CreateConnection:output_type -> scripts.CreateConnectionResponse
-	78,  // 214: scripts.ScriptsService.DeleteConnection:output_type -> scripts.DeleteConnectionResponse
-	80,  // 215: scripts.ScriptsService.CreateLane:output_type -> scripts.CreateLaneResponse
-	82,  // 216: scripts.ScriptsService.GetProjectLanes:output_type -> scripts.GetProjectLanesResponse
-	84,  // 217: scripts.ScriptsService.UpdateLane:output_type -> scripts.UpdateLaneResponse
-	86,  // 218: scripts.ScriptsService.UpdateLaneOrder:output_type -> scripts.UpdateLaneOrderResponse
-	88,  // 219: scripts.ScriptsService.DeleteLane:output_type -> scripts.DeleteLaneResponse
-	90,  // 220: scripts.ScriptsService.CreateOutlineItem:output_type -> scripts.CreateOutlineItemResponse
-	92,  // 221: scripts.ScriptsService.UpdateOutlineItem:output_type -> scripts.UpdateOutlineItemResponse
-	94,  // 222: scripts.ScriptsService.DeleteOutlineItem:output_type -> scripts.DeleteOutlineItemResponse
-	96,  // 223: scripts.ScriptsService.CreateDrawing:output_type -> scripts.CreateDrawingResponse
-	98,  // 224: scripts.ScriptsService.UpdateDrawing:output_type -> scripts.UpdateDrawingResponse
-	100, // 225: scripts.ScriptsService.DeleteDrawing:output_type -> scripts.DeleteDrawingResponse
-	102, // 226: scripts.ScriptsService.GetResourceProject:output_type -> scripts.GetResourceProjectResponse
-	104, // 227: scripts.ScriptsService.GetProjectAccessMetadata:output_type -> scripts.GetProjectAccessMetadataResponse
-	109, // 228: scripts.ScriptsService.SyncProject:output_type -> scripts.SyncProjectResponse
-	113, // 229: scripts.ScriptsService.SyncVault:output_type -> scripts.SyncVaultResponse
-	182, // [182:230] is the sub-list for method output_type
-	134, // [134:182] is the sub-list for method input_type
+	27,  // 141: scripts.ScriptsService.DeleteOrgProjects:input_type -> scripts.DeleteOrgProjectsRequest
+	30,  // 142: scripts.ScriptsService.CreateOutlineUnit:input_type -> scripts.CreateOutlineUnitRequest
+	32,  // 143: scripts.ScriptsService.GetProjectOutline:input_type -> scripts.GetProjectOutlineRequest
+	34,  // 144: scripts.ScriptsService.UpdateOutlineUnit:input_type -> scripts.UpdateOutlineUnitRequest
+	36,  // 145: scripts.ScriptsService.DeleteOutlineUnit:input_type -> scripts.DeleteOutlineUnitRequest
+	38,  // 146: scripts.ScriptsService.CreateScene:input_type -> scripts.CreateSceneRequest
+	40,  // 147: scripts.ScriptsService.GetProjectScenes:input_type -> scripts.GetProjectScenesRequest
+	42,  // 148: scripts.ScriptsService.UpdateScene:input_type -> scripts.UpdateSceneRequest
+	44,  // 149: scripts.ScriptsService.DeleteScene:input_type -> scripts.DeleteSceneRequest
+	46,  // 150: scripts.ScriptsService.CreateCharacter:input_type -> scripts.CreateCharacterRequest
+	48,  // 151: scripts.ScriptsService.GetProjectCharacters:input_type -> scripts.GetProjectCharactersRequest
+	50,  // 152: scripts.ScriptsService.UpdateCharacter:input_type -> scripts.UpdateCharacterRequest
+	52,  // 153: scripts.ScriptsService.DeleteCharacter:input_type -> scripts.DeleteCharacterRequest
+	54,  // 154: scripts.ScriptsService.CreateLocation:input_type -> scripts.CreateLocationRequest
+	107, // 155: scripts.ScriptsService.GetProjectLocations:input_type -> scripts.GetProjectLocationsRequest
+	59,  // 156: scripts.ScriptsService.CreateElement:input_type -> scripts.CreateElementRequest
+	61,  // 157: scripts.ScriptsService.UpdateElement:input_type -> scripts.UpdateElementRequest
+	63,  // 158: scripts.ScriptsService.GetSceneElements:input_type -> scripts.GetSceneElementsRequest
+	57,  // 159: scripts.ScriptsService.DeleteScriptElement:input_type -> scripts.DeleteScriptElementRequest
+	65,  // 160: scripts.ScriptsService.BatchCreateElements:input_type -> scripts.BatchCreateElementsRequest
+	67,  // 161: scripts.ScriptsService.CreateBeat:input_type -> scripts.CreateBeatRequest
+	69,  // 162: scripts.ScriptsService.GetBeat:input_type -> scripts.GetBeatRequest
+	71,  // 163: scripts.ScriptsService.GetProjectBeatBoard:input_type -> scripts.GetProjectBeatBoardRequest
+	73,  // 164: scripts.ScriptsService.UpdateBeat:input_type -> scripts.UpdateBeatRequest
+	75,  // 165: scripts.ScriptsService.DeleteBeat:input_type -> scripts.DeleteBeatRequest
+	77,  // 166: scripts.ScriptsService.CreateConnection:input_type -> scripts.CreateConnectionRequest
+	79,  // 167: scripts.ScriptsService.DeleteConnection:input_type -> scripts.DeleteConnectionRequest
+	81,  // 168: scripts.ScriptsService.CreateLane:input_type -> scripts.CreateLaneRequest
+	83,  // 169: scripts.ScriptsService.GetProjectLanes:input_type -> scripts.GetProjectLanesRequest
+	85,  // 170: scripts.ScriptsService.UpdateLane:input_type -> scripts.UpdateLaneRequest
+	87,  // 171: scripts.ScriptsService.UpdateLaneOrder:input_type -> scripts.UpdateLaneOrderRequest
+	89,  // 172: scripts.ScriptsService.DeleteLane:input_type -> scripts.DeleteLaneRequest
+	91,  // 173: scripts.ScriptsService.CreateOutlineItem:input_type -> scripts.CreateOutlineItemRequest
+	93,  // 174: scripts.ScriptsService.UpdateOutlineItem:input_type -> scripts.UpdateOutlineItemRequest
+	95,  // 175: scripts.ScriptsService.DeleteOutlineItem:input_type -> scripts.DeleteOutlineItemRequest
+	97,  // 176: scripts.ScriptsService.CreateDrawing:input_type -> scripts.CreateDrawingRequest
+	99,  // 177: scripts.ScriptsService.UpdateDrawing:input_type -> scripts.UpdateDrawingRequest
+	101, // 178: scripts.ScriptsService.DeleteDrawing:input_type -> scripts.DeleteDrawingRequest
+	103, // 179: scripts.ScriptsService.GetResourceProject:input_type -> scripts.GetResourceProjectRequest
+	105, // 180: scripts.ScriptsService.GetProjectAccessMetadata:input_type -> scripts.GetProjectAccessMetadataRequest
+	110, // 181: scripts.ScriptsService.SyncProject:input_type -> scripts.SyncProjectRequest
+	114, // 182: scripts.ScriptsService.SyncVault:input_type -> scripts.SyncVaultRequest
+	15,  // 183: scripts.ScriptsService.CreateProject:output_type -> scripts.CreateProjectResponse
+	17,  // 184: scripts.ScriptsService.GetProject:output_type -> scripts.GetProjectResponse
+	19,  // 185: scripts.ScriptsService.UpdateProject:output_type -> scripts.UpdateProjectResponse
+	21,  // 186: scripts.ScriptsService.ToggleProjectStar:output_type -> scripts.ToggleProjectStarResponse
+	23,  // 187: scripts.ScriptsService.DeleteProject:output_type -> scripts.DeleteProjectResponse
+	25,  // 188: scripts.ScriptsService.GetUserProjects:output_type -> scripts.GetUserProjectsResponse
+	29,  // 189: scripts.ScriptsService.GetOrgProjects:output_type -> scripts.GetOrgProjectsResponse
+	28,  // 190: scripts.ScriptsService.DeleteOrgProjects:output_type -> scripts.DeleteOrgProjectsResponse
+	31,  // 191: scripts.ScriptsService.CreateOutlineUnit:output_type -> scripts.CreateOutlineUnitResponse
+	33,  // 192: scripts.ScriptsService.GetProjectOutline:output_type -> scripts.GetProjectOutlineResponse
+	35,  // 193: scripts.ScriptsService.UpdateOutlineUnit:output_type -> scripts.UpdateOutlineUnitResponse
+	37,  // 194: scripts.ScriptsService.DeleteOutlineUnit:output_type -> scripts.DeleteOutlineUnitResponse
+	39,  // 195: scripts.ScriptsService.CreateScene:output_type -> scripts.CreateSceneResponse
+	41,  // 196: scripts.ScriptsService.GetProjectScenes:output_type -> scripts.GetProjectScenesResponse
+	43,  // 197: scripts.ScriptsService.UpdateScene:output_type -> scripts.UpdateSceneResponse
+	45,  // 198: scripts.ScriptsService.DeleteScene:output_type -> scripts.DeleteSceneResponse
+	47,  // 199: scripts.ScriptsService.CreateCharacter:output_type -> scripts.CreateCharacterResponse
+	49,  // 200: scripts.ScriptsService.GetProjectCharacters:output_type -> scripts.GetProjectCharactersResponse
+	51,  // 201: scripts.ScriptsService.UpdateCharacter:output_type -> scripts.UpdateCharacterResponse
+	53,  // 202: scripts.ScriptsService.DeleteCharacter:output_type -> scripts.DeleteCharacterResponse
+	55,  // 203: scripts.ScriptsService.CreateLocation:output_type -> scripts.CreateLocationResponse
+	108, // 204: scripts.ScriptsService.GetProjectLocations:output_type -> scripts.GetProjectLocationsResponse
+	60,  // 205: scripts.ScriptsService.CreateElement:output_type -> scripts.CreateElementResponse
+	62,  // 206: scripts.ScriptsService.UpdateElement:output_type -> scripts.UpdateElementResponse
+	64,  // 207: scripts.ScriptsService.GetSceneElements:output_type -> scripts.GetSceneElementsResponse
+	58,  // 208: scripts.ScriptsService.DeleteScriptElement:output_type -> scripts.DeleteScriptElementResponse
+	66,  // 209: scripts.ScriptsService.BatchCreateElements:output_type -> scripts.BatchCreateElementsResponse
+	68,  // 210: scripts.ScriptsService.CreateBeat:output_type -> scripts.CreateBeatResponse
+	70,  // 211: scripts.ScriptsService.GetBeat:output_type -> scripts.GetBeatResponse
+	72,  // 212: scripts.ScriptsService.GetProjectBeatBoard:output_type -> scripts.GetProjectBeatBoardResponse
+	74,  // 213: scripts.ScriptsService.UpdateBeat:output_type -> scripts.UpdateBeatResponse
+	76,  // 214: scripts.ScriptsService.DeleteBeat:output_type -> scripts.DeleteBeatResponse
+	78,  // 215: scripts.ScriptsService.CreateConnection:output_type -> scripts.CreateConnectionResponse
+	80,  // 216: scripts.ScriptsService.DeleteConnection:output_type -> scripts.DeleteConnectionResponse
+	82,  // 217: scripts.ScriptsService.CreateLane:output_type -> scripts.CreateLaneResponse
+	84,  // 218: scripts.ScriptsService.GetProjectLanes:output_type -> scripts.GetProjectLanesResponse
+	86,  // 219: scripts.ScriptsService.UpdateLane:output_type -> scripts.UpdateLaneResponse
+	88,  // 220: scripts.ScriptsService.UpdateLaneOrder:output_type -> scripts.UpdateLaneOrderResponse
+	90,  // 221: scripts.ScriptsService.DeleteLane:output_type -> scripts.DeleteLaneResponse
+	92,  // 222: scripts.ScriptsService.CreateOutlineItem:output_type -> scripts.CreateOutlineItemResponse
+	94,  // 223: scripts.ScriptsService.UpdateOutlineItem:output_type -> scripts.UpdateOutlineItemResponse
+	96,  // 224: scripts.ScriptsService.DeleteOutlineItem:output_type -> scripts.DeleteOutlineItemResponse
+	98,  // 225: scripts.ScriptsService.CreateDrawing:output_type -> scripts.CreateDrawingResponse
+	100, // 226: scripts.ScriptsService.UpdateDrawing:output_type -> scripts.UpdateDrawingResponse
+	102, // 227: scripts.ScriptsService.DeleteDrawing:output_type -> scripts.DeleteDrawingResponse
+	104, // 228: scripts.ScriptsService.GetResourceProject:output_type -> scripts.GetResourceProjectResponse
+	106, // 229: scripts.ScriptsService.GetProjectAccessMetadata:output_type -> scripts.GetProjectAccessMetadataResponse
+	111, // 230: scripts.ScriptsService.SyncProject:output_type -> scripts.SyncProjectResponse
+	115, // 231: scripts.ScriptsService.SyncVault:output_type -> scripts.SyncVaultResponse
+	183, // [183:232] is the sub-list for method output_type
+	134, // [134:183] is the sub-list for method input_type
 	134, // [134:134] is the sub-list for extension type_name
 	134, // [134:134] is the sub-list for extension extendee
 	0,   // [0:134] is the sub-list for field type_name
@@ -9032,25 +9130,25 @@ func file_scripts_scripts_proto_init() {
 	}
 	file_scripts_scripts_proto_msgTypes[6].OneofWrappers = []any{}
 	file_scripts_scripts_proto_msgTypes[16].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[26].OneofWrappers = []any{}
 	file_scripts_scripts_proto_msgTypes[28].OneofWrappers = []any{}
 	file_scripts_scripts_proto_msgTypes[30].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[34].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[38].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[46].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[57].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[63].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[69].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[81].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[89].OneofWrappers = []any{}
-	file_scripts_scripts_proto_msgTypes[95].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[32].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[36].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[40].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[48].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[59].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[65].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[71].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[83].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[91].OneofWrappers = []any{}
+	file_scripts_scripts_proto_msgTypes[97].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_scripts_scripts_proto_rawDesc), len(file_scripts_scripts_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   118,
+			NumMessages:   120,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

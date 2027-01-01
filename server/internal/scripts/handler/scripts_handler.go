@@ -289,6 +289,20 @@ func (h *ScriptsHandler) GetOrgProjects(ctx context.Context, req *scriptspb.GetO
 	return &scriptspb.GetOrgProjectsResponse{Projects: protoProjects}, nil
 }
 
+// DeleteOrgProjects permanently removes an org's projects. Internal: only the
+// workspace service calls it, for an unpaid org that is due for deletion.
+func (h *ScriptsHandler) DeleteOrgProjects(ctx context.Context, req *scriptspb.DeleteOrgProjectsRequest) (*scriptspb.DeleteOrgProjectsResponse, error) {
+	orgID, err := uuid.Parse(req.OrgId)
+	if err != nil || orgID == uuid.Nil {
+		return nil, status.Errorf(codes.InvalidArgument, "a valid org_id is required")
+	}
+	n, err := h.service.DeleteOrgProjects(ctx, orgID)
+	if err != nil {
+		return nil, handleServiceError(err)
+	}
+	return &scriptspb.DeleteOrgProjectsResponse{Deleted: int32(n)}, nil
+}
+
 // CreateOutlineUnit is not yet implemented and always returns codes.Unimplemented.
 func (h *ScriptsHandler) CreateOutlineUnit(ctx context.Context, req *scriptspb.CreateOutlineUnitRequest) (*scriptspb.CreateOutlineUnitResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateOutlineUnit not implemented")
