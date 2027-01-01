@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -170,6 +171,77 @@ func TestUpdateSubscriptionQuantityError(t *testing.T) {
 	c := New("k", "sandbox").WithBaseURL(srv.URL)
 	if err := c.UpdateSubscriptionQuantity(context.Background(), "sub_1", "pri_x", 2); err == nil {
 		t.Fatal("expected error on non-2xx")
+	}
+}
+
+func TestChangeSubscription(t *testing.T) {
+	var gotPath, gotBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		gotPath, gotBody = r.URL.Path, string(b)
+		_, _ = w.Write([]byte(`{"data":{"id":"sub_1","status":"active","items":[{"quantity":2,"price":{"id":"pri_biz"}}],
+			"custom_data":{"user_id":"u","tier_id":"t2","billing_cycle":"monthly"}}}`))
+	}))
+	defer srv.Close()
+
+	sub, err := New("k", "sandbox").WithBaseURL(srv.URL).ChangeSubscription(context.Background(), SubscriptionChange{
+		SubscriptionID: "sub_1", PriceID: "pri_biz", Quantity: 2, CustomData: map[string]string{"tier_id": "t2"},
+	})
+	if err != nil {
+		t.Fatalf("change: %v", err)
+	}
+	if gotPath != "/subscriptions/sub_1" || !contains(gotBody, `"tier_id":"t2"`) || !contains(gotBody, "prevent_change") {
+		t.Errorf("request = %s %s", gotPath, gotBody)
+	}
+	if sub.ID != "sub_1" || sub.TierID != "t2" || sub.Quantity != 2 {
+		t.Errorf("subscription = %+v", sub)
+	}
+}
+
+func TestPreviewSubscriptionChange(t *testing.T) {
+	for name, tc := range map[string]struct {
+		action, amount, scheduled string
+		wantDue                   int64
+		wantLocked                bool
+	}{
+		"charge":              {action: "charge", amount: "10028", scheduled: "null", wantDue: 10028},
+		"credit":              {action: "credit", amount: "500", scheduled: "null", wantDue: -500},
+		"credit as negative":  {action: "credit", amount: "-500", scheduled: "null", wantDue: -500},
+		"cancel is scheduled": {action: "charge", amount: "1", scheduled: `{"action":"cancel"}`, wantDue: 1, wantLocked: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var gotPath string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotPath = r.URL.Path
+				_, _ = w.Write([]byte(`{"data":{"currency_code":"USD","scheduled_change":` + tc.scheduled + `,
+					"update_summary":{"result":{"action":"` + tc.action + `","amount":"` + tc.amount + `"}},
+					"recurring_transaction_details":{"totals":{"total":"11800"}}}}`))
+			}))
+			defer srv.Close()
+			got, err := New("k", "sandbox").WithBaseURL(srv.URL).PreviewSubscriptionChange(context.Background(), SubscriptionChange{SubscriptionID: "sub_1", PriceID: "p", Quantity: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gotPath != "/subscriptions/sub_1/preview" {
+				t.Errorf("path = %s", gotPath)
+			}
+			if want := (ChangePreview{DueNow: tc.wantDue, Recurring: 11800, Currency: "USD", Locked: tc.wantLocked}); *got != want {
+				t.Errorf("preview = %+v, want %+v", *got, want)
+			}
+		})
+	}
+}
+
+func TestChangeSubscriptionAPIError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":{"code":"subscription_locked_pending_changes","detail":"locked"}}`))
+	}))
+	defer srv.Close()
+	_, err := New("k", "sandbox").WithBaseURL(srv.URL).ChangeSubscription(context.Background(), SubscriptionChange{SubscriptionID: "sub_1"})
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Code != "subscription_locked_pending_changes" {
+		t.Fatalf("err = %v, want the Paddle error code", err)
 	}
 }
 

@@ -314,6 +314,8 @@ func SetupRouter(cfg *config.Config) (http.Handler, error) {
 			r.Get("/billing/me", billingHandler.GetMyBilling)
 			r.Get("/billing/tiers", billingHandler.GetPublicTiers)
 			r.Post("/billing/checkout", billingHandler.CreateCheckout)
+			r.Post("/billing/plan/preview", billingHandler.PreviewPlanChange)
+			r.Post("/billing/plan", billingHandler.ChangePlan)
 
 			// Admin billing — requires role=admin in addition to authentication.
 			r.Route("/admin/billing", func(r chi.Router) {

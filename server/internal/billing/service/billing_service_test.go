@@ -50,6 +50,19 @@ type fakeUpdater struct {
 	gotPrice string
 	gotQty   int
 	err      error
+
+	gotChange *paddle.SubscriptionChange
+	preview   *paddle.ChangePreview
+}
+
+func (f *fakeUpdater) ChangeSubscription(_ context.Context, change paddle.SubscriptionChange) (*paddle.Subscription, error) {
+	f.gotChange = &change
+	return nil, f.err
+}
+
+func (f *fakeUpdater) PreviewSubscriptionChange(_ context.Context, change paddle.SubscriptionChange) (*paddle.ChangePreview, error) {
+	f.gotChange = &change
+	return f.preview, f.err
 }
 
 func (f *fakeUpdater) UpdateSubscriptionQuantity(_ context.Context, subID, priceID string, qty int) error {
@@ -154,6 +167,132 @@ func TestCreateCheckout(t *testing.T) {
 			t.Fatalf("err = %v, want ErrInvalidBillingCycle", err)
 		}
 	})
+}
+
+// A checkout always starts a new subscription, so it must never open for someone
+// who is already being billed.
+func TestCreateCheckoutExistingSubscription(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sub  *domain.UserSubscription
+		err  error
+		want error
+	}{
+		"active":             {sub: &domain.UserSubscription{Status: "active", ExternalSubscriptionID: "sub_x"}, want: domain.ErrSubscriptionAlreadyExists},
+		"trialing":           {sub: &domain.UserSubscription{Status: "trialing", ExternalSubscriptionID: "sub_x"}, want: domain.ErrSubscriptionAlreadyExists},
+		"past due":           {sub: &domain.UserSubscription{Status: "past_due", ExternalSubscriptionID: "sub_x"}, want: domain.ErrSubscriptionPastDue},
+		"canceled may rebuy": {sub: &domain.UserSubscription{Status: "canceled", ExternalSubscriptionID: "sub_x"}},
+		"granted by hand":    {sub: &domain.UserSubscription{Status: "active"}},
+		"none":               {err: domain.ErrSubscriptionNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fc := &fakeCheckout{url: "https://pay.paddle.com/x"}
+			s := newSvc(&fakeRepo{tier: &domain.SubscriptionTier{Slug: "pro"}, sub: tc.sub, subErr: tc.err},
+				PaymentConfig{Checkout: fc, PriceMap: map[string]string{"pro": "pri_pro"}})
+			_, err := s.CreateCheckout(context.Background(), uuid.New(), uuid.New(), 1, "monthly")
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("err = %v, want %v", err, tc.want)
+			}
+			if opened := fc.gotPrice != ""; opened != (tc.want == nil) {
+				t.Errorf("checkout opened = %v", opened)
+			}
+		})
+	}
+
+	t.Run("lookup failure blocks checkout", func(t *testing.T) {
+		fc := &fakeCheckout{}
+		s := newSvc(&fakeRepo{tier: &domain.SubscriptionTier{Slug: "pro"}, subErr: errors.New("db down")},
+			PaymentConfig{Checkout: fc, PriceMap: map[string]string{"pro": "pri_pro"}})
+		if _, err := s.CreateCheckout(context.Background(), uuid.New(), uuid.New(), 1, "monthly"); err == nil || fc.gotPrice != "" {
+			t.Fatalf("err = %v, price = %q; want an error and no checkout", err, fc.gotPrice)
+		}
+	})
+}
+
+func TestPlanChange(t *testing.T) {
+	userID, proID, bizID := uuid.New(), uuid.New(), uuid.New()
+	prices := map[string]string{
+		"pro": "pri_pro_m", "pro:yearly": "pri_pro_y",
+		"business:monthly": "pri_biz_m", "business:yearly": "pri_biz_y",
+	}
+	pro := &domain.SubscriptionTier{ID: proID, Slug: "pro"}
+	biz := &domain.SubscriptionTier{ID: bizID, Slug: "business", PerSeat: true}
+	proSub := domain.UserSubscription{Status: "active", ExternalSubscriptionID: "sub_x", TierID: proID, Quantity: 1, BillingCycle: "monthly"}
+	bizSub := domain.UserSubscription{Status: "active", ExternalSubscriptionID: "sub_x", TierID: bizID, Quantity: 3, BillingCycle: "yearly"}
+	with := func(s domain.UserSubscription, status, ext string) domain.UserSubscription {
+		s.Status, s.ExternalSubscriptionID = status, ext
+		return s
+	}
+
+	for name, tc := range map[string]struct {
+		sub       domain.UserSubscription
+		tier      *domain.SubscriptionTier
+		change    domain.PlanChange
+		wantPrice string
+		wantQty   int
+		wantErr   error
+	}{
+		"upgrade keeps the cycle":        {sub: proSub, tier: biz, change: domain.PlanChange{TierID: bizID, Quantity: 2}, wantPrice: "pri_biz_m", wantQty: 2},
+		"upgrade with a new cycle":       {sub: proSub, tier: biz, change: domain.PlanChange{TierID: bizID, BillingCycle: "yearly"}, wantPrice: "pri_biz_y", wantQty: 1},
+		"downgrade drops to one seat":    {sub: bizSub, tier: pro, change: domain.PlanChange{TierID: proID, Quantity: 3}, wantPrice: "pri_pro_y", wantQty: 1},
+		"seats only":                     {sub: bizSub, tier: biz, change: domain.PlanChange{Quantity: 4}, wantPrice: "pri_biz_y", wantQty: 4},
+		"cycle only keeps seats":         {sub: bizSub, tier: biz, change: domain.PlanChange{BillingCycle: "monthly"}, wantPrice: "pri_biz_m", wantQty: 3},
+		"unchanged":                      {sub: bizSub, tier: biz, change: domain.PlanChange{TierID: bizID}, wantErr: domain.ErrPlanUnchanged},
+		"invalid cycle":                  {sub: proSub, tier: biz, change: domain.PlanChange{BillingCycle: "weekly"}, wantErr: domain.ErrInvalidBillingCycle},
+		"past due":                       {sub: with(proSub, "past_due", "sub_x"), tier: biz, change: domain.PlanChange{TierID: bizID}, wantErr: domain.ErrSubscriptionPastDue},
+		"canceled has nothing to change": {sub: with(proSub, "canceled", "sub_x"), tier: biz, change: domain.PlanChange{TierID: bizID}, wantErr: domain.ErrSubscriptionNotFound},
+		"granted by hand":                {sub: with(proSub, "active", ""), tier: biz, change: domain.PlanChange{TierID: bizID}, wantErr: domain.ErrSubscriptionNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			up := &fakeUpdater{preview: &paddle.ChangePreview{DueNow: 10028, Recurring: 11800, Currency: "USD"}}
+			s := newSvc(&fakeRepo{tier: tc.tier, sub: &tc.sub}, PaymentConfig{Updater: up, PriceMap: prices})
+			got, err := s.PreviewPlanChange(context.Background(), userID, tc.change)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("err = %v, want %v", err, tc.wantErr)
+			}
+			if tc.wantErr != nil {
+				if up.gotChange != nil {
+					t.Error("gateway called for a rejected change")
+				}
+				return
+			}
+			c := up.gotChange
+			if c.SubscriptionID != "sub_x" || c.PriceID != tc.wantPrice || c.Quantity != tc.wantQty {
+				t.Errorf("change = %+v, want price %s qty %d", c, tc.wantPrice, tc.wantQty)
+			}
+			// The webhook attributes the subscription from this, so it has to name
+			// the new tier.
+			if c.CustomData["user_id"] != userID.String() || c.CustomData["tier_id"] != tc.tier.ID.String() || c.CustomData["billing_cycle"] != got.BillingCycle {
+				t.Errorf("custom data = %+v", c.CustomData)
+			}
+			if got.DueNowCents != 10028 || got.RecurringCents != 11800 || got.Currency != "USD" {
+				t.Errorf("preview = %+v", got)
+			}
+		})
+	}
+
+	t.Run("scheduled cancellation blocks the preview", func(t *testing.T) {
+		sub := proSub
+		up := &fakeUpdater{preview: &paddle.ChangePreview{Locked: true}}
+		s := newSvc(&fakeRepo{tier: biz, sub: &sub}, PaymentConfig{Updater: up, PriceMap: prices})
+		if _, err := s.PreviewPlanChange(context.Background(), userID, domain.PlanChange{TierID: bizID}); !errors.Is(err, domain.ErrSubscriptionEnding) {
+			t.Fatalf("err = %v, want ErrSubscriptionEnding", err)
+		}
+	})
+
+	for code, want := range map[string]error{
+		"subscription_locked_pending_changes": domain.ErrSubscriptionEnding,
+		"subscription_update_when_past_due":   domain.ErrSubscriptionPastDue,
+		"subscription_payment_declined":       domain.ErrPaymentDeclined,
+	} {
+		t.Run("gateway rejects with "+code, func(t *testing.T) {
+			sub := proSub
+			up := &fakeUpdater{err: &paddle.APIError{Status: 400, Code: code}}
+			s := newSvc(&fakeRepo{tier: biz, sub: &sub}, PaymentConfig{Updater: up, PriceMap: prices})
+			if err := s.ChangePlan(context.Background(), userID, domain.PlanChange{TierID: bizID}); !errors.Is(err, want) {
+				t.Fatalf("err = %v, want %v", err, want)
+			}
+		})
+	}
 }
 
 func TestProcessWebhookGuards(t *testing.T) {

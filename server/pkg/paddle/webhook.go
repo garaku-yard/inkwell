@@ -106,6 +106,17 @@ func ParseEvent(rawBody []byte) (*Event, error) {
 		return evt, nil
 	}
 
+	sub, err := parseSubscription(env.Data)
+	if err != nil {
+		return nil, err
+	}
+	evt.Subscription = sub
+	return evt, nil
+}
+
+// parseSubscription decodes a Paddle subscription object, which has the same
+// shape in webhooks and in API responses.
+func parseSubscription(data json.RawMessage) (*Subscription, error) {
 	var d struct {
 		ID         string `json:"id"`
 		Status     string `json:"status"`
@@ -127,7 +138,7 @@ func ParseEvent(rawBody []byte) (*Event, error) {
 		} `json:"custom_data"`
 		CanceledAt *time.Time `json:"canceled_at"`
 	}
-	if err := json.Unmarshal(env.Data, &d); err != nil {
+	if err := json.Unmarshal(data, &d); err != nil {
 		return nil, fmt.Errorf("paddle: decode subscription data: %w", err)
 	}
 
@@ -149,6 +160,5 @@ func ParseEvent(rawBody []byte) (*Event, error) {
 			sub.Quantity = d.Items[0].Quantity
 		}
 	}
-	evt.Subscription = sub
-	return evt, nil
+	return sub, nil
 }

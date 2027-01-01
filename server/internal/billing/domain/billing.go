@@ -30,6 +30,17 @@ var (
 	ErrPriceNotConfigured = errors.New("tier has no price configured for the payment gateway")
 	// ErrInvalidBillingCycle is returned when checkout receives an unsupported cycle.
 	ErrInvalidBillingCycle = errors.New("billing cycle must be monthly or yearly")
+	// ErrPlanUnchanged is returned when a plan change matches the current plan.
+	ErrPlanUnchanged = errors.New("subscription is already on this plan")
+	// ErrSubscriptionPastDue is returned when a plan is bought or changed while
+	// the existing subscription has an unpaid bill.
+	ErrSubscriptionPastDue = errors.New("subscription is past due")
+	// ErrSubscriptionEnding is returned when a plan change hits a subscription
+	// with a cancellation already scheduled, which the gateway keeps locked.
+	ErrSubscriptionEnding = errors.New("subscription is scheduled to end")
+	// ErrPaymentDeclined is returned when the charge for a plan change fails. The
+	// subscription stays as it was.
+	ErrPaymentDeclined = errors.New("payment for the plan change was declined")
 )
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -89,6 +100,23 @@ type UserSubscription struct {
 	TrialEnd               *time.Time `db:"trial_end"`
 	CreatedAt              time.Time  `db:"created_at"`
 	UpdatedAt              time.Time  `db:"updated_at"`
+}
+
+// PlanChange is a requested move of an existing subscription. Zero fields keep
+// the current value.
+type PlanChange struct {
+	TierID       uuid.UUID
+	Quantity     int
+	BillingCycle string
+}
+
+// PlanChangePreview is what a PlanChange would cost. Amounts are in minor units
+// and include tax; DueNowCents is negative when the customer is credited.
+type PlanChangePreview struct {
+	DueNowCents    int64
+	RecurringCents int64
+	Currency       string
+	BillingCycle   string
 }
 
 // Outbox events are modelled in pkg/outbox.Event. The billing_outbox table is

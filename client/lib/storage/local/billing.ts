@@ -28,4 +28,10 @@ export const billing: BillingStorage = {
   createCheckout: async () => {
     throw new NotSupportedError("Checkout is only available in the hosted app")
   },
+  previewPlanChange: async () => {
+    throw new NotSupportedError("Plans can only be changed in the hosted app")
+  },
+  changePlan: async () => {
+    throw new NotSupportedError("Plans can only be changed in the hosted app")
+  },
 }

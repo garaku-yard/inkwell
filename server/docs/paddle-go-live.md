@@ -13,6 +13,11 @@ are separate.
    The live host must be approved by Paddle. The `/checkout` page loads Paddle.js
    and opens the transaction referenced by Paddle's `_ptxn` query parameter.
 4. Create a Paddle API key and a client-side token for the same environment.
+   The key needs `transaction.write`, `subscription.write` and
+   `subscription.read` (used to price a plan change before the customer
+   confirms it).
+5. Check that each Paddle price matches the tier editor. Inkwell shows its own
+   prices but Paddle charges the ones in its catalog; nothing compares them.
 
 Configure the service environment:
 
@@ -55,8 +60,10 @@ returns a server error for transient persistence failures so Paddle retries.
 3. Confirm each checkout opens, then verify Settings → Billing shows the paid
    tier, renewal date, and Business seat count after its webhook arrives.
 4. Change Business seats and verify the Paddle subscription quantity follows.
-5. Cancel in Paddle and verify Inkwell retains access through the paid period
+5. Switch a Pro account to Business. Verify the confirmation shows the amount
+   due, and that Paddle changes the same subscription instead of adding one.
+6. Cancel in Paddle and verify Inkwell retains access through the paid period
    and then applies the canceled state.
-6. Review `/terms`, `/privacy`, and `/refund` against the live business identity,
+7. Review `/terms`, `/privacy`, and `/refund` against the live business identity,
    support address, jurisdiction, and the policies configured in Paddle before
    requesting live domain approval.

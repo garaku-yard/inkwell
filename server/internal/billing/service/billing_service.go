@@ -63,7 +63,15 @@ type BillingService interface {
 	// returns its URL. quantity is the number of seats for per-seat tiers (1 for
 	// flat tiers). Returns ErrGatewayNotConfigured when no payment gateway is set
 	// up, or ErrPriceNotConfigured when the tier has no mapped gateway price.
+	// Checkout always starts a new subscription, so a user who already has one
+	// gets ErrSubscriptionAlreadyExists and must use ChangePlan instead.
 	CreateCheckout(ctx context.Context, userID, tierID uuid.UUID, quantity int, billingCycle string) (string, error)
+	// PreviewPlanChange prices a change to the user's existing subscription
+	// without applying it.
+	PreviewPlanChange(ctx context.Context, userID uuid.UUID, change domain.PlanChange) (*domain.PlanChangePreview, error)
+	// ChangePlan moves the user's existing subscription to another tier, cycle or
+	// seat count, charging or crediting the difference right away.
+	ChangePlan(ctx context.Context, userID uuid.UUID, change domain.PlanChange) error
 	// ProcessWebhook verifies a payment-gateway (Paddle) webhook and applies its
 	// subscription event to user_subscriptions. Returns ErrGatewayNotConfigured
 	// when the gateway is disabled, or a signature error on a bad payload.
@@ -115,9 +123,11 @@ type CheckoutCreator interface {
 	CreateCheckout(ctx context.Context, priceID string, quantity int, customData map[string]string) (string, error)
 }
 
-// SubscriptionUpdater changes the seat quantity on an existing gateway
-// subscription. *paddle.Client satisfies it; nil disables seat auto-sync.
+// SubscriptionUpdater changes an existing gateway subscription. *paddle.Client
+// satisfies it; nil disables plan changes and seat auto-sync.
 type SubscriptionUpdater interface {
+	ChangeSubscription(ctx context.Context, change paddle.SubscriptionChange) (*paddle.Subscription, error)
+	PreviewSubscriptionChange(ctx context.Context, change paddle.SubscriptionChange) (*paddle.ChangePreview, error)
 	UpdateSubscriptionQuantity(ctx context.Context, subscriptionID, priceID string, quantity int) error
 }
 
@@ -258,12 +268,12 @@ func (s *billingService) CreateCheckout(ctx context.Context, userID, tierID uuid
 	if billingCycle != "monthly" && billingCycle != "yearly" {
 		return "", domain.ErrInvalidBillingCycle
 	}
-	priceID := s.payment.PriceMap[tier.Slug+":"+billingCycle]
-	if priceID == "" && billingCycle == "monthly" {
-		priceID = s.payment.PriceMap[tier.Slug] // legacy monthly-only map
-	}
+	priceID := s.priceFor(tier, billingCycle)
 	if priceID == "" {
 		return "", domain.ErrPriceNotConfigured
+	}
+	if err := s.ensureNoSubscription(ctx, userID); err != nil {
+		return "", err
 	}
 	// Only per-seat tiers honour a seat quantity; flat tiers are always 1 seat.
 	if !tier.PerSeat || quantity < 1 {
@@ -274,6 +284,154 @@ func (s *billingService) CreateCheckout(ctx context.Context, userID, tierID uuid
 		"tier_id":       tierID.String(),
 		"billing_cycle": billingCycle,
 	})
+}
+
+// priceFor returns the gateway price id for a tier and cycle, or "" when none
+// is mapped. A bare tier slug is the legacy monthly-only form.
+func (s *billingService) priceFor(tier *domain.SubscriptionTier, billingCycle string) string {
+	priceID := s.payment.PriceMap[tier.Slug+":"+billingCycle]
+	if priceID == "" && billingCycle == "monthly" {
+		priceID = s.payment.PriceMap[tier.Slug]
+	}
+	return priceID
+}
+
+// ensureNoSubscription stops a second checkout from billing a customer twice.
+// Subscriptions without a gateway id were granted by hand and are never billed,
+// so they don't block a purchase.
+func (s *billingService) ensureNoSubscription(ctx context.Context, userID uuid.UUID) error {
+	sub, err := s.repo.GetSubscriptionByUserID(ctx, userID)
+	if errors.Is(err, domain.ErrSubscriptionNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if sub == nil || sub.ExternalSubscriptionID == "" || sub.Status == "canceled" {
+		return nil
+	}
+	if sub.Status == "past_due" {
+		return domain.ErrSubscriptionPastDue
+	}
+	return domain.ErrSubscriptionAlreadyExists
+}
+
+// resolvePlanChange turns a requested change into the gateway call for the
+// user's live subscription.
+func (s *billingService) resolvePlanChange(ctx context.Context, userID uuid.UUID, change domain.PlanChange) (paddle.SubscriptionChange, string, error) {
+	var none paddle.SubscriptionChange
+	if s.payment.Updater == nil {
+		return none, "", domain.ErrGatewayNotConfigured
+	}
+	sub, err := s.repo.GetSubscriptionByUserID(ctx, userID)
+	if err != nil {
+		return none, "", err
+	}
+	switch {
+	case sub.ExternalSubscriptionID == "" || sub.Status == "canceled":
+		return none, "", domain.ErrSubscriptionNotFound
+	case sub.Status == "past_due":
+		return none, "", domain.ErrSubscriptionPastDue
+	}
+
+	tierID, quantity := change.TierID, change.Quantity
+	if tierID == uuid.Nil {
+		tierID = sub.TierID
+	}
+	if quantity < 1 {
+		quantity = 1
+		if tierID == sub.TierID {
+			quantity = sub.Quantity
+		}
+	}
+	currentCycle := normalizeBillingCycle(sub.BillingCycle)
+	cycle := change.BillingCycle
+	if cycle == "" {
+		cycle = currentCycle
+	}
+	if cycle != "monthly" && cycle != "yearly" {
+		return none, "", domain.ErrInvalidBillingCycle
+	}
+
+	tier, err := s.repo.GetTierByID(ctx, tierID)
+	if err != nil {
+		return none, "", err
+	}
+	if !tier.PerSeat {
+		quantity = 1
+	}
+	if tierID == sub.TierID && cycle == currentCycle && quantity == sub.Quantity {
+		return none, "", domain.ErrPlanUnchanged
+	}
+	priceID := s.priceFor(tier, cycle)
+	if priceID == "" {
+		return none, "", domain.ErrPriceNotConfigured
+	}
+	return paddle.SubscriptionChange{
+		SubscriptionID: sub.ExternalSubscriptionID,
+		PriceID:        priceID,
+		Quantity:       quantity,
+		CustomData: map[string]string{
+			"user_id":       userID.String(),
+			"tier_id":       tierID.String(),
+			"billing_cycle": cycle,
+		},
+	}, cycle, nil
+}
+
+func (s *billingService) PreviewPlanChange(ctx context.Context, userID uuid.UUID, change domain.PlanChange) (*domain.PlanChangePreview, error) {
+	req, cycle, err := s.resolvePlanChange(ctx, userID, change)
+	if err != nil {
+		return nil, err
+	}
+	preview, err := s.payment.Updater.PreviewSubscriptionChange(ctx, req)
+	if err != nil {
+		return nil, planChangeError(err)
+	}
+	// Paddle prices a locked subscription but rejects the change itself, so stop
+	// before the customer confirms something that can't go through.
+	if preview.Locked {
+		return nil, domain.ErrSubscriptionEnding
+	}
+	return &domain.PlanChangePreview{
+		DueNowCents:    preview.DueNow,
+		RecurringCents: preview.Recurring,
+		Currency:       preview.Currency,
+		BillingCycle:   cycle,
+	}, nil
+}
+
+// ChangePlan applies the change at the gateway, then mirrors the subscription
+// the gateway returns. The webhook that follows carries the same state, so the
+// two can land in either order.
+func (s *billingService) ChangePlan(ctx context.Context, userID uuid.UUID, change domain.PlanChange) error {
+	req, _, err := s.resolvePlanChange(ctx, userID, change)
+	if err != nil {
+		return err
+	}
+	updated, err := s.payment.Updater.ChangeSubscription(ctx, req)
+	if err != nil {
+		return planChangeError(err)
+	}
+	return s.applySubscriptionEvent(ctx, updated)
+}
+
+// planChangeError translates the gateway rejections a customer can act on.
+func planChangeError(err error) error {
+	var apiErr *paddle.APIError
+	if !errors.As(err, &apiErr) {
+		return err
+	}
+	switch apiErr.Code {
+	case "subscription_locked_pending_changes":
+		return domain.ErrSubscriptionEnding
+	case "subscription_update_when_past_due":
+		return domain.ErrSubscriptionPastDue
+	case "subscription_payment_declined":
+		return domain.ErrPaymentDeclined
+	default:
+		return err
+	}
 }
 
 // ProcessWebhook verifies a Paddle webhook signature, parses it, and mirrors any
@@ -376,10 +534,7 @@ func (s *billingService) SyncSeats(ctx context.Context, userID uuid.UUID, seats 
 		if err != nil {
 			return err
 		}
-		priceID := s.payment.PriceMap[tier.Slug+":"+normalizeBillingCycle(sub.BillingCycle)]
-		if priceID == "" && normalizeBillingCycle(sub.BillingCycle) == "monthly" {
-			priceID = s.payment.PriceMap[tier.Slug]
-		}
+		priceID := s.priceFor(tier, normalizeBillingCycle(sub.BillingCycle))
 		if priceID != "" {
 			if err := s.payment.Updater.UpdateSubscriptionQuantity(ctx, sub.ExternalSubscriptionID, priceID, seats); err != nil {
 				return err // gateway rejected — keep local unchanged
