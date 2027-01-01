@@ -19,6 +19,13 @@ days' grace for a failed payment. Its projects can still be opened and exported.
 Deleting organizations that stay unpaid for 6 months is built but off by
 default, and the owner is emailed 30 and 7 days before.
 
+Deleting your account now ends a paid plan straight away and erases everything
+it held after 30 days: projects, comments, AI keys, notifications and billing
+records. Before this only the login was removed. An account that belongs to an
+organization is managed by it, so an admin has to remove you first. An owner can
+make another member the owner and then leave. Deleting an organization now
+deletes its projects from the server as well.
+
 Organization admins can no longer make anyone an owner or demote the owner, and
 the older workspace routes now check membership and role.
 

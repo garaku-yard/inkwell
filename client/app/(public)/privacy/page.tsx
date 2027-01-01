@@ -77,9 +77,18 @@ export default function PrivacyPage() {
       <p>
         We keep your account data for as long as your account exists. When you
         delete your account in Settings, you are signed out everywhere and can no
-        longer sign in. Your profile and sign-in details are erased 30 days
-        later. Projects, comments and our record of your subscription are not
-        erased automatically yet: email us to have them removed.
+        longer sign in, and your profile photo is removed. Everything else the
+        account holds is erased 30 days later: your profile, projects, comments,
+        saved AI keys, notifications and our record of your subscription. A
+        comment other people replied to stays as &quot;[deleted]&quot;, without
+        your name. Notifications and emails already sent to other people are not
+        recalled.
+      </p>
+      <p>
+        If your account belongs to an organization, the organization manages it.
+        One of its admins has to remove you before you can delete the account,
+        and its projects stay with the organization. If that isn&apos;t
+        possible, email us.
       </p>
       <p>
         If an organization stays without a Business plan for 6 months, we may

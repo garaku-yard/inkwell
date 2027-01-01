@@ -101,6 +101,7 @@ internally, remapped 5432–5438 on the host.
 | `REDIS_*`, `KAFKA_BROKERS`, `ZOOKEEPER_*` | dev defaults | match compose. |
 | `PADDLE_*` | optional | billing checkout/webhooks stay inert until set. Setup: [paddle-go-live](../../server/docs/paddle-go-live.md). |
 | `SMTP_HOST` and the other `SMTP_*` | optional | emails are logged instead of sent until set. Set `FROM_EMAIL` to an address on your own domain. |
+| `ACCOUNT_DELETION_RETENTION_DAYS` | optional (30) | days between deleting an account and erasing what it held. Identity must reach the other services for this: `SCRIPTS_`, `COLLAB_`, `BILLING_`, `WORKSPACE_`, `AI_SETTINGS_` and `NOTIFICATIONS_SERVICE_URL`, already set in compose. An account that can't be erased is logged as `account not erased` and retried every hour. [decisions/0035](./decisions/0035-account-deletion.md). |
 | `DELETE_UNPAID_ORGS` | optional (false) | deletes organizations unpaid for 6 months. Needs `SMTP_HOST` and Kafka. [decisions/0034](./decisions/0034-delete-long-unpaid-orgs.md). |
 
 ## Tests

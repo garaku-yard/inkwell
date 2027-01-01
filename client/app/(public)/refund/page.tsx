@@ -22,6 +22,9 @@ export default function RefundPage() {
         have already paid for, after which your account reverts to the free tier. The desktop app
         and your local work are unaffected — they keep working for free.
       </p>
+      <p>
+        Deleting your account is different: it ends the plan straight away.
+      </p>
 
       <h2>Refunds</h2>
       <p>

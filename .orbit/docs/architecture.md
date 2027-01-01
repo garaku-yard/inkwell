@@ -127,6 +127,11 @@ the projection's source, event, consistency model and reconciliation path
 | aisettings | :50057 | `user_ai_providers` (encrypted BYO keys) | — |
 | notifications | :50058 | prefs, in-app feed, delivery log | **consumes** user/collab/comment/organization events → in-app + email |
 
+Every service except identity also serves an internal `UserEraser`
+(`pkg/erasure`). Identity calls them all once a deleted account's 30 days are up,
+and removes the account only when each has confirmed
+([decisions/0035](./decisions/0035-account-deletion.md)).
+
 ### Shared Go packages (`server/pkg/`)
 
 `apierror` (structured error envelope every gateway response uses) ·
