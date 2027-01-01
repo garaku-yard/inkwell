@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"inkwell/server/internal/gateway/config"
+	"inkwell/server/internal/gateway/orgarchive"
 	aisettingspb "inkwell/server/pkg/grpc/aisettings"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	"inkwell/server/pkg/grpc/collab"
@@ -71,12 +72,13 @@ func New(cfg *config.Config) (*Registry, error) {
 		return nil, fmt.Errorf("notifications service: %w", err)
 	}
 
+	billingClient := billingpb.NewBillingServiceClient(billingConn)
 	return &Registry{
 		Identity:      identity.NewIdentityServiceClient(identityConn),
 		Scripts:       scriptspb.NewScriptsServiceClient(scriptsConn),
 		Collab:        collab.NewCollaborationServiceClient(collabConn),
-		Billing:       billingpb.NewBillingServiceClient(billingConn),
-		Workspace:     workspacepb.NewWorkspaceServiceClient(workspaceConn),
+		Billing:       billingClient,
+		Workspace:     orgarchive.Wrap(workspacepb.NewWorkspaceServiceClient(workspaceConn), billingClient),
 		AISettings:    aisettingspb.NewAISettingsServiceClient(aiSettingsConn),
 		Notifications: notificationspb.NewNotificationsServiceClient(notificationsConn),
 	}, nil

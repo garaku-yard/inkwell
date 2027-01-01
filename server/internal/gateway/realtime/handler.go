@@ -2,6 +2,7 @@ package realtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -128,6 +129,15 @@ func (h *Handler) HandleWS(w http.ResponseWriter, r *http.Request) {
 	if !handlers.Can(role, handlers.ActionRead) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
+	}
+	// In an archived org everyone watches: the edits couldn't be saved.
+	if handlers.Can(role, handlers.ActionRealtimeEdit) {
+		if err := handlers.RequireActiveProjectOrg(r.Context(), h.clients.Scripts, h.clients.Workspace, projectID); errors.Is(err, handlers.ErrOrgArchived) {
+			role = handlers.RoleViewer
+		} else if err != nil {
+			apierror.Write(w, err)
+			return
+		}
 	}
 
 	name, avatarURL := h.lookupIdentity(r.Context(), userID)

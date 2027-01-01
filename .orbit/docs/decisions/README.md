@@ -45,6 +45,7 @@ never been written up as ADRs.
 | [0030](./0030-role-aware-project-authorization-policy.md) | Role-aware project authorization: typed policy over bypass sentinel | Accepted |
 | [0031](./0031-explicit-scripts-access-assertion.md) | Explicit scripts access assertions replace missing identity | Accepted |
 | [0032](./0032-gateway-owned-hosted-tool-loop.md) | The gateway owns the hosted tool loop | Accepted |
+| [0033](./0033-archive-unpaid-orgs.md) | Unpaid organizations are archived, derived from billing | Accepted |
 
 **Adding one:** next number, same five headings. If it reverses an earlier
 decision, set the old one's Status to `Superseded by NNNN` (that one edit to the

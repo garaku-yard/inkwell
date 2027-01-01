@@ -143,3 +143,16 @@ func Can(role ProjectRole, action ProjectAction) bool {
 		return false
 	}
 }
+
+// allowedWhenArchived reports whether action still works on a project whose org
+// is archived. Members can read and take a copy, and an owner can delete their
+// own project; everything else waits until the org is paid for again. An
+// unlisted action is refused.
+func allowedWhenArchived(action ProjectAction) bool {
+	switch action {
+	case ActionRead, ActionExport, ActionDeleteProject:
+		return true
+	default:
+		return false
+	}
+}

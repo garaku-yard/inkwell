@@ -28,7 +28,8 @@ const (
 // orgSeatLimit returns how many seats the org owner has purchased — the org's
 // member cap. It reads the owner's subscription quantity; no active per-seat
 // subscription means a single seat (owner only). Fails to 1 on any billing
-// error so a hiccup never silently grants unlimited seats.
+// error so a hiccup never silently grants unlimited seats. A past-due plan keeps
+// its seats; once the grace period ends the org is archived instead.
 func (h *WorkspaceHandler) orgSeatLimit(ctx context.Context, ownerID string) int32 {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
@@ -37,7 +38,7 @@ func (h *WorkspaceHandler) orgSeatLimit(ctx context.Context, ownerID string) int
 		return 1
 	}
 	sub := resp.GetSubscription()
-	if sub.GetStatus() != "active" && sub.GetStatus() != "trialing" {
+	if s := sub.GetStatus(); s != "active" && s != "trialing" && s != "past_due" {
 		return 1
 	}
 	if q := sub.GetQuantity(); q > 1 {
@@ -264,6 +265,9 @@ func (h *WorkspaceHandler) InviteOrgMember(w http.ResponseWriter, r *http.Reques
 			orgResp, err := h.client.GetOrganization(r.Context(), &workspacepb.GetOrganizationRequest{OrgId: orgID})
 			if err != nil {
 				return nil, err
+			}
+			if orgResp.GetOrganization().GetArchived() {
+				return nil, handlers.ErrOrgArchived
 			}
 			limit := h.orgSeatLimit(r.Context(), orgResp.GetOrganization().GetOwnerId())
 			usage, err := h.client.CountOrgSeats(r.Context(), &workspacepb.CountOrgSeatsRequest{OrgId: orgID})

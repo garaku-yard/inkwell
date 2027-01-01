@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -38,6 +38,12 @@ export type SettingsSection =
 export default function SettingsPage() {
   const { user } = useAuth()
   const [activeSection, setActiveSection] = useState<SettingsSection>("account")
+
+  // Lets other screens link straight to billing. Read after mount because the
+  // exported page is rendered without a query string.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("section") === "billing") setActiveSection("billing")
+  }, [])
 
   const renderSection = () => {
     switch (activeSection) {

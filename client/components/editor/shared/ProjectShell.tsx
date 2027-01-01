@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils"
 import { PresenceProvider, useProjectPresence } from "@/lib/realtime/PresenceContext"
 import { ProjectNavMenu } from "./ProjectNavMenu"
 import { PresenceBar } from "./PresenceBar"
+import { ReadOnlyWhenArchived } from "./ReadOnlyWhenArchived"
 
 export interface ProjectShellChapter {
   id: string
@@ -168,7 +169,7 @@ export function ProjectShell({
           </div>
         </header>
         {toolbar}
-        <div className="min-h-0 flex-1">{children}</div>
+        <ReadOnlyWhenArchived projectId={projectId}>{children}</ReadOnlyWhenArchived>
       </div>
     </div>
     </PresenceProvider>

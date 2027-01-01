@@ -54,6 +54,9 @@ message Organization {
   string member_role = 7;
   common.Timestamp created_at = 8;
   common.Timestamp updated_at = 9;
+  // archived is true while the owner has no plan that includes organizations.
+  // The gateway fills it from billing; the workspace service leaves it unset.
+  bool archived = 10;
 }
 
 message OrgMember {

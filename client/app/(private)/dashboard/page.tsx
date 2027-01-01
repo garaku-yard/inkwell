@@ -42,6 +42,7 @@ import { RenameProjectDialog } from "@/components/rename-project-dialog"
 import { useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { isTauri } from "@tauri-apps/api/core"
+import { ArchivedOrgNotice } from "@/components/workspace/ArchivedOrgNotice"
 import { FullPageSpinner } from "@/components/shared/FullPageSpinner"
 
 function DashboardPageContent() {
@@ -49,6 +50,8 @@ function DashboardPageContent() {
   const searchParams = useSearchParams()
   const { isAuthenticated, isLoading: authLoading, user } = useAuth()
   const { needsOnboarding, activeWorkspace, activeOrg } = useWorkspace()
+  // The desktop keeps org projects on the device, so they can still be created.
+  const readOnlyOrg = !!activeOrg?.archived && !isTauri()
   const { toast } = useToast()
   const userId = user?.id
 
@@ -228,6 +231,7 @@ function DashboardPageContent() {
                 </Button>
               </div>
             )}
+            {activeOrg?.archived && <ArchivedOrgNotice org={activeOrg} className="mb-6" />}
             <div className="flex items-center justify-between mb-8">
               <div>
                 {activeOrg ? (
@@ -250,13 +254,13 @@ function DashboardPageContent() {
                 <h2 className="text-3xl font-bold">{activeOrg ? "Projects" : "My Projects"}</h2>
               </div>
               <div className="flex items-center gap-2">
-                <Button onClick={() => setIsNewProjectDialogOpen(true)}>
+                <Button onClick={() => setIsNewProjectDialogOpen(true)} disabled={readOnlyOrg}>
                   <Plus className="h-4 w-4 mr-2" />
                   New Project
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button>
+                    <Button disabled={readOnlyOrg}>
                       <FilePlus2Icon className="h-4 w-4 mr-2" />
                       Import
                     </Button>

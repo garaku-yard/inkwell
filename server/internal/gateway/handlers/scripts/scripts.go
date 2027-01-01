@@ -94,6 +94,9 @@ func (h *ScriptsHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
 				if err != nil || (role != "owner" && role != "admin" && role != "editor") {
 					return nil, apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "you do not have permission to create projects in this organization")
 				}
+				if err := handlers.RequireActiveOrg(r.Context(), h.workspaceClient, body.OrgID); err != nil {
+					return nil, err
+				}
 			}
 
 			resp, err := h.scriptsClient.CreateProject(r.Context(), &scriptspb.CreateProjectRequest{
@@ -140,9 +143,11 @@ func (h *ScriptsHandler) GetProject(w http.ResponseWriter, r *http.Request) {
 				return nil, err
 			}
 
-			result := map[string]interface{}{
-				"project": convertProjectFromProto(resp.Project),
+			project := convertProjectFromProto(resp.Project)
+			if errors.Is(handlers.RequireActiveOrg(r.Context(), h.workspaceClient, resp.GetProject().GetOrgId()), handlers.ErrOrgArchived) {
+				project["org_archived"] = true
 			}
+			result := map[string]interface{}{"project": project}
 			return &result, nil
 		},
 	}.ServeHTTP(w, r)

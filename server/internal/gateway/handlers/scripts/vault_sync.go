@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"inkwell/server/internal/gateway/apierror"
 	"inkwell/server/internal/gateway/contextx"
 	"inkwell/server/internal/gateway/handlers"
 	scriptspb "inkwell/server/pkg/grpc/scripts"
@@ -56,6 +57,13 @@ func (h *ScriptsHandler) SyncVault(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
+
+	if len(req.GetFiles()) > 0 {
+		if err := h.requireActiveSyncOrg(ctx, projectID, req.GetProject().GetOrgId()); err != nil {
+			apierror.Write(w, err)
+			return
+		}
+	}
 
 	resp, err := h.scriptsClient.SyncVault(ctx, req)
 	if err != nil {
