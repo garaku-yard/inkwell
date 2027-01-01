@@ -15,6 +15,7 @@ const FREE_TIER: MyBilling = {
   priceCents: 0,
   status: "none",
   cancelAtPeriodEnd: false,
+  billed: false,
   seats: 0,
   aiTokensPerMonth: -1,
   aiTokensUsed: 0,
@@ -33,6 +34,12 @@ export const billing: BillingStorage = {
     throw new NotSupportedError("Plans can only be changed in the hosted app")
   },
   changePlan: async () => {
+    throw new NotSupportedError("Plans can only be changed in the hosted app")
+  },
+  cancelPlan: async () => {
+    throw new NotSupportedError("Plans can only be changed in the hosted app")
+  },
+  resumePlan: async () => {
     throw new NotSupportedError("Plans can only be changed in the hosted app")
   },
 }

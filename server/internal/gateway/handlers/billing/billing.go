@@ -133,6 +133,7 @@ type myBillingDTO struct {
 	BillingCycle               string `json:"billingCycle,omitempty"` // "monthly" or "yearly"; empty when no subscription
 	CurrentPeriodEnd           string `json:"currentPeriodEnd,omitempty"`
 	CancelAtPeriodEnd          bool   `json:"cancelAtPeriodEnd"`          // the plan ends, rather than renews, at currentPeriodEnd
+	Billed                     bool   `json:"billed"`                     // charged through the payment gateway, so the user can cancel it
 	Seats                      int32  `json:"seats"`                      // purchased seats (per-seat tiers); 0 when no subscription
 	MaxProjects                int64  `json:"maxProjects"`                // -1 means unlimited (matches tierDTO)
 	MaxCollaboratorsPerProject int64  `json:"maxCollaboratorsPerProject"` // -1 means unlimited
@@ -199,6 +200,7 @@ func (h *BillingHandler) GetMyBilling(w http.ResponseWriter, r *http.Request) {
 				out.BillingCycle = sub.GetBillingCycle()
 				out.CurrentPeriodEnd = handlers.TimestampToString(sub.GetCurrentPeriodEnd())
 				out.CancelAtPeriodEnd = sub.GetCancelAtPeriodEnd()
+				out.Billed = sub.GetBilled()
 				out.Seats = sub.GetQuantity()
 			}
 
@@ -345,6 +347,36 @@ func (h *BillingHandler) ChangePlan(w http.ResponseWriter, r *http.Request) {
 				UserId: userID, TierId: req.TierID, Quantity: req.Seats, BillingCycle: req.BillingCycle,
 			})
 			return nil, err
+		},
+	}.ServeHTTP(w, r)
+}
+
+// CancelPlan stops the caller's subscription renewing. They keep the plan until
+// the period they have paid for ends.
+func (h *BillingHandler) CancelPlan(w http.ResponseWriter, r *http.Request) {
+	h.changeRenewal(w, r, func(ctx context.Context, userID string) error {
+		_, err := h.client.CancelSubscription(ctx, &billingpb.CancelSubscriptionRequest{UserId: userID})
+		return err
+	})
+}
+
+// ResumePlan withdraws the caller's cancellation before it takes effect.
+func (h *BillingHandler) ResumePlan(w http.ResponseWriter, r *http.Request) {
+	h.changeRenewal(w, r, func(ctx context.Context, userID string) error {
+		_, err := h.client.ResumeSubscription(ctx, &billingpb.ResumeSubscriptionRequest{UserId: userID})
+		return err
+	})
+}
+
+func (h *BillingHandler) changeRenewal(w http.ResponseWriter, r *http.Request, change func(ctx context.Context, userID string) error) {
+	handlers.Endpoint[struct{}, struct{}]{
+		Method:        http.MethodPost,
+		Auth:          true,
+		SuccessStatus: http.StatusNoContent,
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*struct{}, error) {
+			ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+			defer cancel()
+			return nil, change(ctx, userID)
 		},
 	}.ServeHTTP(w, r)
 }

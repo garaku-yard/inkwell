@@ -62,8 +62,10 @@ returns a server error for transient persistence failures so Paddle retries.
 4. Change Business seats and verify the Paddle subscription quantity follows.
 5. Switch a Pro account to Business. Verify the confirmation shows the amount
    due, and that Paddle changes the same subscription instead of adding one.
-6. Cancel in Paddle and verify Inkwell retains access through the paid period
-   and then applies the canceled state.
+6. Cancel in Settings → Billing and check Paddle shows a scheduled cancellation.
+   Choose Keep plan and check it is removed. Then cancel in Paddle and verify
+   Inkwell retains access through the paid period and then applies the canceled
+   state.
 7. Set `SMTP_HOST` and confirm a real email arrives, then set
    `DELETE_UNPAID_ORGS=true` to start deleting organizations that stay unpaid for
    6 months. The 6 months count from this moment, not from when a plan ended.

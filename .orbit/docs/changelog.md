@@ -10,7 +10,9 @@
 
 Paid plans now work from checkout to cancellation in Paddle's sandbox. Changing
 plan or seats shows the exact cost first and changes the same subscription, and
-purchased seats are kept when members come and go. Nothing is on sale yet.
+purchased seats are kept when members come and go. You can switch between
+monthly and yearly billing, or cancel and change your mind before the period
+ends, in Settings → Billing. Nothing is on sale yet.
 
 An organization becomes read-only when its owner's Business plan ends, after 14
 days' grace for a failed payment. Its projects can still be opened and exported.

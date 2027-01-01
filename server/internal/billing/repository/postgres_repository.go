@@ -616,8 +616,8 @@ func (r *postgresRepository) GetAnalytics(ctx context.Context) (*domain.BillingA
 	result.ARR = result.MRR * 12
 
 	// Churn: cancellations in the last 30 days / current active count.
-	// Using canceled_at (set by CancelSubscription) rather than status, so
-	// recently canceled but still-in-period subs are counted.
+	// canceled_at is mirrored from the gateway when a subscription ends, so one
+	// that is still running out its last period isn't counted yet.
 	var canceled30d, activeCount int64
 	if err := r.db.QueryRowContext(ctx, `
 		SELECT

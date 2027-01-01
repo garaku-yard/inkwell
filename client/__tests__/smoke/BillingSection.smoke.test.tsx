@@ -15,11 +15,11 @@ const tier = (id: string, name: string, monthlyPriceCents: number, perSeat = fal
 })
 
 const mine = (over: Partial<MyBilling>): MyBilling => ({
-  tierId: "free", tierName: "Free", priceCents: 0, status: "none", cancelAtPeriodEnd: false, seats: 0, aiTokensPerMonth: 0,
+  tierId: "free", tierName: "Free", priceCents: 0, status: "none", cancelAtPeriodEnd: false, billed: false, seats: 0, aiTokensPerMonth: 0,
   aiTokensUsed: 0, maxProjects: 3, maxCollaboratorsPerProject: 2, prioritySupport: false, ...over,
 })
 
-const onPro = mine({ tierId: "pro", tierName: "Pro", priceCents: 1500, status: "active", seats: 1 })
+const onPro = mine({ tierId: "pro", tierName: "Pro", priceCents: 1500, status: "active", billed: true, seats: 1 })
 
 function setup(billing: MyBilling, over: Partial<BillingStorage> = {}) {
   const fake: BillingStorage = {
@@ -30,6 +30,8 @@ function setup(billing: MyBilling, over: Partial<BillingStorage> = {}) {
       dueNowCents: 3528, recurringCents: 5900, currency: "USD", billingCycle: "monthly" as const, ending: false,
     })),
     changePlan: vi.fn(async () => {}),
+    cancelPlan: vi.fn(async () => {}),
+    resumePlan: vi.fn(async () => {}),
     ...over,
   }
   installFakeStorage({ billing: fake })
@@ -105,6 +107,43 @@ describe("BillingSection", () => {
     setup({ ...onPro, billingCycle: "monthly", ...over })
     await screen.findByRole("button", { name: "Switch to Business" })
     expect(screen.queryByRole("button", { name: /billing$/ })).not.toBeInTheDocument()
+  })
+
+  it("cancels the plan only once confirmed, and can take it back", async () => {
+    const plan = { ...onPro, currentPeriodEnd: "2027-02-01T12:00:00Z" }
+    const fake = setup(plan)
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel plan" }))
+    expect(screen.getByText(/You keep Pro until it ends on February 1, 2027/)).toBeInTheDocument()
+    expect(fake.cancelPlan).not.toHaveBeenCalled()
+
+    vi.mocked(fake.getMyBilling).mockResolvedValue({ ...plan, cancelAtPeriodEnd: true })
+    await userEvent.click(screen.getByRole("button", { name: "Cancel plan" }))
+    expect(await screen.findByText("Won't renew. Access ends February 1, 2027.")).toBeInTheDocument()
+    expect(fake.cancelPlan).toHaveBeenCalledOnce()
+
+    vi.mocked(fake.getMyBilling).mockResolvedValue(plan)
+    await userEvent.click(await screen.findByRole("button", { name: "Keep plan" }))
+    expect(await screen.findByText("Renews February 1, 2027.")).toBeInTheDocument()
+    expect(fake.resumePlan).toHaveBeenCalledOnce()
+  })
+
+  it("keeps the dialog open and says why when cancelling fails", async () => {
+    setup(onPro, { cancelPlan: vi.fn(async () => { throw new Error("Your plan has another change pending.") }) })
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel plan" }))
+    await userEvent.click(screen.getByRole("button", { name: "Cancel plan" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("another change pending")
+    expect(screen.getByRole("button", { name: "Cancel plan" })).toBeEnabled()
+  })
+
+  it.each([
+    ["a failed payment", { status: "past_due" as const }, true],
+    ["a lapsed plan that is still owed", { status: "past_due" as const, tierName: "Free", priceCents: 0 }, true],
+    ["a plan granted by hand", { billed: false }, false],
+    ["an ended plan", { status: "canceled" as const }, false],
+  ])("offers cancelling for %s: %s", async (_name, over, offered) => {
+    setup({ ...onPro, ...over })
+    await screen.findByText("Current Plan")
+    expect(screen.queryAllByRole("button", { name: "Cancel plan" })).toHaveLength(offered ? 1 : 0)
   })
 
   it("doesn't quote a renewal price for a plan that is ending", async () => {

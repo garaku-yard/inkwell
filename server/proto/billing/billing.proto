@@ -82,6 +82,7 @@ message Subscription {
   int32 quantity = 12; // seats (per-seat tiers); 1 otherwise
   bool cancel_at_period_end = 13; // ends, rather than renews, at current_period_end
   string billing_cycle = 14; // "monthly" or "yearly"
+  bool billed = 15; // charged through the payment gateway, not granted by hand
 }
 
 // Payment method
@@ -175,14 +176,19 @@ message UpdateSubscriptionResponse {
 }
 
 message CancelSubscriptionRequest {
-  string subscription_id = 1;
+  reserved 1, 3;
   string user_id = 2;
-  bool cancel_at_period_end = 3;
 }
 
 message CancelSubscriptionResponse {
-  Subscription subscription = 1;
+  reserved 1;
 }
+
+message ResumeSubscriptionRequest {
+  string user_id = 1;
+}
+
+message ResumeSubscriptionResponse {}
 
 // Payment method requests/responses
 message AddPaymentMethodRequest {
@@ -420,7 +426,10 @@ service BillingService {
   rpc SyncSeats(SyncSeatsRequest) returns (SyncSeatsResponse);
   rpc GetUserSubscription(GetUserSubscriptionRequest) returns (GetUserSubscriptionResponse);
   rpc UpdateSubscription(UpdateSubscriptionRequest) returns (UpdateSubscriptionResponse);
+  // CancelSubscription stops the plan renewing. It stays active until the period ends.
   rpc CancelSubscription(CancelSubscriptionRequest) returns (CancelSubscriptionResponse);
+  // ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
+  rpc ResumeSubscription(ResumeSubscriptionRequest) returns (ResumeSubscriptionResponse);
   
   // Payment method management
   rpc AddPaymentMethod(AddPaymentMethodRequest) returns (AddPaymentMethodResponse);

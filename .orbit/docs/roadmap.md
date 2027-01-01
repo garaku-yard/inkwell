@@ -35,8 +35,8 @@
 - **Monetization go-live.** Open-core billing works in Paddle's sandbox:
   checkout, plan and seat changes, cancellation, quota enforcement and managed-AI
   metering. Before it can go live it needs somewhere to run, a mail provider,
-  live Paddle credentials and an approved domain, a legal review, cancelling in
-  Settings, and account deletion that also ends the subscription.
+  live Paddle credentials and an approved domain, a legal review, and account
+  deletion that also ends the subscription.
   [decisions/0020](./decisions/0020-monetization-open-core-paddle.md).
 
 ## Queued — product / UX

@@ -86,8 +86,11 @@ type BillingService interface {
 	CreateSubscription(ctx context.Context, sub *domain.UserSubscription) error
 	// UpdateSubscription updates a subscription and publishes billing.updated.
 	UpdateSubscription(ctx context.Context, sub *domain.UserSubscription) error
-	// CancelSubscription marks a subscription to cancel at period end.
-	CancelSubscription(ctx context.Context, subscriptionID uuid.UUID) error
+	// CancelSubscription stops the user's plan renewing. It stays active until the
+	// current period ends.
+	CancelSubscription(ctx context.Context, userID uuid.UUID) error
+	// ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
+	ResumeSubscription(ctx context.Context, userID uuid.UUID) error
 
 	// ListSubscriptions returns a paginated list of all subscriptions (admin).
 	ListSubscriptions(ctx context.Context, offset, limit int, status string) ([]*domain.UserSubscription, int, error)
@@ -123,11 +126,13 @@ type CheckoutCreator interface {
 }
 
 // SubscriptionUpdater changes an existing gateway subscription. *paddle.Client
-// satisfies it; nil disables plan changes and seat auto-sync.
+// satisfies it; nil disables plan changes, cancelling and seat auto-sync.
 type SubscriptionUpdater interface {
 	ChangeSubscription(ctx context.Context, change paddle.SubscriptionChange) (*paddle.Subscription, error)
 	PreviewSubscriptionChange(ctx context.Context, change paddle.SubscriptionChange) (*paddle.ChangePreview, error)
 	UpdateSubscriptionQuantity(ctx context.Context, subscriptionID, priceID string, quantity int) error
+	CancelSubscription(ctx context.Context, subscriptionID string) (*paddle.Subscription, error)
+	ResumeSubscription(ctx context.Context, subscriptionID string) (*paddle.Subscription, error)
 }
 
 // PaymentConfig wires the payment gateway into the billing service. The whole
@@ -626,24 +631,35 @@ func (s *billingService) UpdateSubscription(ctx context.Context, sub *domain.Use
 	return nil
 }
 
-func (s *billingService) CancelSubscription(ctx context.Context, subscriptionID uuid.UUID) error {
-	sub, err := s.repo.GetSubscriptionByID(ctx, subscriptionID)
+func (s *billingService) CancelSubscription(ctx context.Context, userID uuid.UUID) error {
+	return s.changeRenewal(ctx, userID, SubscriptionUpdater.CancelSubscription)
+}
+
+func (s *billingService) ResumeSubscription(ctx context.Context, userID uuid.UUID) error {
+	return s.changeRenewal(ctx, userID, SubscriptionUpdater.ResumeSubscription)
+}
+
+// changeRenewal cancels or resumes the user's subscription at the gateway, then
+// mirrors what the gateway returns. The gateway is always asked, even when our
+// copy already agrees, so nobody is told a plan is cancelled while it still
+// charges them.
+func (s *billingService) changeRenewal(ctx context.Context, userID uuid.UUID, change func(SubscriptionUpdater, context.Context, string) (*paddle.Subscription, error)) error {
+	if s.payment.Updater == nil {
+		return domain.ErrGatewayNotConfigured
+	}
+	sub, err := s.repo.GetSubscriptionByUserID(ctx, userID)
 	if err != nil {
 		return err
 	}
-	now := time.Now()
-	sub.CancelAtPeriodEnd = true
-	sub.CanceledAt = &now
-
-	event, err := s.commitWithOutbox(ctx, sub, "canceled", func(tx *sql.Tx) error {
-		return s.repo.UpdateSubscriptionTx(ctx, tx, sub)
-	})
-	if err != nil {
-		return err
+	// A failed payment doesn't block this: someone who can't pay must be able to leave.
+	if sub.ExternalSubscriptionID == "" || sub.Status == "canceled" {
+		return domain.ErrSubscriptionNotFound
 	}
-
-	s.publishBillingEvent(ctx, event)
-	return nil
+	updated, err := change(s.payment.Updater, ctx, sub.ExternalSubscriptionID)
+	if err != nil {
+		return planChangeError(err)
+	}
+	return s.applySubscriptionEvent(ctx, updated)
 }
 
 // TrackUsage records a usage increment. Monthly metrics (e.g. ai_tokens) bump a

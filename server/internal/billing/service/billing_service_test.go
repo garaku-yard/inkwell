@@ -52,6 +52,8 @@ type fakeUpdater struct {
 	gotQty   int
 	err      error
 
+	gotRenewal string // "cancel sub_x" or "resume sub_x"
+
 	gotChange *paddle.SubscriptionChange
 	preview   *paddle.ChangePreview
 }
@@ -69,6 +71,16 @@ func (f *fakeUpdater) PreviewSubscriptionChange(_ context.Context, change paddle
 func (f *fakeUpdater) UpdateSubscriptionQuantity(_ context.Context, subID, priceID string, qty int) error {
 	f.gotSub, f.gotPrice, f.gotQty = subID, priceID, qty
 	return f.err
+}
+
+func (f *fakeUpdater) CancelSubscription(_ context.Context, subID string) (*paddle.Subscription, error) {
+	f.gotRenewal = "cancel " + subID
+	return nil, f.err
+}
+
+func (f *fakeUpdater) ResumeSubscription(_ context.Context, subID string) (*paddle.Subscription, error) {
+	f.gotRenewal = "resume " + subID
+	return nil, f.err
 }
 
 // fakeCheckout records what CreateCheckout was called with.
@@ -294,6 +306,46 @@ func TestPlanChange(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, want)
 			}
 		})
+	}
+}
+
+func TestCancelAndResume(t *testing.T) {
+	refused := errors.New("refused")
+	actions := map[string]func(*billingService) error{
+		"cancel": func(s *billingService) error { return s.CancelSubscription(context.Background(), uuid.New()) },
+		"resume": func(s *billingService) error { return s.ResumeSubscription(context.Background(), uuid.New()) },
+	}
+	for name, tc := range map[string]struct {
+		sub     domain.UserSubscription
+		asks    bool
+		wantErr error
+	}{
+		"active": {sub: domain.UserSubscription{Status: "active", ExternalSubscriptionID: "sub_x"}, asks: true, wantErr: refused},
+		// Our copy can be behind the gateway, so it never answers on its own.
+		"already ending":   {sub: domain.UserSubscription{Status: "active", ExternalSubscriptionID: "sub_x", CancelAtPeriodEnd: true}, asks: true, wantErr: refused},
+		"past due":         {sub: domain.UserSubscription{Status: "past_due", ExternalSubscriptionID: "sub_x"}, asks: true, wantErr: refused},
+		"already canceled": {sub: domain.UserSubscription{Status: "canceled", ExternalSubscriptionID: "sub_x"}, wantErr: domain.ErrSubscriptionNotFound},
+		"granted by hand":  {sub: domain.UserSubscription{Status: "active"}, wantErr: domain.ErrSubscriptionNotFound},
+	} {
+		for action, run := range actions {
+			t.Run(action+" "+name, func(t *testing.T) {
+				up := &fakeUpdater{err: refused}
+				err := run(newSvc(&fakeRepo{sub: &tc.sub}, PaymentConfig{Updater: up}))
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tc.wantErr)
+				}
+				want := ""
+				if tc.asks {
+					want = action + " sub_x"
+				}
+				if up.gotRenewal != want {
+					t.Errorf("gateway call = %q, want %q", up.gotRenewal, want)
+				}
+			})
+		}
+	}
+	if err := actions["cancel"](newSvc(&fakeRepo{}, PaymentConfig{})); !errors.Is(err, domain.ErrGatewayNotConfigured) {
+		t.Errorf("without a gateway err = %v", err)
 	}
 }
 
