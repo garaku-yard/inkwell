@@ -151,7 +151,11 @@ export function BillingSection() {
           </div>
           {periodEnd && (
             <p className="text-sm text-muted-foreground mt-1">
-              {status === "canceled" ? `Access ends ${periodEnd}.` : `Renews ${periodEnd}.`}
+              {status === "canceled"
+                ? `Your paid plan ended ${periodEnd}.`
+                : billing?.cancelAtPeriodEnd
+                  ? `Won't renew. Access ends ${periodEnd}.`
+                  : `Renews ${periodEnd}.`}
             </p>
           )}
           {!isPaid && (

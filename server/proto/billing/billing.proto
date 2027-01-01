@@ -80,6 +80,7 @@ message Subscription {
   common.Timestamp created_at = 10;
   common.Timestamp updated_at = 11;
   int32 quantity = 12; // seats (per-seat tiers); 1 otherwise
+  bool cancel_at_period_end = 13; // ends, rather than renews, at current_period_end
 }
 
 // Payment method

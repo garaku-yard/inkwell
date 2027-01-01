@@ -15,7 +15,7 @@ const tier = (id: string, name: string, monthlyPriceCents: number, perSeat = fal
 })
 
 const mine = (over: Partial<MyBilling>): MyBilling => ({
-  tierId: "free", tierName: "Free", priceCents: 0, status: "none", seats: 0, aiTokensPerMonth: 0,
+  tierId: "free", tierName: "Free", priceCents: 0, status: "none", cancelAtPeriodEnd: false, seats: 0, aiTokensPerMonth: 0,
   aiTokensUsed: 0, maxProjects: 3, maxCollaboratorsPerProject: 2, prioritySupport: false, ...over,
 })
 
@@ -38,6 +38,15 @@ function setup(billing: MyBilling, over: Partial<BillingStorage> = {}) {
 }
 
 describe("BillingSection", () => {
+  it.each([
+    ["an active plan", {}, "Renews February 1, 2027."],
+    ["a plan set to end", { cancelAtPeriodEnd: true }, "Won't renew. Access ends February 1, 2027."],
+    ["an ended plan", { tierName: "Free", priceCents: 0, status: "canceled" as const }, "Your paid plan ended February 1, 2027."],
+  ])("states what happens next for %s", async (_name, over, text) => {
+    setup({ ...onPro, currentPeriodEnd: "2027-02-01T12:00:00Z", ...over })
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
   const assign = vi.fn()
   beforeEach(() => {
     assign.mockReset()

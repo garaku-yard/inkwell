@@ -86,7 +86,8 @@ type Subscription struct {
 	BillingCycle       string     // from custom_data.billing_cycle
 	CurrentPeriodStart time.Time  // current_billing_period.starts_at
 	CurrentPeriodEnd   time.Time  // current_billing_period.ends_at
-	CanceledAt         *time.Time // canceled_at, when set
+	CanceledAt         *time.Time // canceled_at, once the subscription has ended
+	CancelScheduled    bool       // a cancellation takes effect when the period ends
 }
 
 // ParseEvent decodes a webhook body. It never fails on unknown event types; it
@@ -136,7 +137,10 @@ func parseSubscription(data json.RawMessage) (*Subscription, error) {
 			TierID       string `json:"tier_id"`
 			BillingCycle string `json:"billing_cycle"`
 		} `json:"custom_data"`
-		CanceledAt *time.Time `json:"canceled_at"`
+		CanceledAt      *time.Time `json:"canceled_at"`
+		ScheduledChange *struct {
+			Action string `json:"action"` // cancel | pause | resume
+		} `json:"scheduled_change"`
 	}
 	if err := json.Unmarshal(data, &d); err != nil {
 		return nil, fmt.Errorf("paddle: decode subscription data: %w", err)
@@ -152,6 +156,7 @@ func parseSubscription(data json.RawMessage) (*Subscription, error) {
 		CurrentPeriodStart: d.CurrentBillingPeriod.StartsAt,
 		CurrentPeriodEnd:   d.CurrentBillingPeriod.EndsAt,
 		CanceledAt:         d.CanceledAt,
+		CancelScheduled:    d.ScheduledChange != nil && d.ScheduledChange.Action == "cancel",
 	}
 	sub.Quantity = 1
 	if len(d.Items) > 0 {
