@@ -143,3 +143,32 @@ func TestOrgSurvivesUntilItsProjectsAreGone(t *testing.T) {
 		t.Error("deletion not retried")
 	}
 }
+
+// Billing often starts after this service. Waiting a whole day to try again
+// would mean a server restarted daily never checks anything.
+func TestRunRetriesSoonAfterAnIncompleteSweep(t *testing.T) {
+	w, _, _ := newWorld()
+	started := make(chan struct{})
+	attempts := 0
+	c := New(w, billingFunc(func() (bool, error) {
+		if attempts++; attempts == 1 {
+			return false, errors.New("starting up")
+		}
+		close(started)
+		return true, nil
+	}), w)
+	c.retryAfter = time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	go c.Run(ctx, 24*time.Hour)
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Error("not retried")
+	}
+	cancel()
+	c.Wait()
+}
+
+type billingFunc func() (bool, error)
+
+func (f billingFunc) PaysForOrgs(context.Context, uuid.UUID) (bool, error) { return f() }
