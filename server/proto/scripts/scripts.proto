@@ -979,8 +979,8 @@ service ScriptsService {
   rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
   rpc GetUserProjects(GetUserProjectsRequest) returns (GetUserProjectsResponse);
   rpc GetOrgProjects(GetOrgProjectsRequest) returns (GetOrgProjectsResponse);
-  // Internal: called by the workspace service once an unpaid org is due for
-  // deletion. Not exposed by the gateway.
+  // Doesn't check who is asking: the gateway calls it when an owner deletes their
+  // org, and the workspace service when an unpaid one is due for deletion.
   rpc DeleteOrgProjects(DeleteOrgProjectsRequest) returns (DeleteOrgProjectsResponse);
 
   // Outline unit management (acts, sequences, beats, sub-beats)

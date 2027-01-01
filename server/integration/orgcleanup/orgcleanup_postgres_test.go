@@ -6,6 +6,7 @@ package orgcleanup_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -19,6 +20,7 @@ import (
 	scriptsrepo "inkwell/server/internal/scripts/repository"
 	workspacerepo "inkwell/server/internal/workspace/repository"
 
+	"inkwell/server/internal/workspace/domain"
 	"inkwell/server/internal/workspace/orgcleanup"
 	"inkwell/server/pkg/outbox"
 )
@@ -87,6 +89,39 @@ func TestWarnedOrgIsDeletedAndOthersAreKept(t *testing.T) {
 	if orgs[0].UnpaidSince != nil {
 		t.Error("ClearAll left progress behind")
 	}
+}
+
+func TestTransferredOrgHasOneOwnerAndAFreshClock(t *testing.T) {
+	db := open(t, "workspace")
+	ctx := context.Background()
+	repo := workspacerepo.NewWorkspaceRepository(db)
+	org, old, next := uuid.New(), uuid.New(), uuid.New()
+	exec(t, db, `INSERT INTO organizations (id, name, slug, owner_id, unpaid_since, first_warning_at) VALUES ($1, 'Org', 'org', $2, NOW(), NOW())`, org, old)
+	exec(t, db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'editor')`, org, old, next)
+
+	if err := repo.TransferOrganization(ctx, org, old, uuid.New()); !errors.Is(err, domain.ErrMemberNotFound) {
+		t.Fatalf("transfer to a stranger: err = %v, want ErrMemberNotFound", err)
+	}
+	unchanged, err := repo.GetOrganizationByID(ctx, org)
+	must(t, err)
+	if unchanged.OwnerID != old || unchanged.UnpaidSince == nil {
+		t.Fatalf("a refused transfer changed the org: %+v", unchanged)
+	}
+
+	must(t, repo.TransferOrganization(ctx, org, old, next))
+	got, err := repo.GetOrganizationByID(ctx, org)
+	must(t, err)
+	if got.OwnerID != next || got.UnpaidSince != nil || got.FirstWarningAt != nil {
+		t.Errorf("org = %+v, want the new owner and no warnings", got)
+	}
+	for user, want := range map[uuid.UUID]domain.MemberRole{old: domain.MemberRoleAdmin, next: domain.MemberRoleOwner} {
+		m, err := repo.GetOrgMember(ctx, org, user)
+		must(t, err)
+		if m.Role != want {
+			t.Errorf("role = %s, want %s", m.Role, want)
+		}
+	}
+	must(t, repo.RemoveOrgMember(ctx, org, old))
 }
 
 func TestOrgProjectsAreRemovedOutright(t *testing.T) {

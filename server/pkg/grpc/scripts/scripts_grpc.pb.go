@@ -82,8 +82,8 @@ type ScriptsServiceClient interface {
 	DeleteProject(ctx context.Context, in *DeleteProjectRequest, opts ...grpc.CallOption) (*DeleteProjectResponse, error)
 	GetUserProjects(ctx context.Context, in *GetUserProjectsRequest, opts ...grpc.CallOption) (*GetUserProjectsResponse, error)
 	GetOrgProjects(ctx context.Context, in *GetOrgProjectsRequest, opts ...grpc.CallOption) (*GetOrgProjectsResponse, error)
-	// Internal: called by the workspace service once an unpaid org is due for
-	// deletion. Not exposed by the gateway.
+	// Doesn't check who is asking: the gateway calls it when an owner deletes their
+	// org, and the workspace service when an unpaid one is due for deletion.
 	DeleteOrgProjects(ctx context.Context, in *DeleteOrgProjectsRequest, opts ...grpc.CallOption) (*DeleteOrgProjectsResponse, error)
 	// Outline unit management (acts, sequences, beats, sub-beats)
 	CreateOutlineUnit(ctx context.Context, in *CreateOutlineUnitRequest, opts ...grpc.CallOption) (*CreateOutlineUnitResponse, error)
@@ -659,8 +659,8 @@ type ScriptsServiceServer interface {
 	DeleteProject(context.Context, *DeleteProjectRequest) (*DeleteProjectResponse, error)
 	GetUserProjects(context.Context, *GetUserProjectsRequest) (*GetUserProjectsResponse, error)
 	GetOrgProjects(context.Context, *GetOrgProjectsRequest) (*GetOrgProjectsResponse, error)
-	// Internal: called by the workspace service once an unpaid org is due for
-	// deletion. Not exposed by the gateway.
+	// Doesn't check who is asking: the gateway calls it when an owner deletes their
+	// org, and the workspace service when an unpaid one is due for deletion.
 	DeleteOrgProjects(context.Context, *DeleteOrgProjectsRequest) (*DeleteOrgProjectsResponse, error)
 	// Outline unit management (acts, sequences, beats, sub-beats)
 	CreateOutlineUnit(context.Context, *CreateOutlineUnitRequest) (*CreateOutlineUnitResponse, error)

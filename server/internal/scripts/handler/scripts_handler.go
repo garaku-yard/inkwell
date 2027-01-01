@@ -289,8 +289,9 @@ func (h *ScriptsHandler) GetOrgProjects(ctx context.Context, req *scriptspb.GetO
 	return &scriptspb.GetOrgProjectsResponse{Projects: protoProjects}, nil
 }
 
-// DeleteOrgProjects permanently removes an org's projects. Internal: only the
-// workspace service calls it, for an unpaid org that is due for deletion.
+// DeleteOrgProjects permanently removes an org's projects. It doesn't check who is
+// asking: the gateway calls it once it knows the caller owns the org, and the
+// workspace service for an unpaid org that is due for deletion.
 func (h *ScriptsHandler) DeleteOrgProjects(ctx context.Context, req *scriptspb.DeleteOrgProjectsRequest) (*scriptspb.DeleteOrgProjectsResponse, error) {
 	orgID, err := uuid.Parse(req.OrgId)
 	if err != nil || orgID == uuid.Nil {

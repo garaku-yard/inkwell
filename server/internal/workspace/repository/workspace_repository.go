@@ -50,6 +50,8 @@ type WorkspaceRepository interface {
 	GetOrganizationByID(ctx context.Context, id uuid.UUID) (*domain.Organization, error)
 	GetOrganizationsForUser(ctx context.Context, userID uuid.UUID) ([]domain.Organization, error)
 	UpdateOrganization(ctx context.Context, o *domain.Organization) error
+	// TransferOrganization makes to, already a member, the owner in place of from.
+	TransferOrganization(ctx context.Context, orgID, from, to uuid.UUID) error
 	DeleteOrganization(ctx context.Context, id uuid.UUID) error
 	OrgSlugExists(ctx context.Context, slug string) (bool, error)
 

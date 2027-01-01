@@ -265,7 +265,7 @@ func (h *WorkspaceHandler) handleError(err error) error {
 		return status.Error(codes.InvalidArgument, "name cannot be empty")
 	case domain.ErrInvalidRole:
 		return status.Error(codes.InvalidArgument, err.Error())
-	case domain.ErrOwnerRoleFixed:
+	case domain.ErrOwnerRoleFixed, domain.ErrAlreadyOwner:
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case domain.ErrOrgNotFound:
 		return status.Error(codes.NotFound, "organization not found")

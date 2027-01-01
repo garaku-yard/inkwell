@@ -412,6 +412,7 @@ func SetupRouter(cfg *config.Config) (http.Handler, error) {
 					r.Put("/", workspaceHandler.UpdateOrganization)
 					r.Delete("/", workspaceHandler.DeleteOrganization)
 
+					r.Post("/transfer", workspaceHandler.TransferOrganization)
 					r.Get("/projects", scriptsHandler.GetOrgProjects)
 					r.Get("/seats", workspaceHandler.OrgSeats)
 					r.Put("/seats", workspaceHandler.SetOrgSeats)

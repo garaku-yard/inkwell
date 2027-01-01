@@ -15,6 +15,7 @@ import (
 	"inkwell/server/internal/gateway/handlers"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	"inkwell/server/pkg/grpc/identity"
+	scriptspb "inkwell/server/pkg/grpc/scripts"
 	workspacepb "inkwell/server/pkg/grpc/workspace"
 )
 
@@ -40,6 +41,7 @@ type WorkspaceHandler struct {
 	client         workspacepb.WorkspaceServiceClient
 	identityClient identity.IdentityServiceClient
 	billingClient  billingpb.BillingServiceClient
+	scriptsClient  scriptspb.ScriptsServiceClient
 }
 
 // NewWorkspaceHandler creates a WorkspaceHandler using the workspace + identity
@@ -49,6 +51,7 @@ func NewWorkspaceHandler(clients *grpcclient.Registry) *WorkspaceHandler {
 		client:         clients.Workspace,
 		identityClient: clients.Identity,
 		billingClient:  clients.Billing,
+		scriptsClient:  clients.Scripts,
 	}
 }
 

@@ -76,6 +76,10 @@ export const updateOrganization = (
   patch: { name?: string; description?: string; avatar_url?: string },
 ): Promise<Organization> => getStorage().organizations.update(orgId, patch)
 
+/** Makes another member the owner. The caller stays on as an admin. */
+export const transferOrganization = (orgId: string, userId: string): Promise<Organization> =>
+  getStorage().organizations.transfer(orgId, userId)
+
 export const deleteOrganization = (orgId: string): Promise<void> =>
   getStorage().organizations.delete(orgId)
 

@@ -22,6 +22,7 @@ var (
 	ErrCannotRemoveOwner   = errors.New("cannot remove the workspace owner")
 	ErrInvalidInput        = errors.New("invalid workspace input")
 	ErrInvalidRole         = errors.New("role must be admin, editor or viewer")
+	ErrAlreadyOwner        = errors.New("they already own this organization")
 	ErrOwnerRoleFixed      = errors.New("the owner's role can't be changed")
 )
 

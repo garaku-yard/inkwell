@@ -30,6 +30,9 @@ export interface OrganizationStorage {
   get(orgId: string): Promise<Organization>
   create(input: { name: string; description?: string }): Promise<Organization>
   update(orgId: string, patch: { name?: string; description?: string; avatar_url?: string }): Promise<Organization>
+  /** Make another member the owner (owner only). The caller becomes an admin. */
+  transfer(orgId: string, userId: string): Promise<Organization>
+  /** Deletes the org and, on the server, its projects (owner only). */
   delete(orgId: string): Promise<void>
 
   listMembers(orgId: string): Promise<OrgMember[]>
