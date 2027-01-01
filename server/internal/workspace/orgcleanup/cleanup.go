@@ -54,6 +54,8 @@ type Cleaner struct {
 	now      func() time.Time
 	log      *slog.Logger
 	done     chan struct{}
+
+	retryAfter time.Duration
 }
 
 // New builds a Cleaner.
@@ -63,22 +65,29 @@ func New(store Store, billing Billing, projects Projects) *Cleaner {
 		now:  time.Now,
 		log:  slog.Default().With("component", "org_cleanup"),
 		done: make(chan struct{}),
+
+		retryAfter: retryAfter,
 	}
 }
 
-// Run sweeps on start and then every interval until ctx is cancelled.
+// retryAfter is how soon to sweep again when something couldn't be checked, such
+// as billing still starting up alongside this service.
+const retryAfter = time.Hour
+
+// Run sweeps on start and then every interval until ctx is cancelled. A sweep
+// that skipped anything is repeated sooner.
 func (c *Cleaner) Run(ctx context.Context, interval time.Duration) {
 	defer close(c.done)
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
 	for {
+		wait := interval
 		if err := c.Sweep(ctx); err != nil && ctx.Err() == nil {
-			c.log.Error("sweep failed", "error", err)
+			c.log.Error("sweep incomplete", "error", err, "retry_in", c.retryAfter)
+			wait = min(interval, c.retryAfter)
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-time.After(wait):
 		}
 	}
 }
@@ -87,19 +96,24 @@ func (c *Cleaner) Run(ctx context.Context, interval time.Duration) {
 func (c *Cleaner) Wait() { <-c.done }
 
 // Sweep takes each org at most one step. One org's failure doesn't stop the
-// rest; it is retried on the next sweep.
+// rest, but is reported so the sweep is retried.
 func (c *Cleaner) Sweep(ctx context.Context) error {
 	orgs, err := c.store.List(ctx)
 	if err != nil {
 		return fmt.Errorf("list organizations: %w", err)
 	}
+	skipped := 0
 	for _, org := range orgs {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if err := c.step(ctx, org); err != nil {
 			c.log.Error("organization skipped", "org_id", org.ID, "error", err)
+			skipped++
 		}
+	}
+	if skipped > 0 {
+		return fmt.Errorf("%d of %d organizations skipped", skipped, len(orgs))
 	}
 	return nil
 }
