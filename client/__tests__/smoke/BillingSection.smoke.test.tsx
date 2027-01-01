@@ -27,7 +27,7 @@ function setup(billing: MyBilling, over: Partial<BillingStorage> = {}) {
     getPublicTiers: vi.fn(async () => [tier("pro", "Pro", 1500), tier("business", "Business", 2500, true)]),
     createCheckout: vi.fn(async () => ({ checkoutUrl: "https://pay.example/x" })),
     previewPlanChange: vi.fn(async () => ({
-      dueNowCents: 3528, recurringCents: 5900, currency: "USD", billingCycle: "monthly" as const,
+      dueNowCents: 3528, recurringCents: 5900, currency: "USD", billingCycle: "monthly" as const, ending: false,
     })),
     changePlan: vi.fn(async () => {}),
     ...over,
@@ -67,6 +67,17 @@ describe("BillingSection", () => {
     await waitFor(() => expect(screen.queryByText("Switch to Business?")).not.toBeInTheDocument())
   })
 
+  it("doesn't quote a renewal price for a plan that is ending", async () => {
+    setup(onPro, {
+      previewPlanChange: vi.fn(async () => ({
+        dueNowCents: 3528, recurringCents: 5900, currency: "USD", billingCycle: "monthly" as const, ending: true,
+      })),
+    })
+    await userEvent.click(await screen.findByRole("button", { name: "Switch to Business" }))
+    expect(await screen.findByText(/charged \$35\.28 now\. Your plan is still set to end/)).toBeInTheDocument()
+    expect(screen.queryByText(/\$59\.00/)).not.toBeInTheDocument()
+  })
+
   it("leaves the plan alone when the confirmation is cancelled", async () => {
     const fake = setup(onPro)
     await userEvent.click(await screen.findByRole("button", { name: "Switch to Business" }))
@@ -78,11 +89,11 @@ describe("BillingSection", () => {
   it("explains why a change can't go ahead and keeps confirm disabled", async () => {
     setup(onPro, {
       previewPlanChange: vi.fn(async () => {
-        throw new Error("Your plan is set to end, so it can't be changed.")
+        throw new Error("Your last payment didn't go through.")
       }),
     })
     await userEvent.click(await screen.findByRole("button", { name: "Switch to Business" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("set to end")
+    expect(await screen.findByRole("alert")).toHaveTextContent("didn't go through")
     const buttons = screen.getAllByRole("button", { name: "Switch to Business", hidden: true })
     expect(buttons[buttons.length - 1]).toBeDisabled()
   })

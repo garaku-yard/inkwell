@@ -199,6 +199,7 @@ func (h *BillingHandler) PreviewPlanChange(ctx context.Context, req *billingpb.P
 		RecurringCents: p.RecurringCents,
 		Currency:       p.Currency,
 		BillingCycle:   p.BillingCycle,
+		Ending:         p.Ending,
 	}, nil
 }
 
@@ -435,8 +436,8 @@ func handleError(err error) error {
 		return status.Error(codes.AlreadyExists, "You're already on this plan.")
 	case errors.Is(err, domain.ErrSubscriptionPastDue):
 		return status.Error(codes.AlreadyExists, "Your last payment didn't go through. Settle it before changing plans.")
-	case errors.Is(err, domain.ErrSubscriptionEnding):
-		return status.Error(codes.AlreadyExists, "Your plan is set to end, so it can't be changed. You can pick a new one once it ends.")
+	case errors.Is(err, domain.ErrSubscriptionLocked):
+		return status.Error(codes.AlreadyExists, "Your plan has another change pending, so it can't be changed yet.")
 	case errors.Is(err, domain.ErrPaymentDeclined):
 		return status.Error(codes.AlreadyExists, "Your payment was declined, so your plan hasn't changed.")
 	case errors.Is(err, domain.ErrInvalidBillingCycle):

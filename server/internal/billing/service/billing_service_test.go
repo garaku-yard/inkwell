@@ -270,17 +270,18 @@ func TestPlanChange(t *testing.T) {
 		})
 	}
 
-	t.Run("scheduled cancellation blocks the preview", func(t *testing.T) {
+	t.Run("preview says when the plan is already ending", func(t *testing.T) {
 		sub := proSub
-		up := &fakeUpdater{preview: &paddle.ChangePreview{Locked: true}}
+		up := &fakeUpdater{preview: &paddle.ChangePreview{Ending: true}}
 		s := newSvc(&fakeRepo{tier: biz, sub: &sub}, PaymentConfig{Updater: up, PriceMap: prices})
-		if _, err := s.PreviewPlanChange(context.Background(), userID, domain.PlanChange{TierID: bizID}); !errors.Is(err, domain.ErrSubscriptionEnding) {
-			t.Fatalf("err = %v, want ErrSubscriptionEnding", err)
+		got, err := s.PreviewPlanChange(context.Background(), userID, domain.PlanChange{TierID: bizID})
+		if err != nil || !got.Ending {
+			t.Fatalf("preview = %+v, err = %v; want Ending", got, err)
 		}
 	})
 
 	for code, want := range map[string]error{
-		"subscription_locked_pending_changes": domain.ErrSubscriptionEnding,
+		"subscription_locked_pending_changes": domain.ErrSubscriptionLocked,
 		"subscription_update_when_past_due":   domain.ErrSubscriptionPastDue,
 		"subscription_payment_declined":       domain.ErrPaymentDeclined,
 	} {

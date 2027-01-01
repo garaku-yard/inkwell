@@ -3064,6 +3064,7 @@ type PreviewPlanChangeResponse struct {
 	RecurringCents int64                  `protobuf:"varint,2,opt,name=recurring_cents,json=recurringCents,proto3" json:"recurring_cents,omitempty"`
 	Currency       string                 `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
 	BillingCycle   string                 `protobuf:"bytes,4,opt,name=billing_cycle,json=billingCycle,proto3" json:"billing_cycle,omitempty"`
+	Ending         bool                   `protobuf:"varint,5,opt,name=ending,proto3" json:"ending,omitempty"` // already set to end this period: recurring_cents never applies
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -3124,6 +3125,13 @@ func (x *PreviewPlanChangeResponse) GetBillingCycle() string {
 		return x.BillingCycle
 	}
 	return ""
+}
+
+func (x *PreviewPlanChangeResponse) GetEnding() bool {
+	if x != nil {
+		return x.Ending
+	}
+	return false
 }
 
 type ChangePlanRequest struct {
@@ -4184,12 +4192,13 @@ const file_billing_billing_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\atier_id\x18\x02 \x01(\tR\x06tierId\x12\x1a\n" +
 	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12#\n" +
-	"\rbilling_cycle\x18\x04 \x01(\tR\fbillingCycle\"\xa9\x01\n" +
+	"\rbilling_cycle\x18\x04 \x01(\tR\fbillingCycle\"\xc1\x01\n" +
 	"\x19PreviewPlanChangeResponse\x12\"\n" +
 	"\rdue_now_cents\x18\x01 \x01(\x03R\vdueNowCents\x12'\n" +
 	"\x0frecurring_cents\x18\x02 \x01(\x03R\x0erecurringCents\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12#\n" +
-	"\rbilling_cycle\x18\x04 \x01(\tR\fbillingCycle\"\x86\x01\n" +
+	"\rbilling_cycle\x18\x04 \x01(\tR\fbillingCycle\x12\x16\n" +
+	"\x06ending\x18\x05 \x01(\bR\x06ending\"\x86\x01\n" +
 	"\x11ChangePlanRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\atier_id\x18\x02 \x01(\tR\x06tierId\x12\x1a\n" +

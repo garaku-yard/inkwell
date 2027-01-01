@@ -21,7 +21,7 @@ function formatAmount(cents: number, currency: string): string {
   return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100)
 }
 
-function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle }: PlanChangePreview): string {
+function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle, ending }: PlanChangePreview): string {
   const due = formatAmount(Math.abs(dueNowCents), currency)
   const now =
     dueNowCents > 0
@@ -29,6 +29,7 @@ function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle }: 
       : dueNowCents < 0
         ? `You'll get ${due} in credit towards future bills.`
         : "Nothing is due now."
+  if (ending) return `${now} Your plan is still set to end when the current period does.`
   const period = billingCycle === "yearly" ? "year" : "month"
   return `${now} After that, it's ${formatAmount(recurringCents, currency)} per ${period}, tax included.`
 }

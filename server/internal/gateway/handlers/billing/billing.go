@@ -296,6 +296,7 @@ type planChangePreviewDTO struct {
 	RecurringCents int64  `json:"recurringCents"`
 	Currency       string `json:"currency"`
 	BillingCycle   string `json:"billingCycle"`
+	Ending         bool   `json:"ending"` // already set to end this period: recurringCents never applies
 }
 
 // PreviewPlanChange prices a plan change so the client can ask for confirmation
@@ -319,6 +320,7 @@ func (h *BillingHandler) PreviewPlanChange(w http.ResponseWriter, r *http.Reques
 				RecurringCents: resp.GetRecurringCents(),
 				Currency:       resp.GetCurrency(),
 				BillingCycle:   resp.GetBillingCycle(),
+				Ending:         resp.GetEnding(),
 			}, nil
 		},
 	}.ServeHTTP(w, r)

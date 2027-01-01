@@ -202,12 +202,12 @@ func TestPreviewSubscriptionChange(t *testing.T) {
 	for name, tc := range map[string]struct {
 		action, amount, scheduled string
 		wantDue                   int64
-		wantLocked                bool
+		wantEnding                bool
 	}{
 		"charge":              {action: "charge", amount: "10028", scheduled: "null", wantDue: 10028},
 		"credit":              {action: "credit", amount: "500", scheduled: "null", wantDue: -500},
 		"credit as negative":  {action: "credit", amount: "-500", scheduled: "null", wantDue: -500},
-		"cancel is scheduled": {action: "charge", amount: "1", scheduled: `{"action":"cancel"}`, wantDue: 1, wantLocked: true},
+		"cancel is scheduled": {action: "charge", amount: "1", scheduled: `{"action":"cancel"}`, wantDue: 1, wantEnding: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var gotPath string
@@ -225,7 +225,7 @@ func TestPreviewSubscriptionChange(t *testing.T) {
 			if gotPath != "/subscriptions/sub_1/preview" {
 				t.Errorf("path = %s", gotPath)
 			}
-			if want := (ChangePreview{DueNow: tc.wantDue, Recurring: 11800, Currency: "USD", Locked: tc.wantLocked}); *got != want {
+			if want := (ChangePreview{DueNow: tc.wantDue, Recurring: 11800, Currency: "USD", Ending: tc.wantEnding}); *got != want {
 				t.Errorf("preview = %+v, want %+v", *got, want)
 			}
 		})
