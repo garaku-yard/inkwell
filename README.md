@@ -27,18 +27,19 @@ optional layer you can self-host or skip entirely.
 ### Nine format-native editors
 
 Each category gets an editor tuned to its own conventions, sharing one page
-surface so the formats feel like one tool, not eight bolted together.
+surface so the formats feel like one tool, not nine bolted together.
 
 | Format | Tuned for |
 |---|---|
-| Screenplay | scene/action/dialogue elements, FDX + PDF export |
-| Prose | manuscript editor, EPUB export |
-| Poetry | line numbers, section labels |
+| Screenplay | scene/action/dialogue elements, revision colours, locked pages, Final Draft (FDX) import and export, PDF |
+| Prose | manuscript editor, EPUB, PDF and Word export |
+| Poetry | line numbers, section labels, submission PDF and Word |
 | Comic | Marvel/DC script layout, numbered lettering, splashes and spreads, page flow, title, cast and recap pages, PDF and Word export |
 | Interactive fiction | Twine-style `[[links]]`, live validator, graph view, Twee export |
 | TTRPG | stat blocks, dice tables |
 | Memoir | manuscript editor, shares Prose's tooling |
 | Lyrics | chord overlays, ChordPro export |
+| Vault | a folder of linked markdown notes, desktop only |
 
 ### Markdown vault _(desktop only)_
 
@@ -53,7 +54,8 @@ are desktop-only; the other eight editors work on both.
 ### Also included
 
 - **Beat board** — a free-form canvas of story beats with swim lanes,
-  connections, and timeline placement. Works for any category.
+  connections, and timeline placement. Works for every format except the
+  vault.
 - **Analytics** per category — scene breakdown, dialogue balance, pacing,
   character voice, poem structure, whatever makes sense for each format.
 - **AI chat side-panel** in every editor. Bring your own provider key
@@ -70,11 +72,16 @@ are desktop-only; the other eight editors work on both.
   Desktop, etc.) can list your projects and read, search, create, and edit
   scenes, beats, and vault notes directly — same approval gate and undo as
   the in-app chat.
-- **Export** — PDF for screenplay, `.md` and `.txt` for everything else,
-  with per-category industry conventions baked in.
+- **Import and export** — each format reads and writes the files its field
+  uses, listed above, plus plain text or Markdown where it makes sense. `.iw`
+  project files carry everything in a project, so you can move or back it up.
+- **Google Drive backup** _(desktop only)_ — copy the projects you choose to
+  your own Drive.
 - **Collaboration** (optional) — invite by email or `@username#tag`,
   role-based access, inline comments, live presence, live co-editing with
-  collaborator cursors. Requires running or self-hosting the server stack.
+  collaborator cursors. Needs the server stack, which you can self-host.
+- **Organizations** (optional) — a team that owns its projects together, with
+  roles for members. Part of the Business plan on the server stack.
 
 ---
 
@@ -96,13 +103,16 @@ makepkg -si
 Inkwell is not on the AUR yet; it will be published as `inkwell-yard-bin`.
 The `inkwell-bin` package there is a different editor from another author.
 
-### Windows / other Linux
+### Windows, macOS and other Linux
 
 Grab the installer for your platform from the [latest release][releases]:
 
 - **Windows** — `Inkwell_<version>_x64-setup.exe` (NSIS installer).
   Windows SmartScreen warns on first run — click _More info → Run anyway_.
   Unsigned; a proper cert will come before a mainstream launch.
+- **macOS** — `Inkwell_<version>_aarch64.dmg` for Apple Silicon, or
+  `Inkwell_<version>_x64.dmg` for Intel. Control-click the app and choose
+  _Open_ the first time.
 - **Linux** — `Inkwell_<version>_amd64.AppImage` or `.deb`.
 
 [releases]: https://github.com/garaku-yard/inkwell/releases
@@ -153,13 +163,14 @@ Inkwell is built in two halves that can be run independently:
 │  Local AI provider      │   auth   │     ├─ collab-service      │
 │                         │          │     ├─ billing-service     │
 │                         │          │     ├─ workspace-service   │
-└─────────────────────────┘          │     └─ aisettings-service  │
+│                         │          │     ├─ aisettings-service  │
+└─────────────────────────┘          │     └─ notifications-svc   │
                                      │                            │
                                      │  Postgres / Redis / Kafka  │
                                      └────────────────────────────┘
 ```
 
-**Client:** Next.js 15, React 19, TypeScript, Tailwind v4 + shadcn/ui,
+**Client:** Next.js 16, React 19, TypeScript, Tailwind v4 + shadcn/ui,
 CodeMirror 6 for live-preview markdown. Bundled with Tauri v2 for the
 desktop build.
 
@@ -218,9 +229,9 @@ packaging/arch/           AUR PKGBUILD for `inkwell-yard-bin`
 ## Status
 
 Inkwell is pre-1.0. The desktop build is the primary surface and is
-considered usable day-to-day; the hosted stack is functional but still
-tightening up around identity + billing polish. See [PLANNING.md][plan]
-for the active tracker.
+considered usable day-to-day. The hosted stack works and can be self-hosted,
+but we don't run a public hosted service yet and paid plans aren't on sale. See
+[PLANNING.md][plan] for the active tracker.
 
 [plan]: ./PLANNING.md
 

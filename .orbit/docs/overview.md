@@ -57,6 +57,6 @@ Obsidian-adjacent vaults), and honest about what it is: a **tool**, not a
 ## Status (as of this migration)
 
 Pre-1.0. The desktop build is the primary surface and is usable day-to-day;
-the hosted stack is functional but still tightening around identity + billing.
-Shipped releases: **v0.2.0 – v0.7.0** on GitHub Releases (Windows + Linux). The
+the hosted stack works and can be self-hosted, but no public service runs yet.
+Shipped releases: **v0.2.0 – v0.10.1** on GitHub Releases (Windows, macOS and Linux). The
 live at-a-glance tracker is [PLANNING.md](../../PLANNING.md).

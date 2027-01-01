@@ -116,6 +116,11 @@ A **workspace** is a per-category grouping surface (switcher, drag-reorder). An
 (Option B) and carries the per-seat Business billing tier. See
 [decisions/0018](./decisions/0018-org-model-option-b.md).
 
+### Archived organization
+An organization whose owner has no active Business plan. Its projects can be
+opened and exported but not changed, until the plan is renewed. See
+[decisions/0033](./decisions/0033-archive-unpaid-orgs.md).
+
 ### `.iw` project file
 A lossless single-JSON envelope of a non-vault project (project + scenes /
 elements / characters / locations + full beat board). Import/export only today;
