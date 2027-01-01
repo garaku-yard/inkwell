@@ -118,6 +118,10 @@ func (p *KafkaPublisher) writerFor(topic string) *kafkago.Writer {
 		Balancer:     &kafkago.LeastBytes{},
 		RequiredAcks: kafkago.RequireOne,
 		Async:        false,
+		// Without this the writer never asks the broker to create a missing
+		// topic, so a topic nobody consumes yet rejects every event until the
+		// outbox gives up on it.
+		AllowAutoTopicCreation: true,
 	}
 	p.writers[topic] = w
 	return w
