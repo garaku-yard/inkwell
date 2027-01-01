@@ -18,13 +18,13 @@ Thank you for your interest in contributing! This guide explains how the project
 ## Architecture overview
 
 ```
-client (Next.js 15 + Tauri v2 desktop)
+client (Next.js 16 + Tauri v2 desktop)
     └─► api-gateway     (HTTP :8080, chi router, Go)
             ├─► identity-service      (gRPC :50051) — auth, sessions, JWT, 2FA
             ├─► scripts-service       (gRPC :50052) — projects, scenes, elements, beats; cloud sync (DB rows + vault files)
             ├─► collab-service        (gRPC :50053) — collaborators, invitations, comments
             ├─► billing-service       (gRPC :50054) — subscriptions, tiers, gateways, usage
-            ├─► workspace-service     (gRPC :50056) — workspaces, categories, members
+            ├─► workspace-service     (gRPC :50056) — workspaces, organizations, categories, members
             ├─► aisettings-service    (gRPC :50057) — BYO AI provider rows + AES-256-GCM key vault
             └─► notifications-service (gRPC :50058) — prefs, in-app feed, email delivery (Kafka consumer)
 ```
@@ -54,9 +54,9 @@ Each backend service owns its database. Services never query each other's DB dir
 | scripts       | projects, scenes, elements, beats, `vault_files` | emits `project.created/deleted` |
 | collab        | collaborators, invitations, comments          | emits `collab.added`, `comment.added`, `collaboration.invited` |
 | billing       | subscriptions, tiers, gateways, usage         | emits `billing.updated`        |
-| workspace     | workspaces, categories, members               | —                              |
+| workspace     | workspaces, organizations, categories, members | emits `organization.deletion_warning` |
 | aisettings    | user_ai_providers (encrypted BYO keys)        | —                              |
-| notifications | notification prefs, in-app feed, delivery log | **consumes** user/collab/comment events → in-app + email |
+| notifications | notification prefs, in-app feed, delivery log | **consumes** user/collab/comment/organization events → in-app + email |
 
 The gateway is **not** a service — it is the public application gateway (BFF). It authenticates requests (JWT → identity-service), enforces rate limits (Redis), resolves project authorization, and routes to the appropriate service. See [.orbit/docs/decisions/0029](.orbit/docs/decisions/0029-gateway-application-gateway-service-authorities.md).
 

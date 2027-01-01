@@ -33,7 +33,7 @@ for desktop, served directly for web. This split is the foundational decision:
 
 ## Client (`client/`)
 
-Next.js 15 (React 19, TypeScript, Tailwind v4, shadcn/ui) statically exported and
+Next.js 16 (React 19, TypeScript, Tailwind v4, shadcn/ui) statically exported and
 wrapped in Tauri v2 (Rust) for desktop. CodeMirror 6 with a custom Lezer
 decoration plugin powers the Obsidian-style live-preview markdown.
 
@@ -123,9 +123,9 @@ the projection's source, event, consistency model and reconciliation path
 | scripts | :50052 | projects, scenes, elements, beats, lanes, connections, outline items, `vault_files`; cloud sync | emits `project.created/deleted` |
 | collab | :50053 | collaborators, invitations, comments, presence, edit_sessions | emits `collab.added`, `comment.added`, `collaboration.invited` |
 | billing | :50054 | subscription tiers, subscriptions, gateways, usage | emits `billing.updated` |
-| workspace | :50056 | workspaces, organizations, categories, members | — |
+| workspace | :50056 | workspaces, organizations, categories, members | emits `organization.deletion_warning` |
 | aisettings | :50057 | `user_ai_providers` (encrypted BYO keys) | — |
-| notifications | :50058 | prefs, in-app feed, delivery log | **consumes** user/collab/comment events → in-app + email |
+| notifications | :50058 | prefs, in-app feed, delivery log | **consumes** user/collab/comment/organization events → in-app + email |
 
 ### Shared Go packages (`server/pkg/`)
 

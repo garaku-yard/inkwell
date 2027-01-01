@@ -32,15 +32,12 @@
     window, so the GTK dialog can't be driven). Both devices' `vault_path` was
     seeded the way `pullProject` writes it; the dialog contributes only that one
     string. Worth a real human click before calling vault sync shippable.
-- **Monetization go-live.** Open-core billing is **built but inert** — Free/Pro/
-  Business tiers, quota enforcement, per-seat sync, Paddle checkout + webhooks,
-  managed-AI metering. Remaining is operator work: real `PADDLE_*` creds +
-  price-ids + webhook registration + legal placeholders.
+- **Monetization go-live.** Open-core billing works in Paddle's sandbox:
+  checkout, plan and seat changes, cancellation, quota enforcement and managed-AI
+  metering. Before it can go live it needs somewhere to run, a mail provider,
+  live Paddle credentials and an approved domain, a legal review, cancelling in
+  Settings, and account deletion that also ends the subscription.
   [decisions/0020](./decisions/0020-monetization-open-core-paddle.md).
-- **Quota enforcement wiring.** Infra is ready (`pkg/quota.Require` + billing
-  tier fields); only `MetricProjects` has a call site and it's a no-op until
-  tiers define limits. Collaborators / ai_tokens / exports each still need a
-  structural unblock. Resumes once tiers are live.
 
 ## Queued — product / UX
 
@@ -81,8 +78,7 @@
 
 - **Open-core tiering specifics.** The open-core *model* is locked
   ([decisions/0020](./decisions/0020-monetization-open-core-paddle.md)); the
-  exact free/paid split, gate points, and trial mechanism per metric are still
-  open and block quota enforcement wiring above.
+  trial mechanism is still open.
 
 ## Intentionally deferred (not neglect)
 

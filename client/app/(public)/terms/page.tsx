@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of Service — Inkwell" }
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="14 September 2026">
+    <LegalPage title="Terms of Service" updated="1 January 2027">
       <p>
         Inkwell (&quot;Inkwell&quot;, &quot;we&quot;, &quot;us&quot;) is a
         writing platform offered both as free, source-available software you run
@@ -16,13 +16,13 @@ export default function TermsPage() {
 
       <h2>The software</h2>
       <p>
-        The Inkwell application is open-source, provided under the{" "}
+        The Inkwell application is source-available under the{" "}
         <a href="https://github.com/garaku-yard/inkwell/blob/main/LICENSE">
-          PolyForm Noncommercial License 1.0.0
+          PolyForm Shield License 1.0.0
         </a>
-        . Non-commercial use is free. Commercial use — including hosting Inkwell
-        as a paid service — requires a separate agreement; see the license for
-        the precise definition of permitted use.
+        . You can use it for free, including for commercial work, as long as you
+        don&apos;t use it to provide a product that competes with Inkwell. The
+        license has the exact terms.
       </p>
 
       <h2>Your content</h2>
@@ -38,15 +38,17 @@ export default function TermsPage() {
       <p>
         The hosted service requires an account. You are responsible for keeping
         your credentials secure and for activity under your account. You can
-        delete your account and request deletion of your data at any time from
-        Settings — see our <a href="/privacy">Privacy Policy</a>.
+        delete your account at any time from Settings. Our{" "}
+        <a href="/privacy">Privacy Policy</a> explains what that removes.
+        Deleting your account does not cancel a paid plan, so cancel that first.
       </p>
 
       <h2>Subscriptions and billing</h2>
       <p>
         The hosted service offers a free tier and paid plans (currently Pro,
-        billed per account, and Business, billed per seat). Paid plans unlock cloud
-        sync, real-time collaboration, and business workspaces.
+        billed per account, and Business, billed per seat). Paid plans
+        raise the limits of the free tier, and Business adds organizations. The
+        current limits are listed in Settings → Billing.
       </p>
       <p>
         Payments are processed by our reseller and Merchant of Record,{" "}
@@ -61,10 +63,29 @@ export default function TermsPage() {
       </p>
       <p>
         Subscriptions renew automatically each billing period until cancelled.
-        You can cancel at any time from Settings → Billing; your plan stays
-        active until the end of the period you have already paid for, after
-        which your account reverts to the free tier. Prices are shown before you
-        check out and may change with notice for future billing periods.
+        You can cancel at any time by emailing us or through the link in your
+        Paddle receipt. Your plan stays active until the end of the period you
+        have already paid for, after which your account reverts to the free
+        tier. Prices are shown before you check out and may change with notice
+        for future billing periods.
+      </p>
+      <p>
+        If a renewal payment fails, your plan keeps working for 14 days while
+        you update your payment details. After that your account reverts to the
+        free tier until the payment goes through.
+      </p>
+
+      <h2>Organizations without a plan</h2>
+      <p>
+        An organization needs its owner to have an active Business plan. Without
+        one it is archived: members can still open and export its projects, but
+        not change them. Renewing Business brings it back.
+      </p>
+      <p>
+        We may permanently delete an organization and its projects from our
+        servers once it has been archived for 6 months. We email its owner at
+        least 30 days before, and again at least 7 days before. Copies saved on
+        your own computer in the desktop app are not deleted.
       </p>
 
       <h2>Cancellation and refunds</h2>
@@ -116,7 +137,7 @@ export default function TermsPage() {
       <h2>Contact</h2>
       <p>
         Questions about these terms? Email{" "}
-        <a href="mailto:support@inkwell.app">support@inkwell.app</a>.
+        <a href="mailto:support@garakuyard.com">support@garakuyard.com</a>.
       </p>
     </LegalPage>
   )

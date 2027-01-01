@@ -65,7 +65,7 @@ func Load() (*Config, error) {
 			Port:         env.String("SMTP_PORT", "587"),
 			Username:     env.String("SMTP_USERNAME", ""),
 			Password:     env.String("SMTP_PASSWORD", ""),
-			From:         env.String("FROM_EMAIL", "noreply@inkwell.app"),
+			From:         env.String("FROM_EMAIL", "noreply@garakuyard.com"),
 			FromName:     env.String("SMTP_FROM_NAME", "Inkwell"),
 			ImplicitTLS:  env.Bool("SMTP_IMPLICIT_TLS", false),
 			InsecureSkip: env.Bool("SMTP_INSECURE_SKIP_VERIFY", false),

@@ -6,6 +6,23 @@
 > handoff notes + git history). The live status matrix is
 > [PLANNING.md](../../PLANNING.md); forward intent is [roadmap.md](./roadmap.md).
 
+## Hosted plans and organizations are ready to test (unreleased)
+
+Paid plans now work from checkout to cancellation in Paddle's sandbox. Changing
+plan or seats shows the exact cost first and changes the same subscription, and
+purchased seats are kept when members come and go. Nothing is on sale yet.
+
+An organization becomes read-only when its owner's Business plan ends, after 14
+days' grace for a failed payment. Its projects can still be opened and exported.
+Deleting organizations that stay unpaid for 6 months is built but off by
+default, and the owner is emailed 30 and 7 days before.
+
+Organization admins can no longer make anyone an owner or demote the owner, and
+the older workspace routes now check membership and role.
+
+The Terms, Privacy, Refund and Licenses pages now describe what the hosted
+service does today. They name the right license and a contact address we run.
+
 ## v0.10.1 carries revisions and locked pages to Final Draft
 
 Screenplays now keep their production details when they move between Inkwell and

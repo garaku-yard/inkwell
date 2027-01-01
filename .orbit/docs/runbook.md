@@ -99,7 +99,9 @@ internally, remapped 5432–5438 on the host.
 | `AI_RATE_LIMIT_RPM` | optional (30) | per-user rate limit on `/api/v1/ai/*`. |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | dev defaults | shared by every per-service Postgres. |
 | `REDIS_*`, `KAFKA_BROKERS`, `ZOOKEEPER_*` | dev defaults | match compose. |
-| `PADDLE_*` | optional | billing checkout/webhooks stay inert until set. |
+| `PADDLE_*` | optional | billing checkout/webhooks stay inert until set. Setup: [paddle-go-live](../../server/docs/paddle-go-live.md). |
+| `SMTP_HOST` and the other `SMTP_*` | optional | emails are logged instead of sent until set. Set `FROM_EMAIL` to an address on your own domain. |
+| `DELETE_UNPAID_ORGS` | optional (false) | deletes organizations unpaid for 6 months. Needs `SMTP_HOST` and Kafka. [decisions/0034](./decisions/0034-delete-long-unpaid-orgs.md). |
 
 ## Tests
 

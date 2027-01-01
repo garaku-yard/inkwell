@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Refund Policy — Inkwell" }
 
 export default function RefundPage() {
   return (
-    <LegalPage title="Refund Policy" updated="14 September 2026">
+    <LegalPage title="Refund Policy" updated="1 January 2027">
       <p>
         This policy applies to paid subscriptions to the Inkwell hosted service.
         Payments are handled by our Merchant of Record,{" "}
@@ -16,11 +16,11 @@ export default function RefundPage() {
 
       <h2>Cancelling</h2>
       <p>
-        You can cancel a subscription at any time from Settings → Billing.
-        Cancelling stops future renewals; your plan stays active until the end
-        of the billing period you have already paid for, after which your
-        account reverts to the free tier. The desktop app and your local work
-        are unaffected — they keep working for free.
+        You can cancel a subscription at any time by emailing us or through the
+        link in your Paddle receipt. Cancelling stops future renewals; your plan
+        stays active until the end of the billing period you have already paid
+        for, after which your account reverts to the free tier. The desktop app
+        and your local work are unaffected — they keep working for free.
       </p>
 
       <h2>Refunds</h2>
@@ -41,15 +41,17 @@ export default function RefundPage() {
 
       <h2>Per-seat (Business) plans</h2>
       <p>
-        Business plans are billed by seat. Reducing your seat count takes effect
-        from the next billing period; we do not pro-rate refunds for seats
-        removed mid-period. Adding seats is charged on a pro-rated basis for the
-        remainder of the current period.
+        Business plans are billed by seat. Adding seats is charged straight away
+        for the rest of the current period. Removing seats takes effect straight
+        away, and the unused part of what you paid for them is
+        credited towards future bills rather than refunded. You see the exact
+        amount before you confirm. Changing plan, or switching between monthly
+        and yearly billing, works the same way.
       </p>
 
       <h2>How to request a refund</h2>
       <p>
-        Email <a href="mailto:support@inkwell.app">support@inkwell.app</a> from
+        Email <a href="mailto:support@garakuyard.com">support@garakuyard.com</a> from
         the address on your account, or use the contact details on the Paddle
         receipt you received by email. Please include your order or invoice
         reference so we can find your payment quickly.
