@@ -41,6 +41,7 @@ describe("BillingSection", () => {
   it.each([
     ["an active plan", {}, "Renews February 1, 2027."],
     ["a plan set to end", { cancelAtPeriodEnd: true }, "Won't renew. Access ends February 1, 2027."],
+    ["a failed payment", { status: "past_due" as const }, "Your last payment didn't go through. Paid features stop 14 days after it was due."],
     ["an ended plan", { tierName: "Free", priceCents: 0, status: "canceled" as const }, "Your paid plan ended February 1, 2027."],
   ])("states what happens next for %s", async (_name, over, text) => {
     setup({ ...onPro, currentPeriodEnd: "2027-02-01T12:00:00Z", ...over })
