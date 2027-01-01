@@ -16,6 +16,7 @@ import (
 	"inkwell/server/internal/collab/repository"
 	"inkwell/server/internal/collab/service"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	"inkwell/server/pkg/grpc/collab"
 	"inkwell/server/pkg/grpclimits"
@@ -103,6 +104,7 @@ func main() {
 	)...)
 
 	collab.RegisterCollaborationServiceServer(grpcServer, handler)
+	erasure.Register(grpcServer, repository.EraseUser(db))
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)

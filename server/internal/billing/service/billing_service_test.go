@@ -83,6 +83,11 @@ func (f *fakeUpdater) ResumeSubscription(_ context.Context, subID string) (*padd
 	return nil, f.err
 }
 
+func (f *fakeUpdater) EndSubscription(_ context.Context, subID string) error {
+	f.gotRenewal = "end " + subID
+	return f.err
+}
+
 // fakeCheckout records what CreateCheckout was called with.
 type fakeCheckout struct {
 	gotPrice string
@@ -346,6 +351,30 @@ func TestCancelAndResume(t *testing.T) {
 	}
 	if err := actions["cancel"](newSvc(&fakeRepo{}, PaymentConfig{})); !errors.Is(err, domain.ErrGatewayNotConfigured) {
 		t.Errorf("without a gateway err = %v", err)
+	}
+}
+
+// Deleting an account must not go ahead while the plan might still be charged.
+func TestEndSubscriptionsRefusesToGuess(t *testing.T) {
+	refused, dbDown := errors.New("refused"), errors.New("db down")
+	live := &domain.UserSubscription{Status: "past_due", ExternalSubscriptionID: "sub_x"}
+	for name, tc := range map[string]struct {
+		repo    *fakeRepo
+		updater SubscriptionUpdater
+		wantErr error
+	}{
+		"no plan":            {repo: &fakeRepo{subErr: domain.ErrSubscriptionNotFound}},
+		"already over":       {repo: &fakeRepo{sub: &domain.UserSubscription{Status: "canceled", ExternalSubscriptionID: "sub_x"}}},
+		"gateway refuses":    {repo: &fakeRepo{sub: live}, updater: &fakeUpdater{err: refused}, wantErr: refused},
+		"no gateway to ask":  {repo: &fakeRepo{sub: live}, wantErr: domain.ErrGatewayNotConfigured},
+		"plan can't be read": {repo: &fakeRepo{subErr: dbDown}, wantErr: dbDown},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newSvc(tc.repo, PaymentConfig{Updater: tc.updater})
+			if err := s.EndSubscriptions(context.Background(), uuid.New()); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("err = %v, want %v", err, tc.wantErr)
+			}
+		})
 	}
 }
 

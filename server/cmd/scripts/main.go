@@ -15,6 +15,7 @@ import (
 	"inkwell/server/internal/scripts/repository"
 	"inkwell/server/internal/scripts/service"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	scriptspb "inkwell/server/pkg/grpc/scripts"
@@ -144,6 +145,7 @@ func main() {
 	)...)
 
 	scriptspb.RegisterScriptsServiceServer(grpcServer, scriptsHandler)
+	erasure.Register(grpcServer, scriptsService.EraseUser)
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)

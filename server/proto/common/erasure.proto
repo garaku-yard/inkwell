@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package common;
+
+option go_package = "inkwell/server/pkg/grpc/common";
+
+// UserEraser is served by every service that stores something about a user. The
+// identity service calls each one before it removes a deleted account for good.
+service UserEraser {
+  // EraseUser removes what the service holds about the user. It is internal,
+  // never exposed by the gateway, and safe to repeat.
+  rpc EraseUser(EraseUserRequest) returns (EraseUserResponse);
+}
+
+message EraseUserRequest {
+  string user_id = 1;
+  string email   = 2; // finds invitations addressed to them
+}
+
+message EraseUserResponse {}

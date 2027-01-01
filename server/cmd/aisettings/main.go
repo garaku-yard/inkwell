@@ -27,6 +27,7 @@ import (
 	"inkwell/server/internal/aisettings/service"
 	"inkwell/server/pkg/crypto"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	aisettingspb "inkwell/server/pkg/grpc/aisettings"
 	"inkwell/server/pkg/grpclimits"
 	"inkwell/server/pkg/grpcmeta"
@@ -119,6 +120,7 @@ func main() {
 
 	grpcServer := grpc.NewServer(append(grpclimits.ServerOptions(), grpc.UnaryInterceptor(grpcmeta.ServerInterceptor("aisettings")))...)
 	aisettingspb.RegisterAISettingsServiceServer(grpcServer, h)
+	erasure.Register(grpcServer, repository.EraseUser(db))
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%s", cfg.GRPCPort))

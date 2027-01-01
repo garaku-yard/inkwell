@@ -1,15 +1,7 @@
 /** Settings service — thin wrappers around the Storage abstraction for
  *  profile/password/account operations. */
 import { getStorage } from "@/lib/storage"
-
-export interface DataDeletionRequest {
-  id: string
-  userId: string
-  status: "pending" | "processing" | "completed"
-  createdAt: string
-  completedAt?: string
-  expectedCompletionDate?: string
-}
+import type { Organization } from "@/services/organization"
 
 export interface UpdateProfileData {
   username?: string
@@ -44,8 +36,7 @@ export const verifyPassword = (password: string): Promise<boolean> =>
 
 export const deleteAccount = (): Promise<void> => getStorage().settings.deleteAccount()
 
-export const requestDataDeletion = (): Promise<DataDeletionRequest> =>
-  getStorage().settings.requestDataDeletion()
-
-export const getDataDeletionStatus = (): Promise<DataDeletionRequest | null> =>
-  getStorage().settings.getDataDeletionStatus()
+/** The organizations the signed-in account belongs to. They manage it, so it can't
+ *  be deleted until they let it go. */
+export const accountOrganizations = (): Promise<Organization[]> =>
+  getStorage().settings.accountOrganizations()

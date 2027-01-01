@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Loader2, AlertTriangle } from "lucide-react"
 import {
   Dialog,
@@ -15,7 +15,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/lib/AuthContext"
-import { deleteAccount, verifyPassword } from "@/services/settings"
+import { getStorage } from "@/lib/storage"
+import type { Organization } from "@/services/organization"
+import { accountOrganizations, deleteAccount, verifyPassword } from "@/services/settings"
 
 interface DeleteAccountDialogProps {
   open: boolean
@@ -29,7 +31,21 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
   const [confirmText, setConfirmText] = useState("")
   const [isProcessing, setIsProcessing] = useState(false)
   const { toast } = useToast()
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
+  const [orgs, setOrgs] = useState<Organization[]>([])
+  const isDesktop = !getStorage().capabilities.has("auth")
+
+  // Say so up front rather than after the password. The server checks again, so a
+  // failed lookup here just moves the message to the last step.
+  useEffect(() => {
+    if (!open) return
+    let stale = false
+    accountOrganizations().then((list) => !stale && setOrgs(list), () => {})
+    return () => { stale = true }
+  }, [open])
+
+  const owned = orgs.find((o) => o.owner_id === user?.id)
+  const blockedBy = owned ?? orgs[0]
 
   const resetDialog = () => {
     setStep("warning")
@@ -89,14 +105,11 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
       await deleteAccount()
       
       toast({
-        title: "Account deletion initiated",
-        description: "Your account has been scheduled for deletion. You will now be logged out.",
+        title: "Account deleted",
+        description: "Your plan has ended and you are signed out. What we hold is erased in 30 days.",
       })
-      
-      // Close dialog and log out
-      setTimeout(() => {
-        logout()
-      }, 2000)
+      onOpenChange(false)
+      await logout()
     } catch (error) {
       toast({
         title: "Failed to delete account",
@@ -110,28 +123,49 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
-        {step === "warning" && (
+        {step === "warning" && blockedBy && (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                {owned ? `You own ${blockedBy.name}` : `${blockedBy.name} manages your account`}
+              </DialogTitle>
+              <DialogDescription className="pt-2">
+                {owned
+                  ? "Hand it over first, so its members keep their work. In the organization's settings, open Members and choose Make owner for someone else. An admin can then remove you. You can also delete the organization."
+                  : blockedBy.member_role === "admin"
+                    ? "You are one of its admins, so you can remove yourself under Members in its settings. You can delete your account after that, and the organization keeps its projects."
+                    : "Ask one of its admins to remove you from the organization. You can delete your account after that, and the organization keeps its projects."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleClose}>Close</Button>
+            </DialogFooter>
+          </>
+        )}
+
+        {step === "warning" && !blockedBy && (
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
                 <AlertTriangle className="h-5 w-5" />
-                Delete Account - Warning
+                Delete your account?
               </DialogTitle>
-              <DialogDescription className="pt-4 space-y-3">
-                <p className="font-semibold text-gray-900 dark:text-gray-100">
-                  This action is permanent and cannot be undone.
-                </p>
-                <p>Deleting your account will:</p>
-                <ul className="list-disc list-inside space-y-1 text-sm">
-                  <li>Permanently delete all your projects</li>
-                  <li>Remove all your personal data</li>
-                  <li>Cancel any active subscriptions</li>
-                  <li>Revoke access to shared projects</li>
-                  <li>Delete all collaboration history</li>
-                </ul>
-                <p className="pt-2 text-red-600 dark:text-red-400 font-medium">
-                  This data cannot be recovered after deletion.
-                </p>
+              <DialogDescription asChild>
+                <div className="pt-4 space-y-3">
+                  <ul className="list-disc list-outside pl-5 space-y-1 text-sm">
+                    <li>You are signed out everywhere and can&apos;t sign in again.</li>
+                    <li>A paid plan ends now, not at the end of the period.</li>
+                    <li>Your hosted projects, comments and settings are erased after 30 days.</li>
+                    <li>
+                      {isDesktop
+                        ? "Your projects are removed from this computer now. Vault folders stay on disk."
+                        : "Projects saved by the desktop app stay on your computer."}
+                    </li>
+                  </ul>
+                  <p className="text-red-600 dark:text-red-400 font-medium">
+                    This can&apos;t be undone. Export anything you want to keep first.
+                  </p>
+                </div>
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -139,7 +173,7 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
                 Cancel
               </Button>
               <Button variant="destructive" onClick={handleProceedToVerify}>
-                I Understand, Continue
+                Continue
               </Button>
             </DialogFooter>
           </>
@@ -190,7 +224,8 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
               <DialogTitle className="text-red-600 dark:text-red-400">
                 Final Confirmation
               </DialogTitle>
-              <DialogDescription className="pt-2 space-y-3">
+              <DialogDescription asChild>
+                <div className="pt-2 space-y-3">
                 <p className="font-medium text-gray-900 dark:text-gray-100">
                   Are you absolutely sure you want to delete your account?
                 </p>
@@ -200,6 +235,7 @@ export function DeleteAccountDialog({ open, onOpenChange, userEmail }: DeleteAcc
                 <p className="text-sm">
                   Type <span className="font-mono font-bold">DELETE</span> below to confirm:
                 </p>
+                </div>
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">

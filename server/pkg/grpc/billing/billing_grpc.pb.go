@@ -37,6 +37,7 @@ const (
 	BillingService_UpdateSubscription_FullMethodName    = "/billing.BillingService/UpdateSubscription"
 	BillingService_CancelSubscription_FullMethodName    = "/billing.BillingService/CancelSubscription"
 	BillingService_ResumeSubscription_FullMethodName    = "/billing.BillingService/ResumeSubscription"
+	BillingService_EndSubscriptions_FullMethodName      = "/billing.BillingService/EndSubscriptions"
 	BillingService_AddPaymentMethod_FullMethodName      = "/billing.BillingService/AddPaymentMethod"
 	BillingService_GetUserPaymentMethods_FullMethodName = "/billing.BillingService/GetUserPaymentMethods"
 	BillingService_DeletePaymentMethod_FullMethodName   = "/billing.BillingService/DeletePaymentMethod"
@@ -87,6 +88,9 @@ type BillingServiceClient interface {
 	CancelSubscription(ctx context.Context, in *CancelSubscriptionRequest, opts ...grpc.CallOption) (*CancelSubscriptionResponse, error)
 	// ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
 	ResumeSubscription(ctx context.Context, in *ResumeSubscriptionRequest, opts ...grpc.CallOption) (*ResumeSubscriptionResponse, error)
+	// EndSubscriptions ends every plan the user has straight away. Internal: used
+	// when an account is deleted.
+	EndSubscriptions(ctx context.Context, in *EndSubscriptionsRequest, opts ...grpc.CallOption) (*EndSubscriptionsResponse, error)
 	// Payment method management
 	AddPaymentMethod(ctx context.Context, in *AddPaymentMethodRequest, opts ...grpc.CallOption) (*AddPaymentMethodResponse, error)
 	GetUserPaymentMethods(ctx context.Context, in *GetUserPaymentMethodsRequest, opts ...grpc.CallOption) (*GetUserPaymentMethodsResponse, error)
@@ -301,6 +305,16 @@ func (c *billingServiceClient) ResumeSubscription(ctx context.Context, in *Resum
 	return out, nil
 }
 
+func (c *billingServiceClient) EndSubscriptions(ctx context.Context, in *EndSubscriptionsRequest, opts ...grpc.CallOption) (*EndSubscriptionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EndSubscriptionsResponse)
+	err := c.cc.Invoke(ctx, BillingService_EndSubscriptions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *billingServiceClient) AddPaymentMethod(ctx context.Context, in *AddPaymentMethodRequest, opts ...grpc.CallOption) (*AddPaymentMethodResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AddPaymentMethodResponse)
@@ -457,6 +471,9 @@ type BillingServiceServer interface {
 	CancelSubscription(context.Context, *CancelSubscriptionRequest) (*CancelSubscriptionResponse, error)
 	// ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
 	ResumeSubscription(context.Context, *ResumeSubscriptionRequest) (*ResumeSubscriptionResponse, error)
+	// EndSubscriptions ends every plan the user has straight away. Internal: used
+	// when an account is deleted.
+	EndSubscriptions(context.Context, *EndSubscriptionsRequest) (*EndSubscriptionsResponse, error)
 	// Payment method management
 	AddPaymentMethod(context.Context, *AddPaymentMethodRequest) (*AddPaymentMethodResponse, error)
 	GetUserPaymentMethods(context.Context, *GetUserPaymentMethodsRequest) (*GetUserPaymentMethodsResponse, error)
@@ -544,6 +561,9 @@ func (UnimplementedBillingServiceServer) CancelSubscription(context.Context, *Ca
 }
 func (UnimplementedBillingServiceServer) ResumeSubscription(context.Context, *ResumeSubscriptionRequest) (*ResumeSubscriptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResumeSubscription not implemented")
+}
+func (UnimplementedBillingServiceServer) EndSubscriptions(context.Context, *EndSubscriptionsRequest) (*EndSubscriptionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndSubscriptions not implemented")
 }
 func (UnimplementedBillingServiceServer) AddPaymentMethod(context.Context, *AddPaymentMethodRequest) (*AddPaymentMethodResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddPaymentMethod not implemented")
@@ -926,6 +946,24 @@ func _BillingService_ResumeSubscription_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BillingService_EndSubscriptions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EndSubscriptionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServiceServer).EndSubscriptions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BillingService_EndSubscriptions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServiceServer).EndSubscriptions(ctx, req.(*EndSubscriptionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BillingService_AddPaymentMethod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(AddPaymentMethodRequest)
 	if err := dec(in); err != nil {
@@ -1220,6 +1258,10 @@ var BillingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResumeSubscription",
 			Handler:    _BillingService_ResumeSubscription_Handler,
+		},
+		{
+			MethodName: "EndSubscriptions",
+			Handler:    _BillingService_EndSubscriptions_Handler,
 		},
 		{
 			MethodName: "AddPaymentMethod",

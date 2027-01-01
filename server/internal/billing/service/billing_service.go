@@ -92,6 +92,10 @@ type BillingService interface {
 	// ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
 	ResumeSubscription(ctx context.Context, userID uuid.UUID) error
 
+	// EndSubscriptions ends every plan the user has, straight away, for an account
+	// that is being deleted. Having none is not an error.
+	EndSubscriptions(ctx context.Context, userID uuid.UUID) error
+
 	// ListSubscriptions returns a paginated list of all subscriptions (admin).
 	ListSubscriptions(ctx context.Context, offset, limit int, status string) ([]*domain.UserSubscription, int, error)
 
@@ -133,6 +137,7 @@ type SubscriptionUpdater interface {
 	UpdateSubscriptionQuantity(ctx context.Context, subscriptionID, priceID string, quantity int) error
 	CancelSubscription(ctx context.Context, subscriptionID string) (*paddle.Subscription, error)
 	ResumeSubscription(ctx context.Context, subscriptionID string) (*paddle.Subscription, error)
+	EndSubscription(ctx context.Context, subscriptionID string) error
 }
 
 // PaymentConfig wires the payment gateway into the billing service. The whole
@@ -660,6 +665,39 @@ func (s *billingService) changeRenewal(ctx context.Context, userID uuid.UUID, ch
 		return planChangeError(err)
 	}
 	return s.applySubscriptionEvent(ctx, updated)
+}
+
+// maxLivePlans bounds EndSubscriptions. Nobody should have more than one live plan.
+const maxLivePlans = 5
+
+func (s *billingService) EndSubscriptions(ctx context.Context, userID uuid.UUID) error {
+	for range maxLivePlans {
+		sub, err := s.repo.GetSubscriptionByUserID(ctx, userID) // a live one, if any is left
+		if errors.Is(err, domain.ErrSubscriptionNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if sub.Status == "canceled" {
+			return nil
+		}
+		// A plan granted by hand has nothing to end at the gateway.
+		if sub.ExternalSubscriptionID != "" {
+			if s.payment.Updater == nil {
+				return domain.ErrGatewayNotConfigured
+			}
+			if err := s.payment.Updater.EndSubscription(ctx, sub.ExternalSubscriptionID); err != nil {
+				return planChangeError(err)
+			}
+		}
+		now := time.Now()
+		sub.Status, sub.CanceledAt, sub.CancelAtPeriodEnd, sub.CurrentPeriodEnd = "canceled", &now, false, now
+		if err := s.UpdateSubscription(ctx, sub); err != nil {
+			return err
+		}
+	}
+	return fmt.Errorf("user %s still has a live plan after ending %d", userID, maxLivePlans)
 }
 
 // TrackUsage records a usage increment. Monthly metrics (e.g. ai_tokens) bump a

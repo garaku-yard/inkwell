@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 
 	"inkwell/server/internal/identity/config"
@@ -22,6 +24,7 @@ import (
 	"inkwell/server/internal/identity/service"
 	"inkwell/server/pkg/database"
 	"inkwell/server/pkg/env"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	identitypb "inkwell/server/pkg/grpc/identity"
 	"inkwell/server/pkg/grpclimits"
@@ -91,13 +94,19 @@ func main() {
 		WithLogger(slog.Default().With("component", "identity_outbox"))
 	go poller.Run(pollerCtx)
 
-	// Account-deletion reaper — hard-deletes accounts soft-deleted longer ago
-	// than the grace period (default 30 days), sweeping on a configurable
-	// interval (default daily). Set ACCOUNT_DELETION_RETENTION_DAYS=0 to purge
-	// immediately (useful in tests).
+	// Account-deletion reaper — erases accounts soft-deleted longer ago than the
+	// grace period (default 30 days) from every service, sweeping on a
+	// configurable interval (default daily). Set ACCOUNT_DELETION_RETENTION_DAYS=0
+	// to erase on the next sweep (useful in tests).
+	erasers, closeErasers, err := dialErasers(cfg.ErasureServices)
+	if err != nil {
+		slog.Error("failed to set up account erasure", "error", err)
+		os.Exit(1)
+	}
+	defer closeErasers()
 	retention := time.Duration(env.Int("ACCOUNT_DELETION_RETENTION_DAYS", 30)) * 24 * time.Hour
 	reaperInterval := env.Duration("ACCOUNT_REAPER_INTERVAL", 24*time.Hour)
-	accountReaper := reaper.New(authService, reaperInterval, retention)
+	accountReaper := reaper.New(userRepo, erasers, reaperInterval, retention)
 	go accountReaper.Run(pollerCtx)
 
 	grpcServer := grpc.NewServer(append(
@@ -132,6 +141,28 @@ func main() {
 	accountReaper.Wait()
 	grpcServer.GracefulStop()
 	slog.Info("identity service stopped")
+}
+
+// dialErasers connects to every service that holds something about a user.
+// Connections are lazy, so a service that isn't up yet is found out by the sweep.
+func dialErasers(services map[string]string) (map[string]erasure.Func, func(), error) {
+	erasers := make(map[string]erasure.Func, len(services))
+	var conns []*grpc.ClientConn
+	closeAll := func() {
+		for _, c := range conns {
+			_ = c.Close()
+		}
+	}
+	for name, addr := range services {
+		conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithUnaryInterceptor(grpcmeta.ClientInterceptor(name)))
+		if err != nil {
+			closeAll()
+			return nil, nil, fmt.Errorf("%s: %w", name, err)
+		}
+		conns = append(conns, conn)
+		erasers[name] = erasure.Remote(conn)
+	}
+	return erasers, closeAll, nil
 }
 
 func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, h grpc.UnaryHandler) (any, error) {

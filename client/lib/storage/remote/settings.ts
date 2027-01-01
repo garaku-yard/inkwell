@@ -1,10 +1,10 @@
 import { apiClient, getApiBaseUrl } from "@/lib/api"
 
 import type {
-  DataDeletionRequest,
   SettingsStorage,
   UpdateProfileResponse,
 } from "@/lib/storage"
+import type { Organization } from "@/services/organization"
 
 // ─── Settings ─────────────────────────────────────────────────────────────
 
@@ -43,17 +43,7 @@ export const settings: SettingsStorage = {
   deleteAccount: async () => {
     await apiClient<void>("users/delete-account", { method: "DELETE" })
   },
-  requestDataDeletion: () =>
-    apiClient<DataDeletionRequest>("users/data-deletion-request", { method: "POST" }),
-  getDataDeletionStatus: async () => {
-    try {
-      return await apiClient<DataDeletionRequest>("users/data-deletion-request/status", {
-        method: "GET",
-      })
-    } catch {
-      return null
-    }
-  },
+  accountOrganizations: async () => (await apiClient<Organization[] | null>("organizations")) ?? [],
   clearCache: async () => {
     if (typeof window !== "undefined") {
       localStorage.clear()

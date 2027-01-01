@@ -223,6 +223,17 @@ func (c *Client) patchSubscription(ctx context.Context, change SubscriptionChang
 	return c.sendSubscription(ctx, http.MethodPatch, change.SubscriptionID+suffix, payload)
 }
 
+// EndSubscription cancels a subscription immediately. One that has already ended
+// counts as done. Paddle doesn't refund the rest of the period.
+func (c *Client) EndSubscription(ctx context.Context, subscriptionID string) error {
+	_, err := c.sendSubscription(ctx, http.MethodPost, subscriptionID+"/cancel", map[string]any{"effective_from": "immediately"})
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && apiErr.Code == "subscription_update_when_canceled" {
+		return nil
+	}
+	return err
+}
+
 // CancelSubscription schedules a subscription to end with its current billing
 // period and returns it as Paddle now holds it.
 func (c *Client) CancelSubscription(ctx context.Context, subscriptionID string) (*Subscription, error) {
