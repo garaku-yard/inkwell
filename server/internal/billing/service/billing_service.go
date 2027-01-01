@@ -214,14 +214,17 @@ func entitled(sub *domain.UserSubscription, now time.Time) bool {
 }
 
 // GetEffectiveTier returns the tier whose limits govern a user: their active,
-// trialing or recently past-due subscription's tier, or the default tier when there's no usable
-// subscription (the paywall's "free by default").
+// trialing or recently past-due subscription's tier, or the default tier when
+// there's no usable subscription (the paywall's "free by default"). A failed
+// lookup is an error, never the default tier: callers archive and delete on this
+// answer, so a paying customer must not look free because a query failed.
 func (s *billingService) GetEffectiveTier(ctx context.Context, userID uuid.UUID) (*domain.SubscriptionTier, error) {
 	sub, err := s.repo.GetSubscriptionByUserID(ctx, userID)
+	if err != nil && !errors.Is(err, domain.ErrSubscriptionNotFound) {
+		return nil, err
+	}
 	if err == nil && sub != nil && entitled(sub, time.Now()) {
-		if tier, terr := s.repo.GetTierByID(ctx, sub.TierID); terr == nil {
-			return tier, nil
-		}
+		return s.repo.GetTierByID(ctx, sub.TierID)
 	}
 	return s.repo.GetDefaultTier(ctx)
 }
