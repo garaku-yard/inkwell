@@ -17,7 +17,7 @@ type workspaceStub struct {
 }
 
 func (workspaceStub) GetOrganization(_ context.Context, in *workspacepb.GetOrganizationRequest, _ ...grpc.CallOption) (*workspacepb.GetOrganizationResponse, error) {
-	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Id: in.OrgId, OwnerId: in.OrgId}}, nil
+	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Id: in.OrgId, OwnerId: in.OrgId, DeletesAt: "2027-07-01T00:00:00Z"}}, nil
 }
 
 func (workspaceStub) ListOrganizationsForUser(context.Context, *workspacepb.ListOrganizationsForUserRequest, ...grpc.CallOption) (*workspacepb.ListOrganizationsForUserResponse, error) {
@@ -51,6 +51,9 @@ func TestGetOrganizationArchived(t *testing.T) {
 		}
 		if got := resp.GetOrganization().GetArchived(); got != want {
 			t.Errorf("owner %s: archived = %v, want %v", owner, got, want)
+		}
+		if got := resp.GetOrganization().GetDeletesAt() != ""; got != want {
+			t.Errorf("owner %s: has a deletion date = %v, want %v", owner, got, want)
 		}
 	}
 }

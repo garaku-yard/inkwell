@@ -324,7 +324,10 @@ type Organization struct {
 	UpdatedAt  *common.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// archived is true while the owner has no plan that includes organizations.
 	// The gateway fills it from billing; the workspace service leaves it unset.
-	Archived      bool `protobuf:"varint,10,opt,name=archived,proto3" json:"archived,omitempty"`
+	Archived bool `protobuf:"varint,10,opt,name=archived,proto3" json:"archived,omitempty"`
+	// deletes_at is when an archived org is due to be deleted (RFC 3339). Empty
+	// while the org is paid for or deletion is switched off.
+	DeletesAt     string `protobuf:"bytes,11,opt,name=deletes_at,json=deletesAt,proto3" json:"deletes_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -427,6 +430,13 @@ func (x *Organization) GetArchived() bool {
 		return x.Archived
 	}
 	return false
+}
+
+func (x *Organization) GetDeletesAt() string {
+	if x != nil {
+		return x.DeletesAt
+	}
+	return ""
 }
 
 type OrgMember struct {
@@ -3756,7 +3766,7 @@ const file_workspace_workspace_proto_rawDesc = "" +
 	"invited_by\x18\x05 \x01(\tR\tinvitedBy\x12.\n" +
 	"\tjoined_at\x18\x06 \x01(\v2\x11.common.TimestampR\bjoinedAt\x120\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x11.common.TimestampR\tcreatedAt\"\xc3\x02\n" +
+	"created_at\x18\a \x01(\v2\x11.common.TimestampR\tcreatedAt\"\xe2\x02\n" +
 	"\fOrganization\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3772,7 +3782,9 @@ const file_workspace_workspace_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\t \x01(\v2\x11.common.TimestampR\tupdatedAt\x12\x1a\n" +
 	"\barchived\x18\n" +
-	" \x01(\bR\barchived\"\xe0\x01\n" +
+	" \x01(\bR\barchived\x12\x1d\n" +
+	"\n" +
+	"deletes_at\x18\v \x01(\tR\tdeletesAt\"\xe0\x01\n" +
 	"\tOrgMember\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06org_id\x18\x02 \x01(\tR\x05orgId\x12\x17\n" +

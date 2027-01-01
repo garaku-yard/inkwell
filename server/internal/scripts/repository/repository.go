@@ -23,6 +23,9 @@ type ProjectRepository interface {
 	GetProjectsByOwner(ctx context.Context, ownerID uuid.UUID, offset, limit int) ([]*domain.Project, int64, error)
 	// GetProjectsByOrg lists the projects owned by an organization.
 	GetProjectsByOrg(ctx context.Context, orgID uuid.UUID) ([]*domain.Project, error)
+	// HardDeleteOrgProjectsTx removes an org's projects and everything in them,
+	// returning the id and owner of each.
+	HardDeleteOrgProjectsTx(ctx context.Context, tx *sql.Tx, orgID uuid.UUID) ([]*domain.Project, error)
 	UpdateProject(ctx context.Context, project *domain.Project) error
 	SoftDeleteProject(ctx context.Context, projectID uuid.UUID) error
 	// SoftDeleteProjectTx is the transaction-scoped variant of SoftDeleteProject,
@@ -319,6 +322,26 @@ func (r *projectRepository) GetProjectsByOwner(ctx context.Context, ownerID uuid
 	}
 
 	return projects, total, rows.Err()
+}
+
+// HardDeleteOrgProjectsTx deletes the rows outright instead of setting
+// deleted_at. A soft delete would sync to members' desktops and remove the
+// copies on their own computers.
+func (r *projectRepository) HardDeleteOrgProjectsTx(ctx context.Context, tx *sql.Tx, orgID uuid.UUID) ([]*domain.Project, error) {
+	rows, err := tx.QueryContext(ctx, `DELETE FROM projects WHERE org_id = $1 RETURNING project_id, owner_id`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to delete org projects: %w", err)
+	}
+	defer rows.Close()
+	var out []*domain.Project
+	for rows.Next() {
+		p := &domain.Project{}
+		if err := rows.Scan(&p.ID, &p.OwnerID); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 // GetProjectsByOrg lists the live projects owned by an organization.

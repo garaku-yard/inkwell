@@ -7,14 +7,15 @@ import "testing"
 // events, so those three must all land there.
 func TestTopic(t *testing.T) {
 	cases := map[string]string{
-		EventTypeUserCreated:    "user-events",
-		EventTypeProjectCreated: "project-events",
-		EventTypeProjectDeleted: "project-events",
-		EventTypeCollabAdded:    "collab-events",
-		EventTypeCollabInvited:  "collab-events",
-		EventTypeCommentAdded:   "collab-events",
-		EventTypeBillingUpdated: "billing-events",
-		"something.unknown":     "misc-events",
+		EventTypeUserCreated:        "user-events",
+		EventTypeProjectCreated:     "project-events",
+		EventTypeProjectDeleted:     "project-events",
+		EventTypeCollabAdded:        "collab-events",
+		EventTypeCollabInvited:      "collab-events",
+		EventTypeCommentAdded:       "collab-events",
+		EventTypeBillingUpdated:     "billing-events",
+		"something.unknown":         "misc-events",
+		EventTypeOrgDeletionWarning: "org-events",
 	}
 	for eventType, want := range cases {
 		if got := Topic(eventType); got != want {

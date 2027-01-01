@@ -6,6 +6,7 @@ package events
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"inkwell/server/pkg/grpcmeta"
@@ -65,7 +66,17 @@ const (
 	EventTypeCollabInvited  = "collaboration.invited"
 	EventTypeBillingUpdated = "billing.updated"
 	EventTypeCommentAdded   = "comment.added"
+
+	EventTypeOrgDeletionWarning = "organization.deletion_warning"
 )
+
+// OrgDeletionWarning is the payload of EventTypeOrgDeletionWarning.
+type OrgDeletionWarning struct {
+	OrgID     string    `json:"org_id"`
+	OrgName   string    `json:"org_name"`
+	OwnerID   string    `json:"owner_id"`
+	DeletesAt time.Time `json:"deletes_at"`
+}
 
 // Topic returns the Kafka topic for a given event type.
 // All events of a domain family share one topic so consumers can subscribe broadly.
@@ -83,6 +94,8 @@ func Topic(eventType string) string {
 		return "collab-events"
 	case len(eventType) >= 7 && eventType[:7] == "billing":
 		return "billing-events"
+	case strings.HasPrefix(eventType, "organization"):
+		return "org-events"
 	default:
 		return "misc-events"
 	}

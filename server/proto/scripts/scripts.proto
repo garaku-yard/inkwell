@@ -257,6 +257,15 @@ message GetOrgProjectsRequest {
   string org_id = 1;
 }
 
+// DeleteOrgProjects permanently removes the server's copies of an org's projects.
+message DeleteOrgProjectsRequest {
+  string org_id = 1;
+}
+
+message DeleteOrgProjectsResponse {
+  int32 deleted = 1;
+}
+
 message GetOrgProjectsResponse {
   repeated Project projects = 1;
 }
@@ -970,6 +979,9 @@ service ScriptsService {
   rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
   rpc GetUserProjects(GetUserProjectsRequest) returns (GetUserProjectsResponse);
   rpc GetOrgProjects(GetOrgProjectsRequest) returns (GetOrgProjectsResponse);
+  // Internal: called by the workspace service once an unpaid org is due for
+  // deletion. Not exposed by the gateway.
+  rpc DeleteOrgProjects(DeleteOrgProjectsRequest) returns (DeleteOrgProjectsResponse);
 
   // Outline unit management (acts, sequences, beats, sub-beats)
   rpc CreateOutlineUnit(CreateOutlineUnitRequest) returns (CreateOutlineUnitResponse);

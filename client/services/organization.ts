@@ -21,6 +21,8 @@ export interface Organization {
   /** The owner's Business plan isn't active: projects are read-only and nobody
    *  can be invited until it is renewed. Never set on an org local to a device. */
   archived?: boolean
+  /** When an archived org will be deleted from the server (RFC 3339). */
+  deletes_at?: string
 }
 
 export interface OrgMember {

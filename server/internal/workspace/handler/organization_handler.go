@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -237,6 +238,9 @@ func mapOrganization(o *domain.Organization) *workspacepb.Organization {
 	}
 	if o.Description != nil {
 		po.Description = *o.Description
+	}
+	if at := o.DeletesAt(); at != nil {
+		po.DeletesAt = at.UTC().Format(time.RFC3339)
 	}
 	return po
 }

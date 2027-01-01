@@ -62,4 +62,14 @@ describe("ArchivedOrgNotice", () => {
     render(<ArchivedOrgNotice org={org} />)
     expect(screen.getByRole("status")).toHaveTextContent("keep writing on this device, but changes won't sync")
   })
+
+  it("gives the deletion date, and says what stays on the desktop", () => {
+    const due = { ...org, deletes_at: "2027-07-10T12:00:00Z" }
+    const { unmount } = render(<ArchivedOrgNotice org={due} />)
+    expect(screen.getByRole("status")).toHaveTextContent(/deleted with its projects on .*2027/)
+    unmount()
+    isTauri.mockReturnValue(true)
+    render(<ArchivedOrgNotice org={due} />)
+    expect(screen.getByRole("status")).toHaveTextContent(/servers will be deleted on .*2027.*Projects on this device stay/)
+  })
 })

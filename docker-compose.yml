@@ -363,6 +363,11 @@ services:
       - WORKSPACE_DB_NAME=workspace_db
       - WORKSPACE_DB_SSLMODE=disable
       - RUN_MIGRATIONS=true
+      - DELETE_UNPAID_ORGS=${DELETE_UNPAID_ORGS:-false}
+      - KAFKA_BROKERS=kafka:29092
+      - SMTP_HOST=${SMTP_HOST:-}
+      - BILLING_SERVICE_URL=billing-service:50054
+      - SCRIPTS_SERVICE_URL=scripts-service:50052
     depends_on:
       postgres-workspace:
         condition: service_healthy

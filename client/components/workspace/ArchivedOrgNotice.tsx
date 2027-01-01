@@ -7,6 +7,10 @@ import { Archive } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { Organization } from "@/services/organization"
 
+function longDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
+}
+
 /** Says why an organization is archived and, for its owner, how to bring it
  *  back. On the desktop org projects live on the device, so they stay editable
  *  and only syncing pauses. */
@@ -24,6 +28,13 @@ export function ArchivedOrgNotice({ org, className }: { org: Organization; class
             <p className="text-muted-foreground">
               Its Business plan isn&apos;t active. {effect}
             </p>
+            {org.deletes_at && (
+              <p className="mt-1 text-muted-foreground">
+                {isTauri()
+                  ? `The copy on Inkwell's servers will be deleted on ${longDate(org.deletes_at)}. Projects on this device stay.`
+                  : `It will be deleted with its projects on ${longDate(org.deletes_at)}.`}
+              </p>
+            )}
           </div>
         </div>
         {org.member_role === "owner" && (

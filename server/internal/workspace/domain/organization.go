@@ -33,6 +33,8 @@ type Organization struct {
 	MemberRole MemberRole
 	CreatedAt  time.Time `db:"created_at"`
 	UpdatedAt  time.Time `db:"updated_at"`
+	// Retention is set while the org is unpaid and due for deletion.
+	Retention
 }
 
 type OrgMember struct {

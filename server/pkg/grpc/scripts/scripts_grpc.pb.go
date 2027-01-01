@@ -26,6 +26,7 @@ const (
 	ScriptsService_DeleteProject_FullMethodName            = "/scripts.ScriptsService/DeleteProject"
 	ScriptsService_GetUserProjects_FullMethodName          = "/scripts.ScriptsService/GetUserProjects"
 	ScriptsService_GetOrgProjects_FullMethodName           = "/scripts.ScriptsService/GetOrgProjects"
+	ScriptsService_DeleteOrgProjects_FullMethodName        = "/scripts.ScriptsService/DeleteOrgProjects"
 	ScriptsService_CreateOutlineUnit_FullMethodName        = "/scripts.ScriptsService/CreateOutlineUnit"
 	ScriptsService_GetProjectOutline_FullMethodName        = "/scripts.ScriptsService/GetProjectOutline"
 	ScriptsService_UpdateOutlineUnit_FullMethodName        = "/scripts.ScriptsService/UpdateOutlineUnit"
@@ -81,6 +82,9 @@ type ScriptsServiceClient interface {
 	DeleteProject(ctx context.Context, in *DeleteProjectRequest, opts ...grpc.CallOption) (*DeleteProjectResponse, error)
 	GetUserProjects(ctx context.Context, in *GetUserProjectsRequest, opts ...grpc.CallOption) (*GetUserProjectsResponse, error)
 	GetOrgProjects(ctx context.Context, in *GetOrgProjectsRequest, opts ...grpc.CallOption) (*GetOrgProjectsResponse, error)
+	// Internal: called by the workspace service once an unpaid org is due for
+	// deletion. Not exposed by the gateway.
+	DeleteOrgProjects(ctx context.Context, in *DeleteOrgProjectsRequest, opts ...grpc.CallOption) (*DeleteOrgProjectsResponse, error)
 	// Outline unit management (acts, sequences, beats, sub-beats)
 	CreateOutlineUnit(ctx context.Context, in *CreateOutlineUnitRequest, opts ...grpc.CallOption) (*CreateOutlineUnitResponse, error)
 	GetProjectOutline(ctx context.Context, in *GetProjectOutlineRequest, opts ...grpc.CallOption) (*GetProjectOutlineResponse, error)
@@ -217,6 +221,16 @@ func (c *scriptsServiceClient) GetOrgProjects(ctx context.Context, in *GetOrgPro
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetOrgProjectsResponse)
 	err := c.cc.Invoke(ctx, ScriptsService_GetOrgProjects_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scriptsServiceClient) DeleteOrgProjects(ctx context.Context, in *DeleteOrgProjectsRequest, opts ...grpc.CallOption) (*DeleteOrgProjectsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteOrgProjectsResponse)
+	err := c.cc.Invoke(ctx, ScriptsService_DeleteOrgProjects_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -645,6 +659,9 @@ type ScriptsServiceServer interface {
 	DeleteProject(context.Context, *DeleteProjectRequest) (*DeleteProjectResponse, error)
 	GetUserProjects(context.Context, *GetUserProjectsRequest) (*GetUserProjectsResponse, error)
 	GetOrgProjects(context.Context, *GetOrgProjectsRequest) (*GetOrgProjectsResponse, error)
+	// Internal: called by the workspace service once an unpaid org is due for
+	// deletion. Not exposed by the gateway.
+	DeleteOrgProjects(context.Context, *DeleteOrgProjectsRequest) (*DeleteOrgProjectsResponse, error)
 	// Outline unit management (acts, sequences, beats, sub-beats)
 	CreateOutlineUnit(context.Context, *CreateOutlineUnitRequest) (*CreateOutlineUnitResponse, error)
 	GetProjectOutline(context.Context, *GetProjectOutlineRequest) (*GetProjectOutlineResponse, error)
@@ -737,6 +754,9 @@ func (UnimplementedScriptsServiceServer) GetUserProjects(context.Context, *GetUs
 }
 func (UnimplementedScriptsServiceServer) GetOrgProjects(context.Context, *GetOrgProjectsRequest) (*GetOrgProjectsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOrgProjects not implemented")
+}
+func (UnimplementedScriptsServiceServer) DeleteOrgProjects(context.Context, *DeleteOrgProjectsRequest) (*DeleteOrgProjectsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteOrgProjects not implemented")
 }
 func (UnimplementedScriptsServiceServer) CreateOutlineUnit(context.Context, *CreateOutlineUnitRequest) (*CreateOutlineUnitResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateOutlineUnit not implemented")
@@ -1004,6 +1024,24 @@ func _ScriptsService_GetOrgProjects_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ScriptsServiceServer).GetOrgProjects(ctx, req.(*GetOrgProjectsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScriptsService_DeleteOrgProjects_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteOrgProjectsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScriptsServiceServer).DeleteOrgProjects(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScriptsService_DeleteOrgProjects_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScriptsServiceServer).DeleteOrgProjects(ctx, req.(*DeleteOrgProjectsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1780,6 +1818,10 @@ var ScriptsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOrgProjects",
 			Handler:    _ScriptsService_GetOrgProjects_Handler,
+		},
+		{
+			MethodName: "DeleteOrgProjects",
+			Handler:    _ScriptsService_DeleteOrgProjects_Handler,
 		},
 		{
 			MethodName: "CreateOutlineUnit",

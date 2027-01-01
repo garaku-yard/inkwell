@@ -31,9 +31,11 @@ func (r *postgresWorkspaceRepository) CreateOrganization(ctx context.Context, o 
 func (r *postgresWorkspaceRepository) GetOrganizationByID(ctx context.Context, id uuid.UUID) (*domain.Organization, error) {
 	var o domain.Organization
 	err := r.db.QueryRowContext(ctx, `
-		SELECT id, name, slug, owner_id, avatar_url, description, created_at, updated_at
+		SELECT id, name, slug, owner_id, avatar_url, description, created_at, updated_at,
+		       unpaid_since, first_warning_at, final_warning_at
 		FROM organizations WHERE id = $1`, id,
-	).Scan(&o.ID, &o.Name, &o.Slug, &o.OwnerID, &o.AvatarURL, &o.Description, &o.CreatedAt, &o.UpdatedAt)
+	).Scan(&o.ID, &o.Name, &o.Slug, &o.OwnerID, &o.AvatarURL, &o.Description, &o.CreatedAt, &o.UpdatedAt,
+		&o.UnpaidSince, &o.FirstWarningAt, &o.FinalWarningAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrOrgNotFound
 	}
@@ -47,7 +49,8 @@ func (r *postgresWorkspaceRepository) GetOrganizationByID(ctx context.Context, i
 // owner is also a member row), with the user's role filled into MemberRole.
 func (r *postgresWorkspaceRepository) GetOrganizationsForUser(ctx context.Context, userID uuid.UUID) ([]domain.Organization, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT o.id, o.name, o.slug, o.owner_id, o.avatar_url, o.description, o.created_at, o.updated_at, om.role
+		SELECT o.id, o.name, o.slug, o.owner_id, o.avatar_url, o.description, o.created_at, o.updated_at, om.role,
+		       o.unpaid_since, o.first_warning_at, o.final_warning_at
 		FROM organizations o
 		INNER JOIN org_members om ON om.org_id = o.id
 		WHERE om.user_id = $1 ORDER BY o.created_at`, userID,
@@ -60,7 +63,8 @@ func (r *postgresWorkspaceRepository) GetOrganizationsForUser(ctx context.Contex
 	var orgs []domain.Organization
 	for rows.Next() {
 		var o domain.Organization
-		if err := rows.Scan(&o.ID, &o.Name, &o.Slug, &o.OwnerID, &o.AvatarURL, &o.Description, &o.CreatedAt, &o.UpdatedAt, &o.MemberRole); err != nil {
+		if err := rows.Scan(&o.ID, &o.Name, &o.Slug, &o.OwnerID, &o.AvatarURL, &o.Description, &o.CreatedAt, &o.UpdatedAt, &o.MemberRole,
+			&o.UnpaidSince, &o.FirstWarningAt, &o.FinalWarningAt); err != nil {
 			return nil, fmt.Errorf("scan organization: %w", err)
 		}
 		orgs = append(orgs, o)

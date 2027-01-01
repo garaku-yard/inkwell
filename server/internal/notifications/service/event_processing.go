@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -28,6 +29,8 @@ func (s *notificationService) Process(ctx context.Context, evt events.Event) err
 		return s.handleCommentAdded(ctx, evt)
 	case events.EventTypeCollabInvited:
 		return s.handleInvitationSent(ctx, evt)
+	case events.EventTypeOrgDeletionWarning:
+		return s.handleOrgDeletionWarning(ctx, evt)
 	default:
 		return nil
 	}
@@ -255,6 +258,57 @@ func (s *notificationService) handleInvitationSent(ctx context.Context, evt even
 	)
 	dedupKey := eventDeliveryKey("email", evt, p.Email, fmt.Sprintf("%s:%s", evt.Type, p.Token))
 	return s.sendEmailIfNew(ctx, p.Email, "You've been invited to a project", body, dedupKey)
+}
+
+// handleOrgDeletionWarning tells an owner their unpaid organization is about to
+// be deleted. The email ignores their preferences: they would lose work.
+func (s *notificationService) handleOrgDeletionWarning(ctx context.Context, evt events.Event) error {
+	var p events.OrgDeletionWarning
+	if err := json.Unmarshal(evt.Payload, &p); err != nil {
+		return fmt.Errorf("organization.deletion_warning: unmarshal payload: %w", err)
+	}
+	owner, err := uuid.Parse(p.OwnerID)
+	if err != nil {
+		return fmt.Errorf("organization.deletion_warning: invalid owner_id %q: %w", p.OwnerID, err)
+	}
+	date := p.DeletesAt.UTC().Format("2 January 2006")
+	key := fmt.Sprintf("%s:%s:%s", evt.Type, p.OrgID, date)
+	const link = "/settings?section=billing"
+
+	prefs, err := s.GetPreferences(ctx, owner)
+	if err != nil {
+		return fmt.Errorf("organization.deletion_warning: load preferences: %w", err)
+	}
+	if prefs.InAppNotifications {
+		n := &domain.Notification{
+			UserID: owner,
+			Type:   evt.Type,
+			Title:  fmt.Sprintf("%s will be deleted on %s", p.OrgName, date),
+			Body:   "Its Business plan isn't active. Renew to keep it, or export its projects first.",
+			Link:   link,
+		}
+		if _, err := s.repo.CreateNotificationIfNew(ctx, n, eventDeliveryKey("inapp", evt, p.OwnerID, key)); err != nil {
+			return err
+		}
+	}
+
+	if s.users == nil {
+		return nil
+	}
+	email, _, err := s.users.Lookup(ctx, p.OwnerID)
+	if err != nil {
+		return fmt.Errorf("organization.deletion_warning: resolve owner email: %w", err)
+	}
+	if email == "" {
+		return nil
+	}
+	body := fmt.Sprintf(
+		`<p><strong>%s</strong> is archived because its Business plan isn't active. On %s it will be deleted from Inkwell's servers with all its projects. This can't be undone.</p>`+
+			`<p>To keep it, <a href="%s%s">renew Business</a>. If you don't need it any more, export the projects you want to keep before then.</p>`+
+			`<p>Projects saved on your own computer in the desktop app are not deleted.</p>`,
+		html.EscapeString(p.OrgName), date, s.appBaseURL, link,
+	)
+	return s.sendEmailIfNew(ctx, email, "Your Inkwell organization will be deleted on "+date, body, eventDeliveryKey("email", evt, p.OwnerID, key))
 }
 
 func eventDeliveryKey(channel string, evt events.Event, recipient, legacy string) string {

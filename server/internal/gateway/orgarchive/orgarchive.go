@@ -34,7 +34,7 @@ func (c *client) GetOrganization(ctx context.Context, in *workspacepb.GetOrganiz
 		return nil, err
 	}
 	if org := resp.GetOrganization(); org != nil {
-		org.Archived = c.unpaid(ctx, org.GetOwnerId())
+		mark(org, c.unpaid(ctx, org.GetOwnerId()))
 	}
 	return resp, nil
 }
@@ -50,9 +50,18 @@ func (c *client) ListOrganizationsForUser(ctx context.Context, in *workspacepb.L
 		if _, seen := byOwner[owner]; !seen {
 			byOwner[owner] = c.unpaid(ctx, owner)
 		}
-		org.Archived = byOwner[owner]
+		mark(org, byOwner[owner])
 	}
 	return resp, nil
+}
+
+// mark sets archived, and drops the deletion date of an org that was renewed
+// since the workspace service last checked.
+func mark(org *workspacepb.Organization, archived bool) {
+	org.Archived = archived
+	if !archived {
+		org.DeletesAt = ""
+	}
 }
 
 // unpaid reports whether ownerID's plan definitely excludes organizations. A
