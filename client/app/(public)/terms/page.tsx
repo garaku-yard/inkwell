@@ -40,7 +40,15 @@ export default function TermsPage() {
         your credentials secure and for activity under your account. You can
         delete your account at any time from Settings. Our{" "}
         <a href="/privacy">Privacy Policy</a> explains what that removes.
-        Deleting your account does not cancel a paid plan, so cancel that first.
+        Deleting your account ends a paid plan straight away, without waiting for
+        the end of the period. To use the rest of it, cancel the plan first and
+        delete your account later.
+      </p>
+      <p>
+        While your account belongs to an organization, it is managed by that
+        organization and you cannot delete it yourself. An admin can remove you
+        from the organization at any time. Its owner can make another member the
+        owner, or delete the organization and its projects.
       </p>
 
       <h2>Subscriptions and billing</h2>

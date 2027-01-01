@@ -81,7 +81,8 @@ are desktop-only; the other eight editors work on both.
   role-based access, inline comments, live presence, live co-editing with
   collaborator cursors. Needs the server stack, which you can self-host.
 - **Organizations** (optional) — a team that owns its projects together, with
-  roles for members. Part of the Business plan on the server stack.
+  roles for members. Ownership can be handed to another member. Part of the
+  Business plan on the server stack.
 
 ---
 

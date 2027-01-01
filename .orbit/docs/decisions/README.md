@@ -47,6 +47,7 @@ never been written up as ADRs.
 | [0032](./0032-gateway-owned-hosted-tool-loop.md) | The gateway owns the hosted tool loop | Accepted |
 | [0033](./0033-archive-unpaid-orgs.md) | Unpaid organizations are archived, derived from billing | Accepted |
 | [0034](./0034-delete-long-unpaid-orgs.md) | Organizations unpaid for 6 months are deleted | Accepted |
+| [0035](./0035-account-deletion.md) | Account deletion ends the plan now and erases everything after 30 days | Accepted |
 
 **Adding one:** next number, same five headings. If it reverses an earlier
 decision, set the old one's Status to `Superseded by NNNN` (that one edit to the
