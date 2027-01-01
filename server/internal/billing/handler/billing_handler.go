@@ -552,6 +552,7 @@ func subscriptionToProto(s *domain.UserSubscription) *billingpb.Subscription {
 		CreatedAt:          protoTime(s.CreatedAt),
 		UpdatedAt:          protoTime(s.UpdatedAt),
 		CancelAtPeriodEnd:  s.CancelAtPeriodEnd,
+		BillingCycle:       s.BillingCycle,
 	}
 }
 

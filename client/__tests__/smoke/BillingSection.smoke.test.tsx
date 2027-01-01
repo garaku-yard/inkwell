@@ -77,6 +77,36 @@ describe("BillingSection", () => {
     await waitFor(() => expect(screen.queryByText("Switch to Business?")).not.toBeInTheDocument())
   })
 
+  it("switches the billing cycle and nothing else", async () => {
+    const fake = setup(mine({
+      tierId: "business", tierName: "Business", priceCents: 2500, status: "active", seats: 3,
+      billingCycle: "monthly", currentPeriodEnd: "2027-02-01T12:00:00Z",
+    }))
+    expect(await screen.findByText("Billed monthly. Renews February 1, 2027.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Switch to yearly billing" }))
+    await screen.findByText(/charged \$35\.28 now/)
+    await userEvent.click(screen.getByRole("button", { name: "Switch to yearly" }))
+    // No tier or seats: the server keeps the three they have.
+    await waitFor(() => expect(fake.changePlan).toHaveBeenCalledWith({ billingCycle: "yearly" }))
+  })
+
+  it("compares plans at the cycle already paid for", async () => {
+    const fake = setup({ ...onPro, billingCycle: "yearly" })
+    await userEvent.click(await screen.findByRole("button", { name: "Switch to Business" }))
+    await waitFor(() =>
+      expect(fake.previewPlanChange).toHaveBeenCalledWith({ tierId: "business", seats: 1, billingCycle: "yearly" }),
+    )
+  })
+
+  it.each([
+    ["the plan is ending", { cancelAtPeriodEnd: true }],
+    ["a payment failed", { status: "past_due" as const }],
+  ])("doesn't offer another billing cycle while %s", async (_name, over) => {
+    setup({ ...onPro, billingCycle: "monthly", ...over })
+    await screen.findByRole("button", { name: "Switch to Business" })
+    expect(screen.queryByRole("button", { name: /billing$/ })).not.toBeInTheDocument()
+  })
+
   it("doesn't quote a renewal price for a plan that is ending", async () => {
     setup(onPro, {
       previewPlanChange: vi.fn(async () => ({

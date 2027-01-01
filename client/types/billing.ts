@@ -75,6 +75,8 @@ export interface MyBilling {
   priceCents: number
   /** Subscription lifecycle, or "none" for the default free tier (no row). */
   status: "active" | "trialing" | "canceled" | "past_due" | "none"
+  /** How often the subscription is billed. Absent for free users. */
+  billingCycle?: "monthly" | "yearly"
   /** Renewal/expiry of the current period, RFC3339. Absent for free users. */
   currentPeriodEnd?: string
   /** True when the plan ends at `currentPeriodEnd` instead of renewing. */

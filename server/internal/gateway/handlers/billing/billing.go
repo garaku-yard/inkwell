@@ -130,6 +130,7 @@ type myBillingDTO struct {
 	TierName                   string `json:"tierName"`
 	PriceCents                 int64  `json:"priceCents"`
 	Status                     string `json:"status"`
+	BillingCycle               string `json:"billingCycle,omitempty"` // "monthly" or "yearly"; empty when no subscription
 	CurrentPeriodEnd           string `json:"currentPeriodEnd,omitempty"`
 	CancelAtPeriodEnd          bool   `json:"cancelAtPeriodEnd"`          // the plan ends, rather than renews, at currentPeriodEnd
 	Seats                      int32  `json:"seats"`                      // purchased seats (per-seat tiers); 0 when no subscription
@@ -195,6 +196,7 @@ func (h *BillingHandler) GetMyBilling(w http.ResponseWriter, r *http.Request) {
 			if subResp, subErr := h.client.GetUserSubscription(ctx, &billingpb.GetUserSubscriptionRequest{UserId: userID}); subErr == nil && subResp.GetSubscription() != nil {
 				sub := subResp.GetSubscription()
 				out.Status = sub.GetStatus()
+				out.BillingCycle = sub.GetBillingCycle()
 				out.CurrentPeriodEnd = handlers.TimestampToString(sub.GetCurrentPeriodEnd())
 				out.CancelAtPeriodEnd = sub.GetCancelAtPeriodEnd()
 				out.Seats = sub.GetQuantity()
