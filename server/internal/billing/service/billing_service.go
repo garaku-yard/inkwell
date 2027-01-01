@@ -540,7 +540,7 @@ func (s *billingService) SyncSeats(ctx context.Context, userID uuid.UUID, seats 
 		priceID := s.priceFor(tier, normalizeBillingCycle(sub.BillingCycle))
 		if priceID != "" {
 			if err := s.payment.Updater.UpdateSubscriptionQuantity(ctx, sub.ExternalSubscriptionID, priceID, seats); err != nil {
-				return err // gateway rejected — keep local unchanged
+				return planChangeError(err) // gateway rejected — keep local unchanged
 			}
 		}
 	}

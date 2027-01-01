@@ -13,15 +13,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import type { PlanChange, PlanChangePreview } from "@/lib/storage"
-import { changePlan, previewPlanChange } from "@/services/billing"
+import type { PlanChangePreview } from "@/lib/storage"
 
 /** Formats minor units in the currency the payment provider quoted. */
 function formatAmount(cents: number, currency: string): string {
   return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100)
 }
 
-function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle, ending }: PlanChangePreview): string {
+function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle, ending, billed }: PlanChangePreview): string {
+  if (billed === false) return "This won't change your bill."
   const due = formatAmount(Math.abs(dueNowCents), currency)
   const now =
     dueNowCents > 0
@@ -35,41 +35,41 @@ function chargeSummary({ dueNowCents, recurringCents, currency, billingCycle, en
 }
 
 interface PlanChangeDialogProps {
-  /** The requested change. Mount the dialog only while one is pending. */
-  change: PlanChange
+  /** Prices the change. Called once on mount, so mount the dialog only while a change is pending. */
+  preview: () => Promise<PlanChangePreview>
+  /** Makes the change. A rejection's message is shown and the dialog stays open. */
+  apply: () => Promise<void>
   title: string
   confirmLabel: string
   onClose: () => void
-  /** Called once the plan has changed, before the dialog closes. */
-  onChanged: () => void | Promise<void>
 }
 
 /**
- * Confirms a change to an existing paid plan. It asks the payment provider for
- * the exact cost first, so nobody is charged an amount they haven't seen.
+ * Confirms a change to an existing paid plan or its seats. It asks the payment
+ * provider for the exact cost first, so nobody is charged an amount they
+ * haven't seen.
  */
-export function PlanChangeDialog({ change, title, confirmLabel, onClose, onChanged }: PlanChangeDialogProps) {
+export function PlanChangeDialog({ preview: loadPreview, apply, title, confirmLabel, onClose }: PlanChangeDialogProps) {
   const [preview, setPreview] = useState<PlanChangePreview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const { tierId, seats, billingCycle } = change
+  const [load] = useState(() => loadPreview)
 
   useEffect(() => {
     let active = true
-    previewPlanChange({ tierId, seats, billingCycle })
+    load()
       .then((p) => active && setPreview(p))
       .catch((err) => active && setError(err instanceof Error ? err.message : "Couldn't work out the cost. Try again."))
     return () => {
       active = false
     }
-  }, [tierId, seats, billingCycle])
+  }, [load])
 
   const confirm = async () => {
     setSaving(true)
     setError(null)
     try {
-      await changePlan({ tierId, seats, billingCycle })
-      await onChanged()
+      await apply()
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't change your plan. Try again.")

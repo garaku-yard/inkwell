@@ -21,6 +21,11 @@ type fakeBillingClient struct {
 	allowed bool
 	noPlan  bool
 	err     error
+	preview *billingpb.PreviewPlanChangeResponse
+}
+
+func (f *fakeBillingClient) PreviewPlanChange(_ context.Context, _ *billingpb.PreviewPlanChangeRequest, _ ...grpc.CallOption) (*billingpb.PreviewPlanChangeResponse, error) {
+	return f.preview, f.err
 }
 
 func (f *fakeBillingClient) GetEffectiveTier(_ context.Context, _ *billingpb.GetEffectiveTierRequest, _ ...grpc.CallOption) (*billingpb.GetEffectiveTierResponse, error) {
@@ -62,6 +67,37 @@ func TestCheckBusinessWorkspaceEntitlement(t *testing.T) {
 			}
 			if ae.HTTPStatus != http.StatusForbidden {
 				t.Errorf("status = %d, want %d", ae.HTTPStatus, http.StatusForbidden)
+			}
+		})
+	}
+}
+
+func TestPreviewSeats(t *testing.T) {
+	quote := &billingpb.PreviewPlanChangeResponse{DueNowCents: 2950, RecurringCents: 8850, Currency: "USD", BillingCycle: "monthly"}
+	for name, tc := range map[string]struct {
+		billing    *fakeBillingClient
+		wantBilled bool
+		wantErr    bool
+	}{
+		"paid plan is quoted":       {billing: &fakeBillingClient{preview: quote}, wantBilled: true},
+		"no payment gateway":        {billing: &fakeBillingClient{err: status.Error(codes.FailedPrecondition, "off")}},
+		"plan granted by hand":      {billing: &fakeBillingClient{err: status.Error(codes.NotFound, "none")}},
+		"billing down is not free":  {billing: &fakeBillingClient{err: status.Error(codes.Unavailable, "down")}, wantErr: true},
+		"unpaid plan is not quoted": {billing: &fakeBillingClient{err: status.Error(codes.AlreadyExists, "past due")}, wantErr: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := (&WorkspaceHandler{billingClient: tc.billing}).previewSeats(context.Background(), "owner", 3)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+			}
+			if err != nil {
+				return
+			}
+			if got.Billed != tc.wantBilled {
+				t.Errorf("billed = %v, want %v", got.Billed, tc.wantBilled)
+			}
+			if tc.wantBilled && (got.DueNowCents != 2950 || got.RecurringCents != 8850) {
+				t.Errorf("preview = %+v", got)
 			}
 		})
 	}

@@ -46,6 +46,8 @@ export interface PlanChangePreview {
   billingCycle: "monthly" | "yearly"
   /** The plan is already set to end this period, so recurringCents never applies. */
   ending: boolean
+  /** False when the change involves no payment, as on a server without billing. */
+  billed?: boolean
 }
 
 /** The result of starting a checkout — the hosted payment URL to navigate to. */

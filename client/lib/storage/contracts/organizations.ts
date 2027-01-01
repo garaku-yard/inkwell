@@ -1,3 +1,4 @@
+import type { PlanChangePreview } from "./billing"
 import type { Project } from "@/services/project"
 import type {
   IncomingOrgInvite,
@@ -44,6 +45,8 @@ export interface OrganizationStorage {
   seats(orgId: string): Promise<OrgSeatInfo>
   /** Set the org's seat count (owner only). Cannot drop below current members. */
   setSeats(orgId: string, seats: number): Promise<OrgSeatInfo>
+  /** What changing the seat count would cost, without changing it (owner only). */
+  previewSeats(orgId: string, seats: number): Promise<PlanChangePreview>
   /** The projects owned by the organization (the org's shared project pool). */
   listProjects(orgId: string): Promise<Project[]>
 }

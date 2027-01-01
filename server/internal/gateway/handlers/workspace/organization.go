@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"inkwell/server/internal/gateway/apierror"
 	"inkwell/server/internal/gateway/handlers"
@@ -368,39 +370,96 @@ func (h *WorkspaceHandler) OrgSeats(w http.ResponseWriter, r *http.Request) {
 	}.ServeHTTP(w, r)
 }
 
-// SetOrgSeats sets the org's seat count. Owner only, since seats bill to the
-// owner's subscription. The count cannot drop below the current member count.
-// Updates the owner's subscription quantity (the per-seat charge prorates
-// through the payment gateway when one is configured).
-func (h *WorkspaceHandler) SetOrgSeats(w http.ResponseWriter, r *http.Request) {
-	type setSeatsBody struct {
-		Seats int32 `json:"seats"`
+// orgSeatsBody is the requested seat total for an org.
+type orgSeatsBody struct {
+	Seats int32 `json:"seats"`
+}
+
+// resolveSeatChange authorizes a seat change and returns the owner billed for
+// it, the seat count to apply and the org's current usage. Owner only, since
+// seats bill to the owner's subscription, and never below the member count.
+func (h *WorkspaceHandler) resolveSeatChange(ctx context.Context, orgID, userID string, requested int32) (string, int32, *workspacepb.CountOrgSeatsResponse, error) {
+	if err := h.requireOrgRole(ctx, orgID, userID, roleOwner); err != nil {
+		return "", 0, nil, err
 	}
-	handlers.Endpoint[setSeatsBody, map[string]int32]{
+	orgResp, err := h.client.GetOrganization(ctx, &workspacepb.GetOrganizationRequest{OrgId: orgID})
+	if err != nil {
+		return "", 0, nil, err
+	}
+	usage, err := h.client.CountOrgSeats(ctx, &workspacepb.CountOrgSeatsRequest{OrgId: orgID})
+	if err != nil {
+		return "", 0, nil, err
+	}
+	if requested < usage.GetSeats() {
+		return "", 0, nil, apierror.New(apierror.CodeInvalidArgument, http.StatusBadRequest,
+			fmt.Sprintf("Can't set fewer than %d seats — that's the current member count. Remove members first.", usage.GetSeats()))
+	}
+	return orgResp.GetOrganization().GetOwnerId(), max(requested, 1), usage, nil
+}
+
+// seatChangePreview is what a seat change costs, in minor units including tax.
+// Billed is false when no payment is involved: billing isn't set up on this
+// server, or the owner's plan was granted by hand.
+type seatChangePreview struct {
+	Billed         bool   `json:"billed"`
+	DueNowCents    int64  `json:"dueNowCents"` // negative when the customer is credited
+	RecurringCents int64  `json:"recurringCents"`
+	Currency       string `json:"currency"`
+	BillingCycle   string `json:"billingCycle"`
+	Ending         bool   `json:"ending"`
+}
+
+// PreviewOrgSeats prices a seat change so the owner can confirm it first.
+func (h *WorkspaceHandler) PreviewOrgSeats(w http.ResponseWriter, r *http.Request) {
+	handlers.Endpoint[orgSeatsBody, seatChangePreview]{
+		Method: http.MethodPost,
 		Auth:   true,
-		Decode: jsonBodyOrInvalid[setSeatsBody],
-		Handle: func(r *http.Request, userID string, body *setSeatsBody) (*map[string]int32, error) {
-			orgID := chi.URLParam(r, "orgId")
-			if err := h.requireOrgRole(r.Context(), orgID, userID, roleOwner); err != nil {
-				return nil, err
-			}
-			orgResp, err := h.client.GetOrganization(r.Context(), &workspacepb.GetOrganizationRequest{OrgId: orgID})
+		Decode: jsonBodyOrInvalid[orgSeatsBody],
+		Handle: func(r *http.Request, userID string, body *orgSeatsBody) (*seatChangePreview, error) {
+			ownerID, seats, _, err := h.resolveSeatChange(r.Context(), chi.URLParam(r, "orgId"), userID, body.Seats)
 			if err != nil {
 				return nil, err
 			}
-			usage, err := h.client.CountOrgSeats(r.Context(), &workspacepb.CountOrgSeatsRequest{OrgId: orgID})
+			return h.previewSeats(r.Context(), ownerID, seats)
+		},
+	}.ServeHTTP(w, r)
+}
+
+func (h *WorkspaceHandler) previewSeats(ctx context.Context, ownerID string, seats int32) (*seatChangePreview, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	p, err := h.billingClient.PreviewPlanChange(ctx, &billingpb.PreviewPlanChangeRequest{UserId: ownerID, Quantity: seats})
+	switch status.Code(err) {
+	case codes.OK:
+		return &seatChangePreview{
+			Billed:         true,
+			DueNowCents:    p.GetDueNowCents(),
+			RecurringCents: p.GetRecurringCents(),
+			Currency:       p.GetCurrency(),
+			BillingCycle:   p.GetBillingCycle(),
+			Ending:         p.GetEnding(),
+		}, nil
+	case codes.FailedPrecondition, codes.NotFound:
+		// No payment gateway, or no subscription at one. SyncSeats charges nothing
+		// in either case.
+		return &seatChangePreview{}, nil
+	default:
+		return nil, err
+	}
+}
+
+// SetOrgSeats sets the org's seat count by updating the owner's subscription
+// quantity (the per-seat charge prorates through the payment gateway when one is
+// configured). See resolveSeatChange for who may do this.
+func (h *WorkspaceHandler) SetOrgSeats(w http.ResponseWriter, r *http.Request) {
+	handlers.Endpoint[orgSeatsBody, map[string]int32]{
+		Auth:   true,
+		Decode: jsonBodyOrInvalid[orgSeatsBody],
+		Handle: func(r *http.Request, userID string, body *orgSeatsBody) (*map[string]int32, error) {
+			ownerID, seats, usage, err := h.resolveSeatChange(r.Context(), chi.URLParam(r, "orgId"), userID, body.Seats)
 			if err != nil {
 				return nil, err
 			}
-			if body.Seats < usage.GetSeats() {
-				return nil, apierror.New(apierror.CodeInvalidArgument, http.StatusBadRequest,
-					fmt.Sprintf("Can't set fewer than %d seats — that's the current member count. Remove members first.", usage.GetSeats()))
-			}
-			seats := body.Seats
-			if seats < 1 {
-				seats = 1
-			}
-			ownerID := orgResp.GetOrganization().GetOwnerId()
 			if _, err := h.billingClient.SyncSeats(r.Context(), &billingpb.SyncSeatsRequest{UserId: ownerID, Seats: seats}); err != nil {
 				return nil, err
 			}
