@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -66,7 +67,11 @@ function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  return <Button variant="outline" className={cn(className)} {...props} />
+  return (
+    <DialogClose asChild>
+      <Button variant="outline" className={cn(className)} {...props} />
+    </DialogClose>
+  )
 }
 
 export {

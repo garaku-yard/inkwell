@@ -51,7 +51,7 @@ export function DeletePageDialog({ page: asked, onClose, onDelete }: Props) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose}>Keep page</AlertDialogCancel>
+          <AlertDialogCancel>Keep page</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => { onClose(); if (asked) onDelete(asked.id) }}

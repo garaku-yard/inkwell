@@ -92,7 +92,7 @@ export function PlanChangeDialog({ preview: loadPreview, apply, title, confirmLa
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose} disabled={saving}>
+          <AlertDialogCancel disabled={saving}>
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction onClick={confirm} disabled={!preview || saving}>
