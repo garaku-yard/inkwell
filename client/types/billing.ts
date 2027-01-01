@@ -77,6 +77,8 @@ export interface MyBilling {
   status: "active" | "trialing" | "canceled" | "past_due" | "none"
   /** Renewal/expiry of the current period, RFC3339. Absent for free users. */
   currentPeriodEnd?: string
+  /** True when the plan ends at `currentPeriodEnd` instead of renewing. */
+  cancelAtPeriodEnd: boolean
   /** Purchased seats on a per-seat subscription; 0 when there is no subscription. */
   seats: number
   /** Managed-AI monthly token allowance for the tier; -1 means unlimited. */

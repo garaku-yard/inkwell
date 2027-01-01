@@ -14,6 +14,7 @@ const FREE_TIER: MyBilling = {
   tierName: "Free",
   priceCents: 0,
   status: "none",
+  cancelAtPeriodEnd: false,
   seats: 0,
   aiTokensPerMonth: -1,
   aiTokensUsed: 0,

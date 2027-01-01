@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -431,5 +432,40 @@ func TestMapPaddleStatus(t *testing.T) {
 		if got := mapPaddleStatus(in); got != want {
 			t.Errorf("mapPaddleStatus(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestMirrorSubscription(t *testing.T) {
+	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
+	canceled := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC)
+	tierID := uuid.New()
+
+	// A cancellation scheduled for the period end leaves the plan active.
+	got := &domain.UserSubscription{}
+	mirrorSubscription(got, &paddle.Subscription{
+		Status: "active", Quantity: 2, BillingCycle: "yearly",
+		CurrentPeriodStart: start, CurrentPeriodEnd: end, CancelScheduled: true,
+	}, tierID)
+	if got.Status != "active" || !got.CancelAtPeriodEnd || got.CanceledAt != nil || !got.CurrentPeriodEnd.Equal(end) {
+		t.Errorf("scheduled = %+v", got)
+	}
+	if got.TierID != tierID || got.Quantity != 2 || got.BillingCycle != "yearly" {
+		t.Errorf("plan not mirrored: %+v", got)
+	}
+
+	// Withdrawing it clears the flag.
+	mirrorSubscription(got, &paddle.Subscription{Status: "active", CurrentPeriodStart: start, CurrentPeriodEnd: end}, tierID)
+	if got.CancelAtPeriodEnd {
+		t.Error("flag kept after the cancellation was withdrawn")
+	}
+
+	// An ended subscription has no billing period in Paddle's payload.
+	mirrorSubscription(got, &paddle.Subscription{Status: "canceled", CanceledAt: &canceled}, tierID)
+	if got.Status != "canceled" || got.CancelAtPeriodEnd {
+		t.Errorf("ended = %+v", got)
+	}
+	if !got.CurrentPeriodStart.Equal(start) || !got.CurrentPeriodEnd.Equal(canceled) {
+		t.Errorf("period = %v to %v, want %v to %v", got.CurrentPeriodStart, got.CurrentPeriodEnd, start, canceled)
 	}
 }
