@@ -117,7 +117,7 @@ function OrgIcon({ org, isActive, onClick }: { org: Organization; isActive: bool
       </TooltipTrigger>
       <TooltipContent side="right" className="font-medium">
         <p>{org.name}</p>
-        <p className="text-xs text-muted-foreground">Organization</p>
+        <p className="text-xs text-muted-foreground">{org.archived ? "Archived organization" : "Organization"}</p>
       </TooltipContent>
     </Tooltip>
   )

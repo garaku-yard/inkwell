@@ -469,3 +469,28 @@ func TestMirrorSubscription(t *testing.T) {
 		t.Errorf("period = %v to %v, want %v to %v", got.CurrentPeriodStart, got.CurrentPeriodEnd, start, canceled)
 	}
 }
+
+func TestEntitled(t *testing.T) {
+	now := time.Date(2027, 3, 20, 0, 0, 0, 0, time.UTC)
+	days := func(n int) time.Time { return now.AddDate(0, 0, n) }
+	for name, tc := range map[string]struct {
+		status     string
+		start, end time.Time
+		want       bool
+	}{
+		"active":                               {"active", days(-10), days(20), true},
+		"trialing":                             {"trialing", days(-10), days(20), true},
+		"canceled gets no grace":               {"canceled", days(-10), days(-1), false},
+		"renewal failed 13 days ago":           {"past_due", days(-13), days(17), true},
+		"renewal failed 14 days ago":           {"past_due", days(-14), days(16), false},
+		"period not advanced, due 13 days ago": {"past_due", days(-43), days(-13), true},
+		"period not advanced, due 14 days ago": {"past_due", days(-44), days(-14), false},
+		"yearly renewal, long unpaid":          {"past_due", days(-60), days(305), false},
+		"no dates":                             {"past_due", time.Time{}, time.Time{}, false},
+	} {
+		sub := &domain.UserSubscription{Status: tc.status, CurrentPeriodStart: tc.start, CurrentPeriodEnd: tc.end}
+		if got := entitled(sub, now); got != tc.want {
+			t.Errorf("%s: entitled = %v, want %v", name, got, tc.want)
+		}
+	}
+}

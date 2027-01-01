@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -48,7 +49,15 @@ type fakeWorkspace struct {
 	orgID        string
 	memberUserID string
 	memberRole   string
+	archived     bool
 	err          error
+}
+
+func (f *fakeWorkspace) GetOrganization(_ context.Context, in *workspacepb.GetOrganizationRequest, _ ...grpc.CallOption) (*workspacepb.GetOrganizationResponse, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Id: in.OrgId, Archived: f.archived}}, nil
 }
 
 func (f *fakeWorkspace) GetOrgMember(_ context.Context, in *workspacepb.GetOrgMemberRequest, _ ...grpc.CallOption) (*workspacepb.GetOrgMemberResponse, error) {
@@ -318,4 +327,48 @@ func TestRequireProjectAccess(t *testing.T) {
 			t.Errorf("error code = %v, want DeadlineExceeded", apiErr.Code)
 		}
 	})
+}
+
+// An archived org leaves its projects readable and exportable, for the project
+// owner and collaborators as much as for org members.
+func TestRequireProjectRole_ArchivedOrg(t *testing.T) {
+	sc := &fakeScripts{ownerUserID: "owner-1", orgID: "org-1"}
+	cc := &fakeCollab{collabUserID: "editor-1", collabRole: "editor"}
+	allowed := map[ProjectAction]bool{ActionRead: true, ActionExport: true, ActionDeleteProject: true}
+
+	for _, user := range []string{"owner-1", "admin-1", "editor-1"} {
+		for _, archived := range []bool{false, true} {
+			wc := &fakeWorkspace{orgID: "org-1", memberUserID: "admin-1", memberRole: "admin", archived: archived}
+			role, err := ResolveProjectRole(context.Background(), user, "proj-1", sc, cc, wc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for action := ActionRead; action <= ActionDeleteProject; action++ {
+				if !Can(role, action) {
+					continue
+				}
+				_, roleErr := RequireProjectRole(context.Background(), user, "proj-1", action, sc, cc, wc)
+				_, accessErr := RequireProjectAccess(context.Background(), user, "proj-1", action, sc, cc, wc)
+				for _, err := range []error{roleErr, accessErr} {
+					if blocked := errors.Is(err, ErrOrgArchived); blocked != (archived && !allowed[action]) {
+						t.Errorf("%s %s archived=%v: err = %v", user, action, archived, err)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestRequireActiveOrg(t *testing.T) {
+	archived := &fakeWorkspace{archived: true}
+	if err := RequireActiveOrg(context.Background(), archived, ""); err != nil {
+		t.Errorf("personal project: %v", err)
+	}
+	if err := RequireActiveOrg(context.Background(), &fakeWorkspace{err: status.Error(codes.NotFound, "gone")}, "org-1"); err != nil {
+		t.Errorf("deleted org: %v", err)
+	}
+	err := RequireActiveOrg(context.Background(), &fakeWorkspace{err: status.Error(codes.Unavailable, "down")}, "org-1")
+	if err == nil || errors.Is(err, ErrOrgArchived) {
+		t.Errorf("workspace down: err = %v, want a dependency error", err)
+	}
 }

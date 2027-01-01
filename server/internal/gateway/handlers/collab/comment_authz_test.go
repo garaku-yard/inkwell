@@ -49,6 +49,10 @@ func (s orgOnlyWorkspaceStub) GetOrgMember(_ context.Context, in *workspacepb.Ge
 	return nil, status.Error(codes.NotFound, "not a member")
 }
 
+func (s orgOnlyWorkspaceStub) GetOrganization(_ context.Context, in *workspacepb.GetOrganizationRequest, _ ...grpc.CallOption) (*workspacepb.GetOrganizationResponse, error) {
+	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Id: in.OrgId}}, nil
+}
+
 // commentCollabStub answers GetResourceProject for one fixed comment (id,
 // project, real author), optionally reports one direct collaborator row
 // (directUserID/directRole — leave directUserID empty for "org-only, no

@@ -53,6 +53,10 @@ func (s scriptsFixture) GetProjectAccessMetadata(context.Context, *scriptspb.Get
 	return &scriptspb.GetProjectAccessMetadataResponse{OwnerId: ownerID, OrgId: orgID}, nil
 }
 
+func (workspaceFixture) GetOrganization(_ context.Context, in *workspacepb.GetOrganizationRequest) (*workspacepb.GetOrganizationResponse, error) {
+	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Id: in.OrgId}}, nil
+}
+
 type workspaceFixture struct {
 	workspacepb.UnimplementedWorkspaceServiceServer
 	roles map[string]string

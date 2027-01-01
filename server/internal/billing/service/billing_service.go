@@ -191,12 +191,34 @@ func (s *billingService) GetDefaultTier(ctx context.Context) (*domain.Subscripti
 	return s.repo.GetDefaultTier(ctx)
 }
 
-// GetEffectiveTier returns the tier whose limits govern a user: their active or
-// trialing subscription's tier, or the default tier when there's no usable
+// paymentGrace is how long a plan keeps working after a renewal payment fails,
+// so an expired card can be replaced before anyone loses access.
+const paymentGrace = 14 * 24 * time.Hour
+
+// entitled reports whether sub still grants its plan at now. A canceled plan
+// gets no grace: it already ran to the end of the period that was paid for.
+func entitled(sub *domain.UserSubscription, now time.Time) bool {
+	switch sub.Status {
+	case "active", "trialing":
+		return true
+	case "past_due":
+		// The unpaid renewal fell due at the latest period boundary that has passed.
+		due := sub.CurrentPeriodStart
+		if !sub.CurrentPeriodEnd.After(now) {
+			due = sub.CurrentPeriodEnd
+		}
+		return now.Before(due.Add(paymentGrace))
+	default:
+		return false
+	}
+}
+
+// GetEffectiveTier returns the tier whose limits govern a user: their active,
+// trialing or recently past-due subscription's tier, or the default tier when there's no usable
 // subscription (the paywall's "free by default").
 func (s *billingService) GetEffectiveTier(ctx context.Context, userID uuid.UUID) (*domain.SubscriptionTier, error) {
 	sub, err := s.repo.GetSubscriptionByUserID(ctx, userID)
-	if err == nil && sub != nil && (sub.Status == "active" || sub.Status == "trialing") {
+	if err == nil && sub != nil && entitled(sub, time.Now()) {
 		if tier, terr := s.repo.GetTierByID(ctx, sub.TierID); terr == nil {
 			return tier, nil
 		}

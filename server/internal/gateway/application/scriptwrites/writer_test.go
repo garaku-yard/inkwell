@@ -2,7 +2,9 @@ package scriptwrites
 
 import (
 	"context"
+	"errors"
 	"google.golang.org/grpc"
+	"inkwell/server/internal/gateway/handlers"
 	"inkwell/server/pkg/grpc/collab"
 	scriptspb "inkwell/server/pkg/grpc/scripts"
 	workspacepb "inkwell/server/pkg/grpc/workspace"
@@ -87,7 +89,12 @@ type writeCollabStub struct {
 
 type writeWorkspaceStub struct {
 	workspacepb.WorkspaceServiceClient
-	role string
+	role     string
+	archived bool
+}
+
+func (s writeWorkspaceStub) GetOrganization(context.Context, *workspacepb.GetOrganizationRequest, ...grpc.CallOption) (*workspacepb.GetOrganizationResponse, error) {
+	return &workspacepb.GetOrganizationResponse{Organization: &workspacepb.Organization{Archived: s.archived}}, nil
 }
 
 func (s writeWorkspaceStub) GetOrgMember(context.Context, *workspacepb.GetOrgMemberRequest, ...grpc.CallOption) (*workspacepb.GetOrgMemberResponse, error) {
@@ -181,5 +188,12 @@ func TestRenameInteractiveFictionPassageUpdatesExactLinkTargets(t *testing.T) {
 	}
 	if s.updatedElement == nil || s.updatedElement.GetContent() != "[[Open -> New]] and [[Older]]" {
 		t.Fatalf("updated element=%#v", s.updatedElement)
+	}
+}
+
+func TestCreateProjectRefusedInArchivedOrganization(t *testing.T) {
+	_, err := New(&writeScriptsStub{}, nil, writeWorkspaceStub{role: "owner", archived: true}).CreateProject(context.Background(), "u", CreateProjectInput{Title: "Novel", OrgID: "o1"})
+	if !errors.Is(err, handlers.ErrOrgArchived) {
+		t.Fatalf("err = %v, want ErrOrgArchived", err)
 	}
 }

@@ -36,6 +36,9 @@ func (w *Writer) CreateProject(ctx context.Context, userID string, in CreateProj
 		if err != nil || (role != "owner" && role != "admin" && role != "editor") {
 			return nil, errors.New("permission denied")
 		}
+		if err := handlers.RequireActiveOrg(ctx, w.workspace, in.OrgID); err != nil {
+			return nil, err
+		}
 	}
 	r, err := w.scripts.CreateProject(ctx, &scriptspb.CreateProjectRequest{Title: in.Title, Description: in.Description, Category: in.Category, OrgId: in.OrgID, OwnerId: userID})
 	if err != nil {

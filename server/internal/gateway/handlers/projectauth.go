@@ -109,16 +109,29 @@ func ResolveProjectRole(
 	cc collab.CollaborationServiceClient,
 	wc workspacepb.WorkspaceServiceClient,
 ) (ProjectRole, error) {
+	role, _, err := resolveProject(ctx, userID, projectID, sc, cc, wc)
+	return role, err
+}
+
+// resolveProject is ResolveProjectRole plus the id of the org that owns the
+// project, empty for a personal one.
+func resolveProject(
+	ctx context.Context,
+	userID, projectID string,
+	sc scriptspb.ScriptsServiceClient,
+	cc collab.CollaborationServiceClient,
+	wc workspacepb.WorkspaceServiceClient,
+) (ProjectRole, string, error) {
 	best := RoleNone
 	metadata, metadataErr := sc.GetProjectAccessMetadata(ctx, &scriptspb.GetProjectAccessMetadataRequest{ProjectId: projectID})
 	if metadataErr != nil && !isDefiniteDenial(metadataErr) {
-		return RoleNone, metadataErr
+		return RoleNone, "", metadataErr
 	}
 	// scripts.projects.owner_id is the sole ownership authority. Resolve it
 	// through the narrow metadata RPC rather than performing a protected
 	// GetProject read before the caller's role has been established.
 	if metadataErr == nil && metadata.GetOwnerId() == userID {
-		return RoleOwner, nil
+		return RoleOwner, metadata.GetOrgId(), nil
 	}
 
 	// Org path: use the narrow metadata lookup added by #360. This is not a
@@ -133,7 +146,7 @@ func ResolveProjectRole(
 					best = r
 				}
 			case !isDefiniteDenial(err):
-				return RoleNone, err
+				return RoleNone, "", err
 			}
 			// Definite denial (not an org member) contributes nothing —
 			// still check the collaborator path below.
@@ -150,7 +163,7 @@ func ResolveProjectRole(
 		})
 		if err != nil {
 			if !isDefiniteDenial(err) {
-				return RoleNone, err
+				return RoleNone, "", err
 			}
 		} else if collabResp.GetStatus() == "active" {
 			if r := mapCollabRole(collabResp.GetRole()); r > best {
@@ -159,7 +172,43 @@ func ResolveProjectRole(
 		}
 	}
 
-	return best, nil
+	return best, metadata.GetOrgId(), nil
+}
+
+// ErrOrgArchived refuses a change to an archived organization or its projects.
+var ErrOrgArchived = apierror.New(apierror.CodeFailedPrecondition, http.StatusForbidden,
+	"This organization is archived because its Business plan isn't active. Its projects are read-only until the owner renews.")
+
+// RequireActiveOrg returns ErrOrgArchived when orgID is archived. An empty
+// orgID means a personal project, which never is.
+func RequireActiveOrg(ctx context.Context, wc workspacepb.WorkspaceServiceClient, orgID string) error {
+	if orgID == "" || wc == nil {
+		return nil
+	}
+	resp, err := wc.GetOrganization(ctx, &workspacepb.GetOrganizationRequest{OrgId: orgID})
+	if status.Code(err) == codes.NotFound {
+		return nil // a deleted org leaves its projects behind; nothing to renew
+	}
+	if err != nil {
+		return apierror.FromError(err)
+	}
+	if resp.GetOrganization().GetArchived() {
+		return ErrOrgArchived
+	}
+	return nil
+}
+
+// RequireActiveProjectOrg is RequireActiveOrg for the org that owns projectID.
+// A project the server doesn't have yet passes.
+func RequireActiveProjectOrg(ctx context.Context, sc scriptspb.ScriptsServiceClient, wc workspacepb.WorkspaceServiceClient, projectID string) error {
+	metadata, err := sc.GetProjectAccessMetadata(ctx, &scriptspb.GetProjectAccessMetadataRequest{ProjectId: projectID})
+	if err != nil {
+		if isDefiniteDenial(err) {
+			return nil
+		}
+		return apierror.FromError(err)
+	}
+	return RequireActiveOrg(ctx, wc, metadata.GetOrgId())
 }
 
 // RequireProjectAccess is the legacy convenience wrapper for call sites that
@@ -180,12 +229,17 @@ func RequireProjectAccess(
 	cc collab.CollaborationServiceClient,
 	wc workspacepb.WorkspaceServiceClient,
 ) (string, error) {
-	role, err := ResolveProjectRole(ctx, userID, projectID, sc, cc, wc)
+	role, orgID, err := resolveProject(ctx, userID, projectID, sc, cc, wc)
 	if err != nil {
 		return "", apierror.FromError(err)
 	}
 	if !Can(role, action) {
 		return "", apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "Forbidden")
+	}
+	if !allowedWhenArchived(action) {
+		if err := RequireActiveOrg(ctx, wc, orgID); err != nil {
+			return "", err
+		}
 	}
 	if role == RoleOwner {
 		return userID, nil
@@ -212,12 +266,17 @@ func RequireProjectRole(
 	cc collab.CollaborationServiceClient,
 	wc workspacepb.WorkspaceServiceClient,
 ) (ProjectRole, error) {
-	role, err := ResolveProjectRole(ctx, userID, projectID, sc, cc, wc)
+	role, orgID, err := resolveProject(ctx, userID, projectID, sc, cc, wc)
 	if err != nil {
 		return RoleNone, apierror.FromError(err)
 	}
 	if !Can(role, action) {
 		return RoleNone, apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "Forbidden")
+	}
+	if !allowedWhenArchived(action) {
+		if err := RequireActiveOrg(ctx, wc, orgID); err != nil {
+			return RoleNone, err
+		}
 	}
 	return role, nil
 }

@@ -153,6 +153,8 @@ export function BillingSection() {
             <p className="text-sm text-muted-foreground mt-1">
               {status === "canceled"
                 ? `Your paid plan ended ${periodEnd}.`
+                : status === "past_due"
+                ? "Your last payment didn't go through. Paid features stop 14 days after it was due."
                 : billing?.cancelAtPeriodEnd
                   ? `Won't renew. Access ends ${periodEnd}.`
                   : `Renews ${periodEnd}.`}

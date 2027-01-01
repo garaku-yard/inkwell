@@ -36,6 +36,9 @@ export interface Project {
   collaborator_count?: number
   /** Owning organization; absent for personal projects. */
   org_id?: string
+  /** The owning organization is archived, so the server refuses changes. Only
+   *  set when a single project is fetched from the gateway. */
+  org_archived?: boolean
   created_at: string
   updated_at: string
 }

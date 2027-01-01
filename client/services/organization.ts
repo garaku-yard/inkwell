@@ -18,6 +18,9 @@ export interface Organization {
   description?: string
   /** The requesting user's role in this org, when known (list/get). */
   member_role?: OrgRole
+  /** The owner's Business plan isn't active: projects are read-only and nobody
+   *  can be invited until it is renewed. Never set on an org local to a device. */
+  archived?: boolean
 }
 
 export interface OrgMember {

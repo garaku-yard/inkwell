@@ -47,6 +47,7 @@ import {
   type OrgSeatInfo,
 } from "@/services/organization"
 import { SelectField } from "@/components/ui/select-field"
+import { ArchivedOrgNotice } from "@/components/workspace/ArchivedOrgNotice"
 import { PhotoField } from "@/components/workspace/settings/PhotoField"
 
 type Section = "general" | "members"
@@ -138,6 +139,7 @@ function OrgSettingsContent() {
         </nav>
 
         <main className="flex-1 overflow-y-auto p-8">
+          {org.archived && <ArchivedOrgNotice org={org} className="mb-6 max-w-2xl" />}
           {section === "general" && (
             <GeneralSection
               org={org}
@@ -156,7 +158,7 @@ function OrgSettingsContent() {
             />
           )}
           {section === "members" && (
-            <MembersSection orgId={org.id} canManage={canManage} isOwner={isOwner} currentUserId={user?.id} onMembershipChange={refetch} />
+            <MembersSection orgId={org.id} archived={!!org.archived} canManage={canManage} isOwner={isOwner} currentUserId={user?.id} onMembershipChange={refetch} />
           )}
         </main>
       </div>
@@ -278,12 +280,15 @@ function GeneralSection({
 
 function MembersSection({
   orgId,
+  archived,
   canManage,
   isOwner,
   currentUserId,
   onMembershipChange,
 }: {
   orgId: string
+  /** No seats to buy or invites to send until the plan is renewed. */
+  archived: boolean
   canManage: boolean
   isOwner: boolean
   currentUserId?: string
@@ -386,7 +391,7 @@ function MembersSection({
               </div>
             </div>
 
-            {isOwner && (
+            {isOwner && !archived && (
               <div className="flex items-center justify-between border-t pt-3">
                 <div>
                   <p className="text-sm font-medium">Total seats</p>
@@ -422,7 +427,7 @@ function MembersSection({
         </Card>
       )}
 
-      {canManage && (
+      {canManage && !archived && (
         <Card>
           <CardContent className="space-y-3 pt-6">
             <label className="text-sm font-medium">Invite a member</label>

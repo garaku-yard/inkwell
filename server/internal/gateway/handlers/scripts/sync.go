@@ -8,7 +8,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
+	"inkwell/server/internal/gateway/apierror"
 	"inkwell/server/internal/gateway/contextx"
 	"inkwell/server/internal/gateway/handlers"
 	scriptspb "inkwell/server/pkg/grpc/scripts"
@@ -66,6 +68,14 @@ func (h *ScriptsHandler) SyncProject(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
+	// Pulling stays open so every device can keep its copy up to date.
+	if proto.Size(req.GetChanges()) > 0 {
+		if err := h.requireActiveSyncOrg(ctx, projectID, req.GetChanges().GetProject().GetOrgId()); err != nil {
+			apierror.Write(w, err)
+			return
+		}
+	}
+
 	resp, err := h.scriptsClient.SyncProject(ctx, req)
 	if err != nil {
 		handlers.HandleGRPCError(w, err)
@@ -79,4 +89,14 @@ func (h *ScriptsHandler) SyncProject(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(out)
+}
+
+// requireActiveSyncOrg refuses a push into an archived org: the one that owns
+// the project on the server, or the one the push would put it in. The device
+// keeps its unsent changes and retries, so they arrive once the org is back.
+func (h *ScriptsHandler) requireActiveSyncOrg(ctx context.Context, projectID, pushedOrgID string) error {
+	if err := handlers.RequireActiveProjectOrg(ctx, h.scriptsClient, h.workspaceClient, projectID); err != nil {
+		return err
+	}
+	return handlers.RequireActiveOrg(ctx, h.workspaceClient, pushedOrgID)
 }
