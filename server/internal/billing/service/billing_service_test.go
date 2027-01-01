@@ -494,3 +494,18 @@ func TestEntitled(t *testing.T) {
 		}
 	}
 }
+
+// A database error must not pass for "no subscription": that would archive a
+// paying customer's organization.
+func TestGetEffectiveTierReportsLookupFailure(t *testing.T) {
+	boom := errors.New("connection reset")
+	active := &domain.UserSubscription{Status: "active"}
+	for name, repo := range map[string]*fakeRepo{
+		"subscription": {subErr: boom},
+		"tier":         {sub: active, tierErr: boom},
+	} {
+		if tier, err := newSvc(repo, PaymentConfig{}).GetEffectiveTier(context.Background(), uuid.New()); !errors.Is(err, boom) {
+			t.Errorf("%s lookup failed: tier = %v, err = %v; want the error", name, tier, err)
+		}
+	}
+}
