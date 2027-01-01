@@ -131,6 +131,7 @@ type myBillingDTO struct {
 	PriceCents                 int64  `json:"priceCents"`
 	Status                     string `json:"status"`
 	CurrentPeriodEnd           string `json:"currentPeriodEnd,omitempty"`
+	CancelAtPeriodEnd          bool   `json:"cancelAtPeriodEnd"`          // the plan ends, rather than renews, at currentPeriodEnd
 	Seats                      int32  `json:"seats"`                      // purchased seats (per-seat tiers); 0 when no subscription
 	MaxProjects                int64  `json:"maxProjects"`                // -1 means unlimited (matches tierDTO)
 	MaxCollaboratorsPerProject int64  `json:"maxCollaboratorsPerProject"` // -1 means unlimited
@@ -195,6 +196,7 @@ func (h *BillingHandler) GetMyBilling(w http.ResponseWriter, r *http.Request) {
 				sub := subResp.GetSubscription()
 				out.Status = sub.GetStatus()
 				out.CurrentPeriodEnd = handlers.TimestampToString(sub.GetCurrentPeriodEnd())
+				out.CancelAtPeriodEnd = sub.GetCancelAtPeriodEnd()
 				out.Seats = sub.GetQuantity()
 			}
 

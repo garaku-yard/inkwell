@@ -264,3 +264,17 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestParseScheduledChange(t *testing.T) {
+	for scheduled, want := range map[string]bool{
+		`null`: false, `{"action":"cancel"}`: true, `{"action":"pause"}`: false,
+	} {
+		evt, err := ParseEvent([]byte(`{"event_type":"subscription.updated","data":{"id":"sub_1","status":"active","scheduled_change":` + scheduled + `}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if evt.Subscription.CancelScheduled != want {
+			t.Errorf("scheduled_change %s: CancelScheduled = %v, want %v", scheduled, evt.Subscription.CancelScheduled, want)
+		}
+	}
+}

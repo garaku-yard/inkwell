@@ -466,38 +466,45 @@ func (s *billingService) applySubscriptionEvent(ctx context.Context, sub *paddle
 	if err != nil {
 		return err
 	}
-	status := mapPaddleStatus(sub.Status)
 
 	existing, err := s.repo.GetSubscriptionByExternalID(ctx, sub.ID)
 	if err != nil && !errors.Is(err, domain.ErrSubscriptionNotFound) {
 		return err
 	}
 	if existing != nil {
-		existing.TierID = tierID
-		existing.Status = status
-		existing.Quantity = sub.Quantity
-		existing.CurrentPeriodStart = sub.CurrentPeriodStart
-		existing.CurrentPeriodEnd = sub.CurrentPeriodEnd
-		existing.CanceledAt = sub.CanceledAt
-		existing.BillingCycle = normalizeBillingCycle(sub.BillingCycle)
-		existing.CancelAtPeriodEnd = sub.CanceledAt != nil
+		mirrorSubscription(existing, sub, tierID)
 		return s.UpdateSubscription(ctx, existing)
 	}
 
-	return s.CreateSubscription(ctx, &domain.UserSubscription{
+	created := &domain.UserSubscription{
 		UserID:                 userID,
-		TierID:                 tierID,
 		GatewayID:              gw.ID,
 		ExternalSubscriptionID: sub.ID,
 		ExternalCustomerID:     sub.CustomerID,
-		Status:                 status,
-		BillingCycle:           normalizeBillingCycle(sub.BillingCycle),
-		Quantity:               sub.Quantity,
-		CurrentPeriodStart:     sub.CurrentPeriodStart,
-		CurrentPeriodEnd:       sub.CurrentPeriodEnd,
-		CancelAtPeriodEnd:      sub.CanceledAt != nil,
-		CanceledAt:             sub.CanceledAt,
-	})
+	}
+	mirrorSubscription(created, sub, tierID)
+	return s.CreateSubscription(ctx, created)
+}
+
+// mirrorSubscription copies the gateway's state onto a local subscription.
+func mirrorSubscription(dst *domain.UserSubscription, sub *paddle.Subscription, tierID uuid.UUID) {
+	dst.TierID = tierID
+	dst.Status = mapPaddleStatus(sub.Status)
+	dst.Quantity = sub.Quantity
+	dst.BillingCycle = normalizeBillingCycle(sub.BillingCycle)
+	dst.CanceledAt = sub.CanceledAt
+	dst.CancelAtPeriodEnd = sub.CancelScheduled
+
+	// Paddle drops the billing period once a subscription ends. Keep the start we
+	// have and close the period at the cancellation instead of blanking both.
+	if !sub.CurrentPeriodStart.IsZero() {
+		dst.CurrentPeriodStart = sub.CurrentPeriodStart
+	}
+	if !sub.CurrentPeriodEnd.IsZero() {
+		dst.CurrentPeriodEnd = sub.CurrentPeriodEnd
+	} else if sub.CanceledAt != nil {
+		dst.CurrentPeriodEnd = *sub.CanceledAt
+	}
 }
 
 // SyncSeats reconciles a user's per-seat subscription quantity with their actual
