@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -11,7 +13,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	"inkwell/server/internal/gateway/apierror"
+	"inkwell/server/internal/gateway/contextx"
 	billingpb "inkwell/server/pkg/grpc/billing"
+	workspacepb "inkwell/server/pkg/grpc/workspace"
 )
 
 // fakeBillingClient returns a plan with a fixed business-workspace entitlement,
@@ -100,5 +104,60 @@ func TestPreviewSeats(t *testing.T) {
 				t.Errorf("preview = %+v", got)
 			}
 		})
+	}
+}
+
+// seatBilling records every seat count it is asked to charge for.
+type seatBilling struct {
+	fakeBillingClient
+	synced []int32
+}
+
+func (f *seatBilling) SyncSeats(_ context.Context, in *billingpb.SyncSeatsRequest, _ ...grpc.CallOption) (*billingpb.SyncSeatsResponse, error) {
+	f.synced = append(f.synced, in.GetSeats())
+	return &billingpb.SyncSeatsResponse{}, nil
+}
+
+// orgWorkspaces is a workspace service holding one old-style org workspace.
+type orgWorkspaces struct {
+	workspacepb.WorkspaceServiceClient
+}
+
+var oldOrg = &workspacepb.Workspace{Id: "w", Type: "org", OwnerId: "owner"}
+
+func (orgWorkspaces) CreateOrgWorkspace(context.Context, *workspacepb.CreateOrgWorkspaceRequest, ...grpc.CallOption) (*workspacepb.CreateOrgWorkspaceResponse, error) {
+	return &workspacepb.CreateOrgWorkspaceResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) AcceptInvite(context.Context, *workspacepb.AcceptInviteRequest, ...grpc.CallOption) (*workspacepb.AcceptInviteResponse, error) {
+	return &workspacepb.AcceptInviteResponse{Workspace: oldOrg}, nil
+}
+
+func (orgWorkspaces) RemoveMember(context.Context, *workspacepb.RemoveMemberRequest, ...grpc.CallOption) (*workspacepb.RemoveMemberResponse, error) {
+	return &workspacepb.RemoveMemberResponse{}, nil
+}
+
+// Seats are bought by the owner, who confirms the price. People joining or
+// leaving an old org workspace must not change what the owner pays for.
+func TestOldOrgWorkspacesLeavePurchasedSeatsAlone(t *testing.T) {
+	billing := &seatBilling{fakeBillingClient: fakeBillingClient{allowed: true}}
+	h := &WorkspaceHandler{client: orgWorkspaces{}, billingClient: billing}
+	for name, tc := range map[string]struct {
+		method, body string
+		handle       http.HandlerFunc
+	}{
+		"create":        {http.MethodPost, `{"name":"Studio"}`, h.CreateOrgWorkspace},
+		"accept invite": {http.MethodPost, "", h.AcceptInvite},
+		"remove member": {http.MethodDelete, "", h.RemoveMember},
+	} {
+		r := httptest.NewRequest(tc.method, "/", strings.NewReader(tc.body))
+		w := httptest.NewRecorder()
+		tc.handle(w, r.WithContext(contextx.WithUserID(r.Context(), "owner")))
+		if w.Code >= 300 {
+			t.Errorf("%s: status %d: %s", name, w.Code, w.Body)
+		}
+	}
+	if len(billing.synced) != 0 {
+		t.Errorf("seats changed to %v, want no change", billing.synced)
 	}
 }

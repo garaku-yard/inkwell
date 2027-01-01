@@ -76,8 +76,7 @@ type BillingService interface {
 	// subscription event to user_subscriptions. Returns ErrGatewayNotConfigured
 	// when the gateway is disabled, or a signature error on a bad payload.
 	ProcessWebhook(ctx context.Context, signature string, payload []byte) error
-	// SyncSeats updates a per-seat subscriber's seat quantity to match actual
-	// usage, pushing the new quantity to the payment gateway when configured. A
+	// SyncSeats sets how many seats a per-seat subscriber has bought, pushing the new quantity to the payment gateway when configured. A
 	// no-op when the user has no active subscription or the count is unchanged.
 	SyncSeats(ctx context.Context, userID uuid.UUID, seats int) error
 
@@ -532,8 +531,8 @@ func mirrorSubscription(dst *domain.UserSubscription, sub *paddle.Subscription, 
 	}
 }
 
-// SyncSeats reconciles a user's per-seat subscription quantity with their actual
-// seat usage. It no-ops when the user has no active subscription (nothing to
+// SyncSeats sets how many seats a user has bought. It charges them, so call it
+// only for a change the owner asked for, never to follow membership. It no-ops when the user has no active subscription (nothing to
 // bill) or the quantity is already correct. When a payment gateway is configured
 // and the subscription has an external id, the new quantity is pushed to the
 // gateway (which prorates the charge) before the local quantity is updated; if
