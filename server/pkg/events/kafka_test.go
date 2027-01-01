@@ -42,3 +42,14 @@ func TestWriterForSameTopicReused(t *testing.T) {
 		t.Fatal("writerFor returned distinct writers for the same topic")
 	}
 }
+
+// TestWriterForCreatesMissingTopics guards the first event on a topic that has
+// no consumer yet, such as billing-events on a fresh install.
+func TestWriterForCreatesMissingTopics(t *testing.T) {
+	p := NewKafkaPublisher([]string{"localhost:9092"})
+	defer p.Close()
+
+	if !p.writerFor("billing-events").AllowAutoTopicCreation {
+		t.Fatal("writer does not ask the broker to create a missing topic")
+	}
+}
