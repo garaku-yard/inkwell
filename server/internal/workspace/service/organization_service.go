@@ -117,6 +117,25 @@ func applyOrganizationPatch(o *domain.Organization, patch MetadataPatch) error {
 	return nil
 }
 
+// TransferOrganization makes newOwnerID the owner and returns the org as the old
+// owner, now an admin, sees it.
+func (s *workspaceService) TransferOrganization(ctx context.Context, orgID, userID, newOwnerID uuid.UUID) (*domain.Organization, error) {
+	o, err := s.repo.GetOrganizationByID(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	if o.OwnerID != userID {
+		return nil, domain.ErrNotOwner
+	}
+	if newOwnerID == userID {
+		return nil, domain.ErrAlreadyOwner
+	}
+	if err := s.repo.TransferOrganization(ctx, orgID, userID, newOwnerID); err != nil {
+		return nil, err
+	}
+	return s.GetOrganization(ctx, orgID, userID)
+}
+
 func (s *workspaceService) DeleteOrganization(ctx context.Context, orgID, userID uuid.UUID) error {
 	o, err := s.repo.GetOrganizationByID(ctx, orgID)
 	if err != nil {

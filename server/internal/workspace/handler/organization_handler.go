@@ -71,6 +71,28 @@ func (h *WorkspaceHandler) UpdateOrganization(ctx context.Context, req *workspac
 	return &workspacepb.UpdateOrganizationResponse{Organization: mapOrganization(o)}, nil
 }
 
+// TransferOrganization makes another member the owner. Returns PermissionDenied
+// if the caller is not the owner.
+func (h *WorkspaceHandler) TransferOrganization(ctx context.Context, req *workspacepb.TransferOrganizationRequest) (*workspacepb.TransferOrganizationResponse, error) {
+	orgID, err := uuid.Parse(req.OrgId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid org_id")
+	}
+	userID, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	newOwnerID, err := uuid.Parse(req.NewOwnerId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid new_owner_id")
+	}
+	o, err := h.svc.TransferOrganization(ctx, orgID, userID, newOwnerID)
+	if err != nil {
+		return nil, h.handleError(err)
+	}
+	return &workspacepb.TransferOrganizationResponse{Organization: mapOrganization(o)}, nil
+}
+
 // DeleteOrganization permanently removes an organization. Returns PermissionDenied
 // if the caller is not the owner.
 func (h *WorkspaceHandler) DeleteOrganization(ctx context.Context, req *workspacepb.DeleteOrganizationRequest) (*workspacepb.DeleteOrganizationResponse, error) {

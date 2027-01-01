@@ -44,6 +44,8 @@ type WorkspaceService interface {
 	GetOrganization(ctx context.Context, orgID, userID uuid.UUID) (*domain.Organization, error)
 	ListOrganizationsForUser(ctx context.Context, userID uuid.UUID) ([]domain.Organization, error)
 	UpdateOrganization(ctx context.Context, orgID uuid.UUID, patch MetadataPatch) (*domain.Organization, error)
+	// TransferOrganization makes another member the owner; the old one becomes an admin.
+	TransferOrganization(ctx context.Context, orgID, userID, newOwnerID uuid.UUID) (*domain.Organization, error)
 	DeleteOrganization(ctx context.Context, orgID, userID uuid.UUID) error
 
 	// Organization members

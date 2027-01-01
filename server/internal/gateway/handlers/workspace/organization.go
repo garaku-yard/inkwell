@@ -14,6 +14,7 @@ import (
 	"inkwell/server/internal/gateway/handlers"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	"inkwell/server/pkg/grpc/identity"
+	scriptspb "inkwell/server/pkg/grpc/scripts"
 	workspacepb "inkwell/server/pkg/grpc/workspace"
 )
 
@@ -165,8 +166,34 @@ func (h *WorkspaceHandler) UpdateOrganization(w http.ResponseWriter, r *http.Req
 	}.ServeHTTP(w, r)
 }
 
-// DeleteOrganization permanently removes an organization. Owner only (the
-// service re-checks ownership defensively).
+// TransferOrganization makes another member the owner. Owner only.
+func (h *WorkspaceHandler) TransferOrganization(w http.ResponseWriter, r *http.Request) {
+	type transferBody struct {
+		UserID string `json:"user_id"`
+	}
+	handlers.Endpoint[transferBody, workspacepb.Organization]{
+		Method: http.MethodPost,
+		Auth:   true,
+		Decode: jsonBodyOrInvalid[transferBody],
+		Handle: func(r *http.Request, userID string, body *transferBody) (*workspacepb.Organization, error) {
+			orgID := chi.URLParam(r, "orgId")
+			if err := h.requireOrgRole(r.Context(), orgID, userID, roleOwner); err != nil {
+				return nil, err
+			}
+			resp, err := h.client.TransferOrganization(r.Context(), &workspacepb.TransferOrganizationRequest{
+				OrgId: orgID, UserId: userID, NewOwnerId: body.UserID,
+			})
+			if err != nil {
+				return nil, err
+			}
+			return resp.Organization, nil
+		},
+	}.ServeHTTP(w, r)
+}
+
+// DeleteOrganization permanently removes an organization and its projects. The
+// projects go first: once the org is gone nobody could reach what was left.
+// Owner only (the service re-checks ownership defensively).
 func (h *WorkspaceHandler) DeleteOrganization(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, struct{}]{
 		Method:        http.MethodDelete,
@@ -176,6 +203,9 @@ func (h *WorkspaceHandler) DeleteOrganization(w http.ResponseWriter, r *http.Req
 		Handle: func(r *http.Request, userID string, _ *struct{}) (*struct{}, error) {
 			orgID := chi.URLParam(r, "orgId")
 			if err := h.requireOrgRole(r.Context(), orgID, userID, roleOwner); err != nil {
+				return nil, err
+			}
+			if _, err := h.scriptsClient.DeleteOrgProjects(r.Context(), &scriptspb.DeleteOrgProjectsRequest{OrgId: orgID}); err != nil {
 				return nil, err
 			}
 			if _, err := h.client.DeleteOrganization(r.Context(), &workspacepb.DeleteOrganizationRequest{

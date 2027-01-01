@@ -30,6 +30,8 @@ export const organizations: OrganizationStorage = {
     apiClient<Organization>("organizations", { method: "POST", body: input }),
   update: (orgId, patch) =>
     apiClient<Organization>(`organizations/${orgId}`, { method: "PATCH", body: patch }),
+  transfer: (orgId, userId) =>
+    apiClient<Organization>(`organizations/${orgId}/transfer`, { method: "POST", body: { user_id: userId } }),
   delete: async (orgId) => {
     await apiClient<void>(`organizations/${orgId}`, { method: "DELETE" })
   },

@@ -39,6 +39,7 @@ const (
 	WorkspaceService_GetOrganization_FullMethodName          = "/workspace.WorkspaceService/GetOrganization"
 	WorkspaceService_ListOrganizationsForUser_FullMethodName = "/workspace.WorkspaceService/ListOrganizationsForUser"
 	WorkspaceService_UpdateOrganization_FullMethodName       = "/workspace.WorkspaceService/UpdateOrganization"
+	WorkspaceService_TransferOrganization_FullMethodName     = "/workspace.WorkspaceService/TransferOrganization"
 	WorkspaceService_DeleteOrganization_FullMethodName       = "/workspace.WorkspaceService/DeleteOrganization"
 	WorkspaceService_AddOrgMember_FullMethodName             = "/workspace.WorkspaceService/AddOrgMember"
 	WorkspaceService_GetOrgMember_FullMethodName             = "/workspace.WorkspaceService/GetOrgMember"
@@ -82,6 +83,9 @@ type WorkspaceServiceClient interface {
 	GetOrganization(ctx context.Context, in *GetOrganizationRequest, opts ...grpc.CallOption) (*GetOrganizationResponse, error)
 	ListOrganizationsForUser(ctx context.Context, in *ListOrganizationsForUserRequest, opts ...grpc.CallOption) (*ListOrganizationsForUserResponse, error)
 	UpdateOrganization(ctx context.Context, in *UpdateOrganizationRequest, opts ...grpc.CallOption) (*UpdateOrganizationResponse, error)
+	// TransferOrganization makes another member the owner. The old owner stays on
+	// as an admin, so they can then be removed like anyone else.
+	TransferOrganization(ctx context.Context, in *TransferOrganizationRequest, opts ...grpc.CallOption) (*TransferOrganizationResponse, error)
 	DeleteOrganization(ctx context.Context, in *DeleteOrganizationRequest, opts ...grpc.CallOption) (*DeleteOrganizationResponse, error)
 	// Organization members
 	AddOrgMember(ctx context.Context, in *AddOrgMemberRequest, opts ...grpc.CallOption) (*AddOrgMemberResponse, error)
@@ -305,6 +309,16 @@ func (c *workspaceServiceClient) UpdateOrganization(ctx context.Context, in *Upd
 	return out, nil
 }
 
+func (c *workspaceServiceClient) TransferOrganization(ctx context.Context, in *TransferOrganizationRequest, opts ...grpc.CallOption) (*TransferOrganizationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TransferOrganizationResponse)
+	err := c.cc.Invoke(ctx, WorkspaceService_TransferOrganization_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *workspaceServiceClient) DeleteOrganization(ctx context.Context, in *DeleteOrganizationRequest, opts ...grpc.CallOption) (*DeleteOrganizationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteOrganizationResponse)
@@ -445,6 +459,9 @@ type WorkspaceServiceServer interface {
 	GetOrganization(context.Context, *GetOrganizationRequest) (*GetOrganizationResponse, error)
 	ListOrganizationsForUser(context.Context, *ListOrganizationsForUserRequest) (*ListOrganizationsForUserResponse, error)
 	UpdateOrganization(context.Context, *UpdateOrganizationRequest) (*UpdateOrganizationResponse, error)
+	// TransferOrganization makes another member the owner. The old owner stays on
+	// as an admin, so they can then be removed like anyone else.
+	TransferOrganization(context.Context, *TransferOrganizationRequest) (*TransferOrganizationResponse, error)
 	DeleteOrganization(context.Context, *DeleteOrganizationRequest) (*DeleteOrganizationResponse, error)
 	// Organization members
 	AddOrgMember(context.Context, *AddOrgMemberRequest) (*AddOrgMemberResponse, error)
@@ -527,6 +544,9 @@ func (UnimplementedWorkspaceServiceServer) ListOrganizationsForUser(context.Cont
 }
 func (UnimplementedWorkspaceServiceServer) UpdateOrganization(context.Context, *UpdateOrganizationRequest) (*UpdateOrganizationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateOrganization not implemented")
+}
+func (UnimplementedWorkspaceServiceServer) TransferOrganization(context.Context, *TransferOrganizationRequest) (*TransferOrganizationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TransferOrganization not implemented")
 }
 func (UnimplementedWorkspaceServiceServer) DeleteOrganization(context.Context, *DeleteOrganizationRequest) (*DeleteOrganizationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteOrganization not implemented")
@@ -942,6 +962,24 @@ func _WorkspaceService_UpdateOrganization_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkspaceService_TransferOrganization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TransferOrganizationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkspaceServiceServer).TransferOrganization(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkspaceService_TransferOrganization_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkspaceServiceServer).TransferOrganization(ctx, req.(*TransferOrganizationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _WorkspaceService_DeleteOrganization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteOrganizationRequest)
 	if err := dec(in); err != nil {
@@ -1226,6 +1264,10 @@ var WorkspaceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateOrganization",
 			Handler:    _WorkspaceService_UpdateOrganization_Handler,
+		},
+		{
+			MethodName: "TransferOrganization",
+			Handler:    _WorkspaceService_TransferOrganization_Handler,
 		},
 		{
 			MethodName: "DeleteOrganization",

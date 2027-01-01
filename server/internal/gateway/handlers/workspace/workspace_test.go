@@ -16,6 +16,7 @@ import (
 	"inkwell/server/internal/gateway/apierror"
 	"inkwell/server/internal/gateway/contextx"
 	billingpb "inkwell/server/pkg/grpc/billing"
+	scriptspb "inkwell/server/pkg/grpc/scripts"
 	workspacepb "inkwell/server/pkg/grpc/workspace"
 )
 
@@ -190,6 +191,63 @@ func TestOldOrgWorkspacesLeavePurchasedSeatsAlone(t *testing.T) {
 	}
 	if len(billing.synced) != 0 {
 		t.Errorf("seats changed to %v, want no change", billing.synced)
+	}
+}
+
+// ownedOrg records the order an org and its projects are deleted in.
+type ownedOrg struct {
+	workspacepb.WorkspaceServiceClient
+	scriptspb.ScriptsServiceClient
+	projectsErr error
+	calls       []string
+}
+
+func (o *ownedOrg) GetOrgMember(_ context.Context, in *workspacepb.GetOrgMemberRequest, _ ...grpc.CallOption) (*workspacepb.GetOrgMemberResponse, error) {
+	return &workspacepb.GetOrgMemberResponse{Member: &workspacepb.OrgMember{Role: in.GetUserId()}}, nil
+}
+
+func (o *ownedOrg) TransferOrganization(context.Context, *workspacepb.TransferOrganizationRequest, ...grpc.CallOption) (*workspacepb.TransferOrganizationResponse, error) {
+	o.calls = append(o.calls, "transfer")
+	return &workspacepb.TransferOrganizationResponse{Organization: &workspacepb.Organization{}}, nil
+}
+
+func (o *ownedOrg) DeleteOrganization(context.Context, *workspacepb.DeleteOrganizationRequest, ...grpc.CallOption) (*workspacepb.DeleteOrganizationResponse, error) {
+	o.calls = append(o.calls, "org")
+	return &workspacepb.DeleteOrganizationResponse{}, nil
+}
+
+func (o *ownedOrg) DeleteOrgProjects(context.Context, *scriptspb.DeleteOrgProjectsRequest, ...grpc.CallOption) (*scriptspb.DeleteOrgProjectsResponse, error) {
+	o.calls = append(o.calls, "projects")
+	return &scriptspb.DeleteOrgProjectsResponse{}, o.projectsErr
+}
+
+func TestDeletingAndTransferringAnOrg(t *testing.T) {
+	down := status.Error(codes.Unavailable, "down")
+	for name, tc := range map[string]struct {
+		role        string
+		transfer    bool
+		projectsErr error
+		want        []string
+	}{
+		"owner deletes, projects first":      {role: "owner", want: []string{"projects", "org"}},
+		"org stays if its projects can't go": {role: "owner", projectsErr: down, want: []string{"projects"}},
+		"admin can't delete":                 {role: "admin"},
+		"owner transfers":                    {role: "owner", transfer: true, want: []string{"transfer"}},
+		"admin can't transfer":               {role: "admin", transfer: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			org := &ownedOrg{projectsErr: tc.projectsErr}
+			h := &WorkspaceHandler{client: org, scriptsClient: org}
+			method, handle := http.MethodDelete, h.DeleteOrganization
+			if tc.transfer {
+				method, handle = http.MethodPost, h.TransferOrganization
+			}
+			r := httptest.NewRequest(method, "/", strings.NewReader(`{"user_id":"new"}`))
+			handle(httptest.NewRecorder(), r.WithContext(contextx.WithUserID(r.Context(), tc.role)))
+			if !slices.Equal(org.calls, tc.want) {
+				t.Errorf("calls = %v, want %v", org.calls, tc.want)
+			}
+		})
 	}
 }
 

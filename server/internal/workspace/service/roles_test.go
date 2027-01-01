@@ -40,6 +40,19 @@ func (r *roleRepo) GetMember(context.Context, uuid.UUID, uuid.UUID) (*domain.Wor
 	return &domain.WorkspaceMember{}, nil
 }
 
+// Only the owner can give the org away, and not to themselves.
+func TestTransferNeedsTheOwner(t *testing.T) {
+	ctx, id, member := context.Background(), uuid.New(), uuid.New()
+	repo := &roleRepo{owner: uuid.New()} // has no TransferOrganization: reaching it panics
+	s := &workspaceService{repo: repo}
+	if _, err := s.TransferOrganization(ctx, id, member, uuid.New()); !errors.Is(err, domain.ErrNotOwner) {
+		t.Errorf("by a member: err = %v, want ErrNotOwner", err)
+	}
+	if _, err := s.TransferOrganization(ctx, id, repo.owner, repo.owner); !errors.Is(err, domain.ErrAlreadyOwner) {
+		t.Errorf("to themselves: err = %v, want ErrAlreadyOwner", err)
+	}
+}
+
 // An admin may change roles, so the roles themselves need limits: nobody can be
 // made owner, who controls billing, and the owner can't be demoted.
 func TestRoleChangesCannotTouchOwnership(t *testing.T) {

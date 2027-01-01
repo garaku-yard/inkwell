@@ -8,7 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
+
 	"inkwell/server/internal/workspace/domain"
+	"inkwell/server/pkg/outbox"
 )
 
 // ─── Organizations ─────────────────────────────────────────────────────────────
@@ -79,6 +81,36 @@ func (r *postgresWorkspaceRepository) UpdateOrganization(ctx context.Context, o 
 		o.Name, o.AvatarURL, o.Description, o.UpdatedAt, o.ID,
 	)
 	return err
+}
+
+// TransferOrganization swaps the owner and their member roles together. It also
+// clears the unpaid clock: the new owner has had no warning that the org could be
+// deleted.
+func (r *postgresWorkspaceRepository) TransferOrganization(ctx context.Context, orgID, from, to uuid.UUID) error {
+	return outbox.RunInTx(ctx, r.db, func(tx *sql.Tx) error {
+		for _, step := range []struct {
+			query   string
+			args    []any
+			missing error
+		}{
+			{`UPDATE organizations SET owner_id = $1, updated_at = NOW(),
+			         unpaid_since = NULL, first_warning_at = NULL, final_warning_at = NULL
+			  WHERE id = $2 AND owner_id = $3`, []any{to, orgID, from}, domain.ErrNotOwner},
+			{`UPDATE org_members SET role = 'owner' WHERE org_id = $1 AND user_id = $2`, []any{orgID, to}, domain.ErrMemberNotFound},
+			{`UPDATE org_members SET role = 'admin' WHERE org_id = $1 AND user_id = $2`, []any{orgID, from}, domain.ErrMemberNotFound},
+		} {
+			res, err := tx.ExecContext(ctx, step.query, step.args...)
+			if err != nil {
+				return fmt.Errorf("transfer organization: %w", err)
+			}
+			if n, err := res.RowsAffected(); err != nil {
+				return err
+			} else if n == 0 {
+				return step.missing
+			}
+		}
+		return nil
+	})
 }
 
 func (r *postgresWorkspaceRepository) DeleteOrganization(ctx context.Context, id uuid.UUID) error {

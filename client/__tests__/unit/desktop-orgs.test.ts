@@ -17,6 +17,7 @@ vi.mock("@/lib/storage/remote/organizations", () => ({
     invite: vi.fn(async () => ({ invite_token: "tok" })),
     updateMemberRole: vi.fn(async () => ({ id: "member-1" })),
     removeMember: vi.fn(async () => undefined),
+    transfer: vi.fn(async () => undefined),
     acceptInvite: vi.fn(async () => ({ id: "org-1" })),
     declineInvite: vi.fn(async () => undefined),
     listIncomingInvites: vi.fn(async () => [{ token: "tok" }]),
@@ -87,11 +88,13 @@ describe("desktop organizations binding (ADR 0023, amended by 0026)", () => {
       await expect(organizations.setSeats("org-1", 5)).rejects.toThrow(/lives on this device/)
       await expect(organizations.updateMemberRole("org-1", "u2", "editor")).rejects.toThrow(/lives on this device/)
       await expect(organizations.removeMember("org-1", "u2")).rejects.toThrow(/lives on this device/)
+      await expect(organizations.transfer("org-1", "u2")).rejects.toThrow(/lives on this device/)
 
       expect(gateway.invite).not.toHaveBeenCalled()
       expect(gateway.setSeats).not.toHaveBeenCalled()
       expect(gateway.updateMemberRole).not.toHaveBeenCalled()
       expect(gateway.removeMember).not.toHaveBeenCalled()
+      expect(gateway.transfer).not.toHaveBeenCalled()
     })
   })
 

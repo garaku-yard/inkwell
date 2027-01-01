@@ -203,6 +203,10 @@ export const organizations: OrganizationStorage = {
     if (await isLocal(orgId)) throw new StorageError(LOCAL_ORG_IS_SOLO)
     return gatewayOrganizations.invite(orgId, target, role)
   },
+  transfer: async (orgId, userId) => {
+    if (await isLocal(orgId)) throw new StorageError(LOCAL_ORG_IS_SOLO)
+    return gatewayOrganizations.transfer(orgId, userId)
+  },
   updateMemberRole: async (orgId, userId, role) => {
     if (await isLocal(orgId)) throw new StorageError(LOCAL_ORG_IS_SOLO)
     return gatewayOrganizations.updateMemberRole(orgId, userId, role)

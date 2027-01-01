@@ -269,6 +269,16 @@ message UpdateOrganizationResponse {
   Organization organization = 1;
 }
 
+message TransferOrganizationRequest {
+  string org_id       = 1;
+  string user_id      = 2; // must be owner
+  string new_owner_id = 3; // must already be a member
+}
+
+message TransferOrganizationResponse {
+  Organization organization = 1;
+}
+
 message DeleteOrganizationRequest {
   string org_id  = 1;
   string user_id = 2; // must be owner
@@ -417,6 +427,9 @@ service WorkspaceService {
   rpc GetOrganization(GetOrganizationRequest) returns (GetOrganizationResponse);
   rpc ListOrganizationsForUser(ListOrganizationsForUserRequest) returns (ListOrganizationsForUserResponse);
   rpc UpdateOrganization(UpdateOrganizationRequest) returns (UpdateOrganizationResponse);
+  // TransferOrganization makes another member the owner. The old owner stays on
+  // as an admin, so they can then be removed like anyone else.
+  rpc TransferOrganization(TransferOrganizationRequest) returns (TransferOrganizationResponse);
   rpc DeleteOrganization(DeleteOrganizationRequest) returns (DeleteOrganizationResponse);
 
   // Organization members

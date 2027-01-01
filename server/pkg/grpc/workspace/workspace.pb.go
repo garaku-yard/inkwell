@@ -2499,6 +2499,110 @@ func (x *UpdateOrganizationResponse) GetOrganization() *Organization {
 	return nil
 }
 
+type TransferOrganizationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`               // must be owner
+	NewOwnerId    string                 `protobuf:"bytes,3,opt,name=new_owner_id,json=newOwnerId,proto3" json:"new_owner_id,omitempty"` // must already be a member
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferOrganizationRequest) Reset() {
+	*x = TransferOrganizationRequest{}
+	mi := &file_workspace_workspace_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferOrganizationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferOrganizationRequest) ProtoMessage() {}
+
+func (x *TransferOrganizationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_workspace_workspace_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferOrganizationRequest.ProtoReflect.Descriptor instead.
+func (*TransferOrganizationRequest) Descriptor() ([]byte, []int) {
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *TransferOrganizationRequest) GetOrgId() string {
+	if x != nil {
+		return x.OrgId
+	}
+	return ""
+}
+
+func (x *TransferOrganizationRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *TransferOrganizationRequest) GetNewOwnerId() string {
+	if x != nil {
+		return x.NewOwnerId
+	}
+	return ""
+}
+
+type TransferOrganizationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Organization  *Organization          `protobuf:"bytes,1,opt,name=organization,proto3" json:"organization,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferOrganizationResponse) Reset() {
+	*x = TransferOrganizationResponse{}
+	mi := &file_workspace_workspace_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferOrganizationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferOrganizationResponse) ProtoMessage() {}
+
+func (x *TransferOrganizationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_workspace_workspace_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferOrganizationResponse.ProtoReflect.Descriptor instead.
+func (*TransferOrganizationResponse) Descriptor() ([]byte, []int) {
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *TransferOrganizationResponse) GetOrganization() *Organization {
+	if x != nil {
+		return x.Organization
+	}
+	return nil
+}
+
 type DeleteOrganizationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
@@ -2509,7 +2613,7 @@ type DeleteOrganizationRequest struct {
 
 func (x *DeleteOrganizationRequest) Reset() {
 	*x = DeleteOrganizationRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[45]
+	mi := &file_workspace_workspace_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2521,7 +2625,7 @@ func (x *DeleteOrganizationRequest) String() string {
 func (*DeleteOrganizationRequest) ProtoMessage() {}
 
 func (x *DeleteOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[45]
+	mi := &file_workspace_workspace_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2534,7 +2638,7 @@ func (x *DeleteOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{45}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *DeleteOrganizationRequest) GetOrgId() string {
@@ -2560,7 +2664,7 @@ type DeleteOrganizationResponse struct {
 
 func (x *DeleteOrganizationResponse) Reset() {
 	*x = DeleteOrganizationResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[46]
+	mi := &file_workspace_workspace_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2572,7 +2676,7 @@ func (x *DeleteOrganizationResponse) String() string {
 func (*DeleteOrganizationResponse) ProtoMessage() {}
 
 func (x *DeleteOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[46]
+	mi := &file_workspace_workspace_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2585,7 +2689,7 @@ func (x *DeleteOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*DeleteOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{46}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *DeleteOrganizationResponse) GetSuccess() bool {
@@ -2607,7 +2711,7 @@ type AddOrgMemberRequest struct {
 
 func (x *AddOrgMemberRequest) Reset() {
 	*x = AddOrgMemberRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[47]
+	mi := &file_workspace_workspace_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2619,7 +2723,7 @@ func (x *AddOrgMemberRequest) String() string {
 func (*AddOrgMemberRequest) ProtoMessage() {}
 
 func (x *AddOrgMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[47]
+	mi := &file_workspace_workspace_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2632,7 +2736,7 @@ func (x *AddOrgMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddOrgMemberRequest.ProtoReflect.Descriptor instead.
 func (*AddOrgMemberRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{47}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *AddOrgMemberRequest) GetOrgId() string {
@@ -2672,7 +2776,7 @@ type AddOrgMemberResponse struct {
 
 func (x *AddOrgMemberResponse) Reset() {
 	*x = AddOrgMemberResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[48]
+	mi := &file_workspace_workspace_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2684,7 +2788,7 @@ func (x *AddOrgMemberResponse) String() string {
 func (*AddOrgMemberResponse) ProtoMessage() {}
 
 func (x *AddOrgMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[48]
+	mi := &file_workspace_workspace_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2697,7 +2801,7 @@ func (x *AddOrgMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddOrgMemberResponse.ProtoReflect.Descriptor instead.
 func (*AddOrgMemberResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{48}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *AddOrgMemberResponse) GetMember() *OrgMember {
@@ -2717,7 +2821,7 @@ type GetOrgMemberRequest struct {
 
 func (x *GetOrgMemberRequest) Reset() {
 	*x = GetOrgMemberRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[49]
+	mi := &file_workspace_workspace_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2729,7 +2833,7 @@ func (x *GetOrgMemberRequest) String() string {
 func (*GetOrgMemberRequest) ProtoMessage() {}
 
 func (x *GetOrgMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[49]
+	mi := &file_workspace_workspace_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2742,7 +2846,7 @@ func (x *GetOrgMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrgMemberRequest.ProtoReflect.Descriptor instead.
 func (*GetOrgMemberRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{49}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *GetOrgMemberRequest) GetOrgId() string {
@@ -2768,7 +2872,7 @@ type GetOrgMemberResponse struct {
 
 func (x *GetOrgMemberResponse) Reset() {
 	*x = GetOrgMemberResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[50]
+	mi := &file_workspace_workspace_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2780,7 +2884,7 @@ func (x *GetOrgMemberResponse) String() string {
 func (*GetOrgMemberResponse) ProtoMessage() {}
 
 func (x *GetOrgMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[50]
+	mi := &file_workspace_workspace_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2793,7 +2897,7 @@ func (x *GetOrgMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrgMemberResponse.ProtoReflect.Descriptor instead.
 func (*GetOrgMemberResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{50}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetOrgMemberResponse) GetMember() *OrgMember {
@@ -2813,7 +2917,7 @@ type RemoveOrgMemberRequest struct {
 
 func (x *RemoveOrgMemberRequest) Reset() {
 	*x = RemoveOrgMemberRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[51]
+	mi := &file_workspace_workspace_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2825,7 +2929,7 @@ func (x *RemoveOrgMemberRequest) String() string {
 func (*RemoveOrgMemberRequest) ProtoMessage() {}
 
 func (x *RemoveOrgMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[51]
+	mi := &file_workspace_workspace_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2838,7 +2942,7 @@ func (x *RemoveOrgMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveOrgMemberRequest.ProtoReflect.Descriptor instead.
 func (*RemoveOrgMemberRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{51}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *RemoveOrgMemberRequest) GetOrgId() string {
@@ -2864,7 +2968,7 @@ type RemoveOrgMemberResponse struct {
 
 func (x *RemoveOrgMemberResponse) Reset() {
 	*x = RemoveOrgMemberResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[52]
+	mi := &file_workspace_workspace_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2876,7 +2980,7 @@ func (x *RemoveOrgMemberResponse) String() string {
 func (*RemoveOrgMemberResponse) ProtoMessage() {}
 
 func (x *RemoveOrgMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[52]
+	mi := &file_workspace_workspace_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2889,7 +2993,7 @@ func (x *RemoveOrgMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveOrgMemberResponse.ProtoReflect.Descriptor instead.
 func (*RemoveOrgMemberResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{52}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *RemoveOrgMemberResponse) GetSuccess() bool {
@@ -2910,7 +3014,7 @@ type UpdateOrgMemberRoleRequest struct {
 
 func (x *UpdateOrgMemberRoleRequest) Reset() {
 	*x = UpdateOrgMemberRoleRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[53]
+	mi := &file_workspace_workspace_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2922,7 +3026,7 @@ func (x *UpdateOrgMemberRoleRequest) String() string {
 func (*UpdateOrgMemberRoleRequest) ProtoMessage() {}
 
 func (x *UpdateOrgMemberRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[53]
+	mi := &file_workspace_workspace_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2935,7 +3039,7 @@ func (x *UpdateOrgMemberRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOrgMemberRoleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOrgMemberRoleRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{53}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *UpdateOrgMemberRoleRequest) GetOrgId() string {
@@ -2968,7 +3072,7 @@ type UpdateOrgMemberRoleResponse struct {
 
 func (x *UpdateOrgMemberRoleResponse) Reset() {
 	*x = UpdateOrgMemberRoleResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[54]
+	mi := &file_workspace_workspace_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +3084,7 @@ func (x *UpdateOrgMemberRoleResponse) String() string {
 func (*UpdateOrgMemberRoleResponse) ProtoMessage() {}
 
 func (x *UpdateOrgMemberRoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[54]
+	mi := &file_workspace_workspace_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +3097,7 @@ func (x *UpdateOrgMemberRoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOrgMemberRoleResponse.ProtoReflect.Descriptor instead.
 func (*UpdateOrgMemberRoleResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{54}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *UpdateOrgMemberRoleResponse) GetMember() *OrgMember {
@@ -3012,7 +3116,7 @@ type ListOrgMembersRequest struct {
 
 func (x *ListOrgMembersRequest) Reset() {
 	*x = ListOrgMembersRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[55]
+	mi := &file_workspace_workspace_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3024,7 +3128,7 @@ func (x *ListOrgMembersRequest) String() string {
 func (*ListOrgMembersRequest) ProtoMessage() {}
 
 func (x *ListOrgMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[55]
+	mi := &file_workspace_workspace_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3037,7 +3141,7 @@ func (x *ListOrgMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrgMembersRequest.ProtoReflect.Descriptor instead.
 func (*ListOrgMembersRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{55}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ListOrgMembersRequest) GetOrgId() string {
@@ -3056,7 +3160,7 @@ type ListOrgMembersResponse struct {
 
 func (x *ListOrgMembersResponse) Reset() {
 	*x = ListOrgMembersResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[56]
+	mi := &file_workspace_workspace_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3068,7 +3172,7 @@ func (x *ListOrgMembersResponse) String() string {
 func (*ListOrgMembersResponse) ProtoMessage() {}
 
 func (x *ListOrgMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[56]
+	mi := &file_workspace_workspace_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3081,7 +3185,7 @@ func (x *ListOrgMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrgMembersResponse.ProtoReflect.Descriptor instead.
 func (*ListOrgMembersResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{56}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ListOrgMembersResponse) GetMembers() []*OrgMember {
@@ -3100,7 +3204,7 @@ type CountOrgSeatsRequest struct {
 
 func (x *CountOrgSeatsRequest) Reset() {
 	*x = CountOrgSeatsRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[57]
+	mi := &file_workspace_workspace_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3112,7 +3216,7 @@ func (x *CountOrgSeatsRequest) String() string {
 func (*CountOrgSeatsRequest) ProtoMessage() {}
 
 func (x *CountOrgSeatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[57]
+	mi := &file_workspace_workspace_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3125,7 +3229,7 @@ func (x *CountOrgSeatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountOrgSeatsRequest.ProtoReflect.Descriptor instead.
 func (*CountOrgSeatsRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{57}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *CountOrgSeatsRequest) GetOrgId() string {
@@ -3145,7 +3249,7 @@ type CountOrgSeatsResponse struct {
 
 func (x *CountOrgSeatsResponse) Reset() {
 	*x = CountOrgSeatsResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[58]
+	mi := &file_workspace_workspace_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3157,7 +3261,7 @@ func (x *CountOrgSeatsResponse) String() string {
 func (*CountOrgSeatsResponse) ProtoMessage() {}
 
 func (x *CountOrgSeatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[58]
+	mi := &file_workspace_workspace_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3170,7 +3274,7 @@ func (x *CountOrgSeatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountOrgSeatsResponse.ProtoReflect.Descriptor instead.
 func (*CountOrgSeatsResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{58}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *CountOrgSeatsResponse) GetSeats() int32 {
@@ -3201,7 +3305,7 @@ type IncomingOrgInvite struct {
 
 func (x *IncomingOrgInvite) Reset() {
 	*x = IncomingOrgInvite{}
-	mi := &file_workspace_workspace_proto_msgTypes[59]
+	mi := &file_workspace_workspace_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3213,7 +3317,7 @@ func (x *IncomingOrgInvite) String() string {
 func (*IncomingOrgInvite) ProtoMessage() {}
 
 func (x *IncomingOrgInvite) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[59]
+	mi := &file_workspace_workspace_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3226,7 +3330,7 @@ func (x *IncomingOrgInvite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IncomingOrgInvite.ProtoReflect.Descriptor instead.
 func (*IncomingOrgInvite) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{59}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *IncomingOrgInvite) GetToken() string {
@@ -3266,7 +3370,7 @@ type ListIncomingOrgInvitesRequest struct {
 
 func (x *ListIncomingOrgInvitesRequest) Reset() {
 	*x = ListIncomingOrgInvitesRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[60]
+	mi := &file_workspace_workspace_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3278,7 +3382,7 @@ func (x *ListIncomingOrgInvitesRequest) String() string {
 func (*ListIncomingOrgInvitesRequest) ProtoMessage() {}
 
 func (x *ListIncomingOrgInvitesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[60]
+	mi := &file_workspace_workspace_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3291,7 +3395,7 @@ func (x *ListIncomingOrgInvitesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIncomingOrgInvitesRequest.ProtoReflect.Descriptor instead.
 func (*ListIncomingOrgInvitesRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{60}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListIncomingOrgInvitesRequest) GetEmail() string {
@@ -3310,7 +3414,7 @@ type ListIncomingOrgInvitesResponse struct {
 
 func (x *ListIncomingOrgInvitesResponse) Reset() {
 	*x = ListIncomingOrgInvitesResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[61]
+	mi := &file_workspace_workspace_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3322,7 +3426,7 @@ func (x *ListIncomingOrgInvitesResponse) String() string {
 func (*ListIncomingOrgInvitesResponse) ProtoMessage() {}
 
 func (x *ListIncomingOrgInvitesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[61]
+	mi := &file_workspace_workspace_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3335,7 +3439,7 @@ func (x *ListIncomingOrgInvitesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIncomingOrgInvitesResponse.ProtoReflect.Descriptor instead.
 func (*ListIncomingOrgInvitesResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{61}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListIncomingOrgInvitesResponse) GetInvites() []*IncomingOrgInvite {
@@ -3357,7 +3461,7 @@ type InviteOrgMemberRequest struct {
 
 func (x *InviteOrgMemberRequest) Reset() {
 	*x = InviteOrgMemberRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[62]
+	mi := &file_workspace_workspace_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3369,7 +3473,7 @@ func (x *InviteOrgMemberRequest) String() string {
 func (*InviteOrgMemberRequest) ProtoMessage() {}
 
 func (x *InviteOrgMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[62]
+	mi := &file_workspace_workspace_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3382,7 +3486,7 @@ func (x *InviteOrgMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteOrgMemberRequest.ProtoReflect.Descriptor instead.
 func (*InviteOrgMemberRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{62}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *InviteOrgMemberRequest) GetOrgId() string {
@@ -3422,7 +3526,7 @@ type InviteOrgMemberResponse struct {
 
 func (x *InviteOrgMemberResponse) Reset() {
 	*x = InviteOrgMemberResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[63]
+	mi := &file_workspace_workspace_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3434,7 +3538,7 @@ func (x *InviteOrgMemberResponse) String() string {
 func (*InviteOrgMemberResponse) ProtoMessage() {}
 
 func (x *InviteOrgMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[63]
+	mi := &file_workspace_workspace_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3447,7 +3551,7 @@ func (x *InviteOrgMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteOrgMemberResponse.ProtoReflect.Descriptor instead.
 func (*InviteOrgMemberResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{63}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *InviteOrgMemberResponse) GetInviteToken() string {
@@ -3467,7 +3571,7 @@ type AcceptOrgInviteRequest struct {
 
 func (x *AcceptOrgInviteRequest) Reset() {
 	*x = AcceptOrgInviteRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[64]
+	mi := &file_workspace_workspace_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3479,7 +3583,7 @@ func (x *AcceptOrgInviteRequest) String() string {
 func (*AcceptOrgInviteRequest) ProtoMessage() {}
 
 func (x *AcceptOrgInviteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[64]
+	mi := &file_workspace_workspace_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3492,7 +3596,7 @@ func (x *AcceptOrgInviteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptOrgInviteRequest.ProtoReflect.Descriptor instead.
 func (*AcceptOrgInviteRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{64}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *AcceptOrgInviteRequest) GetToken() string {
@@ -3518,7 +3622,7 @@ type AcceptOrgInviteResponse struct {
 
 func (x *AcceptOrgInviteResponse) Reset() {
 	*x = AcceptOrgInviteResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[65]
+	mi := &file_workspace_workspace_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3530,7 +3634,7 @@ func (x *AcceptOrgInviteResponse) String() string {
 func (*AcceptOrgInviteResponse) ProtoMessage() {}
 
 func (x *AcceptOrgInviteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[65]
+	mi := &file_workspace_workspace_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3543,7 +3647,7 @@ func (x *AcceptOrgInviteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptOrgInviteResponse.ProtoReflect.Descriptor instead.
 func (*AcceptOrgInviteResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{65}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *AcceptOrgInviteResponse) GetOrganization() *Organization {
@@ -3562,7 +3666,7 @@ type DeclineOrgInviteRequest struct {
 
 func (x *DeclineOrgInviteRequest) Reset() {
 	*x = DeclineOrgInviteRequest{}
-	mi := &file_workspace_workspace_proto_msgTypes[66]
+	mi := &file_workspace_workspace_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3574,7 +3678,7 @@ func (x *DeclineOrgInviteRequest) String() string {
 func (*DeclineOrgInviteRequest) ProtoMessage() {}
 
 func (x *DeclineOrgInviteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[66]
+	mi := &file_workspace_workspace_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3587,7 +3691,7 @@ func (x *DeclineOrgInviteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclineOrgInviteRequest.ProtoReflect.Descriptor instead.
 func (*DeclineOrgInviteRequest) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{66}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *DeclineOrgInviteRequest) GetToken() string {
@@ -3606,7 +3710,7 @@ type DeclineOrgInviteResponse struct {
 
 func (x *DeclineOrgInviteResponse) Reset() {
 	*x = DeclineOrgInviteResponse{}
-	mi := &file_workspace_workspace_proto_msgTypes[67]
+	mi := &file_workspace_workspace_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3618,7 +3722,7 @@ func (x *DeclineOrgInviteResponse) String() string {
 func (*DeclineOrgInviteResponse) ProtoMessage() {}
 
 func (x *DeclineOrgInviteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_workspace_workspace_proto_msgTypes[67]
+	mi := &file_workspace_workspace_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3631,7 +3735,7 @@ func (x *DeclineOrgInviteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclineOrgInviteResponse.ProtoReflect.Descriptor instead.
 func (*DeclineOrgInviteResponse) Descriptor() ([]byte, []int) {
-	return file_workspace_workspace_proto_rawDescGZIP(), []int{67}
+	return file_workspace_workspace_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *DeclineOrgInviteResponse) GetSuccess() bool {
@@ -3826,6 +3930,13 @@ const file_workspace_workspace_proto_rawDesc = "" +
 	"\f_descriptionB\r\n" +
 	"\v_avatar_url\"Y\n" +
 	"\x1aUpdateOrganizationResponse\x12;\n" +
+	"\forganization\x18\x01 \x01(\v2\x17.workspace.OrganizationR\forganization\"o\n" +
+	"\x1bTransferOrganizationRequest\x12\x15\n" +
+	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12 \n" +
+	"\fnew_owner_id\x18\x03 \x01(\tR\n" +
+	"newOwnerId\"[\n" +
+	"\x1cTransferOrganizationResponse\x12;\n" +
 	"\forganization\x18\x01 \x01(\v2\x17.workspace.OrganizationR\forganization\"K\n" +
 	"\x19DeleteOrganizationRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x17\n" +
@@ -3890,7 +4001,7 @@ const file_workspace_workspace_proto_rawDesc = "" +
 	"\x17DeclineOrgInviteRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"4\n" +
 	"\x18DeclineOrgInviteResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\x99\x16\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\x82\x17\n" +
 	"\x10WorkspaceService\x12U\n" +
 	"\x0eListCategories\x12 .workspace.ListCategoriesRequest\x1a!.workspace.ListCategoriesResponse\x12s\n" +
 	"\x18CreatePersonalWorkspaces\x12*.workspace.CreatePersonalWorkspacesRequest\x1a+.workspace.CreatePersonalWorkspacesResponse\x12a\n" +
@@ -3911,7 +4022,8 @@ const file_workspace_workspace_proto_rawDesc = "" +
 	"\x12CreateOrganization\x12$.workspace.CreateOrganizationRequest\x1a%.workspace.CreateOrganizationResponse\x12X\n" +
 	"\x0fGetOrganization\x12!.workspace.GetOrganizationRequest\x1a\".workspace.GetOrganizationResponse\x12s\n" +
 	"\x18ListOrganizationsForUser\x12*.workspace.ListOrganizationsForUserRequest\x1a+.workspace.ListOrganizationsForUserResponse\x12a\n" +
-	"\x12UpdateOrganization\x12$.workspace.UpdateOrganizationRequest\x1a%.workspace.UpdateOrganizationResponse\x12a\n" +
+	"\x12UpdateOrganization\x12$.workspace.UpdateOrganizationRequest\x1a%.workspace.UpdateOrganizationResponse\x12g\n" +
+	"\x14TransferOrganization\x12&.workspace.TransferOrganizationRequest\x1a'.workspace.TransferOrganizationResponse\x12a\n" +
 	"\x12DeleteOrganization\x12$.workspace.DeleteOrganizationRequest\x1a%.workspace.DeleteOrganizationResponse\x12O\n" +
 	"\fAddOrgMember\x12\x1e.workspace.AddOrgMemberRequest\x1a\x1f.workspace.AddOrgMemberResponse\x12O\n" +
 	"\fGetOrgMember\x12\x1e.workspace.GetOrgMemberRequest\x1a\x1f.workspace.GetOrgMemberResponse\x12X\n" +
@@ -3936,7 +4048,7 @@ func file_workspace_workspace_proto_rawDescGZIP() []byte {
 	return file_workspace_workspace_proto_rawDescData
 }
 
-var file_workspace_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 68)
+var file_workspace_workspace_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_workspace_workspace_proto_goTypes = []any{
 	(*Category)(nil),                         // 0: workspace.Category
 	(*Workspace)(nil),                        // 1: workspace.Workspace
@@ -3983,41 +4095,43 @@ var file_workspace_workspace_proto_goTypes = []any{
 	(*ListOrganizationsForUserResponse)(nil), // 42: workspace.ListOrganizationsForUserResponse
 	(*UpdateOrganizationRequest)(nil),        // 43: workspace.UpdateOrganizationRequest
 	(*UpdateOrganizationResponse)(nil),       // 44: workspace.UpdateOrganizationResponse
-	(*DeleteOrganizationRequest)(nil),        // 45: workspace.DeleteOrganizationRequest
-	(*DeleteOrganizationResponse)(nil),       // 46: workspace.DeleteOrganizationResponse
-	(*AddOrgMemberRequest)(nil),              // 47: workspace.AddOrgMemberRequest
-	(*AddOrgMemberResponse)(nil),             // 48: workspace.AddOrgMemberResponse
-	(*GetOrgMemberRequest)(nil),              // 49: workspace.GetOrgMemberRequest
-	(*GetOrgMemberResponse)(nil),             // 50: workspace.GetOrgMemberResponse
-	(*RemoveOrgMemberRequest)(nil),           // 51: workspace.RemoveOrgMemberRequest
-	(*RemoveOrgMemberResponse)(nil),          // 52: workspace.RemoveOrgMemberResponse
-	(*UpdateOrgMemberRoleRequest)(nil),       // 53: workspace.UpdateOrgMemberRoleRequest
-	(*UpdateOrgMemberRoleResponse)(nil),      // 54: workspace.UpdateOrgMemberRoleResponse
-	(*ListOrgMembersRequest)(nil),            // 55: workspace.ListOrgMembersRequest
-	(*ListOrgMembersResponse)(nil),           // 56: workspace.ListOrgMembersResponse
-	(*CountOrgSeatsRequest)(nil),             // 57: workspace.CountOrgSeatsRequest
-	(*CountOrgSeatsResponse)(nil),            // 58: workspace.CountOrgSeatsResponse
-	(*IncomingOrgInvite)(nil),                // 59: workspace.IncomingOrgInvite
-	(*ListIncomingOrgInvitesRequest)(nil),    // 60: workspace.ListIncomingOrgInvitesRequest
-	(*ListIncomingOrgInvitesResponse)(nil),   // 61: workspace.ListIncomingOrgInvitesResponse
-	(*InviteOrgMemberRequest)(nil),           // 62: workspace.InviteOrgMemberRequest
-	(*InviteOrgMemberResponse)(nil),          // 63: workspace.InviteOrgMemberResponse
-	(*AcceptOrgInviteRequest)(nil),           // 64: workspace.AcceptOrgInviteRequest
-	(*AcceptOrgInviteResponse)(nil),          // 65: workspace.AcceptOrgInviteResponse
-	(*DeclineOrgInviteRequest)(nil),          // 66: workspace.DeclineOrgInviteRequest
-	(*DeclineOrgInviteResponse)(nil),         // 67: workspace.DeclineOrgInviteResponse
-	(*common.Timestamp)(nil),                 // 68: common.Timestamp
+	(*TransferOrganizationRequest)(nil),      // 45: workspace.TransferOrganizationRequest
+	(*TransferOrganizationResponse)(nil),     // 46: workspace.TransferOrganizationResponse
+	(*DeleteOrganizationRequest)(nil),        // 47: workspace.DeleteOrganizationRequest
+	(*DeleteOrganizationResponse)(nil),       // 48: workspace.DeleteOrganizationResponse
+	(*AddOrgMemberRequest)(nil),              // 49: workspace.AddOrgMemberRequest
+	(*AddOrgMemberResponse)(nil),             // 50: workspace.AddOrgMemberResponse
+	(*GetOrgMemberRequest)(nil),              // 51: workspace.GetOrgMemberRequest
+	(*GetOrgMemberResponse)(nil),             // 52: workspace.GetOrgMemberResponse
+	(*RemoveOrgMemberRequest)(nil),           // 53: workspace.RemoveOrgMemberRequest
+	(*RemoveOrgMemberResponse)(nil),          // 54: workspace.RemoveOrgMemberResponse
+	(*UpdateOrgMemberRoleRequest)(nil),       // 55: workspace.UpdateOrgMemberRoleRequest
+	(*UpdateOrgMemberRoleResponse)(nil),      // 56: workspace.UpdateOrgMemberRoleResponse
+	(*ListOrgMembersRequest)(nil),            // 57: workspace.ListOrgMembersRequest
+	(*ListOrgMembersResponse)(nil),           // 58: workspace.ListOrgMembersResponse
+	(*CountOrgSeatsRequest)(nil),             // 59: workspace.CountOrgSeatsRequest
+	(*CountOrgSeatsResponse)(nil),            // 60: workspace.CountOrgSeatsResponse
+	(*IncomingOrgInvite)(nil),                // 61: workspace.IncomingOrgInvite
+	(*ListIncomingOrgInvitesRequest)(nil),    // 62: workspace.ListIncomingOrgInvitesRequest
+	(*ListIncomingOrgInvitesResponse)(nil),   // 63: workspace.ListIncomingOrgInvitesResponse
+	(*InviteOrgMemberRequest)(nil),           // 64: workspace.InviteOrgMemberRequest
+	(*InviteOrgMemberResponse)(nil),          // 65: workspace.InviteOrgMemberResponse
+	(*AcceptOrgInviteRequest)(nil),           // 66: workspace.AcceptOrgInviteRequest
+	(*AcceptOrgInviteResponse)(nil),          // 67: workspace.AcceptOrgInviteResponse
+	(*DeclineOrgInviteRequest)(nil),          // 68: workspace.DeclineOrgInviteRequest
+	(*DeclineOrgInviteResponse)(nil),         // 69: workspace.DeclineOrgInviteResponse
+	(*common.Timestamp)(nil),                 // 70: common.Timestamp
 }
 var file_workspace_workspace_proto_depIdxs = []int32{
 	0,  // 0: workspace.Workspace.categories:type_name -> workspace.Category
-	68, // 1: workspace.Workspace.created_at:type_name -> common.Timestamp
-	68, // 2: workspace.Workspace.updated_at:type_name -> common.Timestamp
-	68, // 3: workspace.WorkspaceMember.joined_at:type_name -> common.Timestamp
-	68, // 4: workspace.WorkspaceMember.created_at:type_name -> common.Timestamp
-	68, // 5: workspace.Organization.created_at:type_name -> common.Timestamp
-	68, // 6: workspace.Organization.updated_at:type_name -> common.Timestamp
-	68, // 7: workspace.OrgMember.joined_at:type_name -> common.Timestamp
-	68, // 8: workspace.OrgMember.created_at:type_name -> common.Timestamp
+	70, // 1: workspace.Workspace.created_at:type_name -> common.Timestamp
+	70, // 2: workspace.Workspace.updated_at:type_name -> common.Timestamp
+	70, // 3: workspace.WorkspaceMember.joined_at:type_name -> common.Timestamp
+	70, // 4: workspace.WorkspaceMember.created_at:type_name -> common.Timestamp
+	70, // 5: workspace.Organization.created_at:type_name -> common.Timestamp
+	70, // 6: workspace.Organization.updated_at:type_name -> common.Timestamp
+	70, // 7: workspace.OrgMember.joined_at:type_name -> common.Timestamp
+	70, // 8: workspace.OrgMember.created_at:type_name -> common.Timestamp
 	0,  // 9: workspace.ListCategoriesResponse.categories:type_name -> workspace.Category
 	1,  // 10: workspace.CreatePersonalWorkspacesResponse.workspaces:type_name -> workspace.Workspace
 	1,  // 11: workspace.CreateOrgWorkspaceResponse.workspace:type_name -> workspace.Workspace
@@ -4035,79 +4149,82 @@ var file_workspace_workspace_proto_depIdxs = []int32{
 	3,  // 23: workspace.GetOrganizationResponse.organization:type_name -> workspace.Organization
 	3,  // 24: workspace.ListOrganizationsForUserResponse.organizations:type_name -> workspace.Organization
 	3,  // 25: workspace.UpdateOrganizationResponse.organization:type_name -> workspace.Organization
-	4,  // 26: workspace.AddOrgMemberResponse.member:type_name -> workspace.OrgMember
-	4,  // 27: workspace.GetOrgMemberResponse.member:type_name -> workspace.OrgMember
-	4,  // 28: workspace.UpdateOrgMemberRoleResponse.member:type_name -> workspace.OrgMember
-	4,  // 29: workspace.ListOrgMembersResponse.members:type_name -> workspace.OrgMember
-	59, // 30: workspace.ListIncomingOrgInvitesResponse.invites:type_name -> workspace.IncomingOrgInvite
-	3,  // 31: workspace.AcceptOrgInviteResponse.organization:type_name -> workspace.Organization
-	5,  // 32: workspace.WorkspaceService.ListCategories:input_type -> workspace.ListCategoriesRequest
-	7,  // 33: workspace.WorkspaceService.CreatePersonalWorkspaces:input_type -> workspace.CreatePersonalWorkspacesRequest
-	9,  // 34: workspace.WorkspaceService.CreateOrgWorkspace:input_type -> workspace.CreateOrgWorkspaceRequest
-	11, // 35: workspace.WorkspaceService.GetWorkspace:input_type -> workspace.GetWorkspaceRequest
-	13, // 36: workspace.WorkspaceService.ListUserWorkspaces:input_type -> workspace.ListUserWorkspacesRequest
-	15, // 37: workspace.WorkspaceService.UpdateWorkspace:input_type -> workspace.UpdateWorkspaceRequest
-	17, // 38: workspace.WorkspaceService.DeleteWorkspace:input_type -> workspace.DeleteWorkspaceRequest
-	19, // 39: workspace.WorkspaceService.EnableCategory:input_type -> workspace.EnableCategoryRequest
-	21, // 40: workspace.WorkspaceService.DisableCategory:input_type -> workspace.DisableCategoryRequest
-	23, // 41: workspace.WorkspaceService.AddMember:input_type -> workspace.AddMemberRequest
-	25, // 42: workspace.WorkspaceService.RemoveMember:input_type -> workspace.RemoveMemberRequest
-	27, // 43: workspace.WorkspaceService.UpdateMemberRole:input_type -> workspace.UpdateMemberRoleRequest
-	29, // 44: workspace.WorkspaceService.ListMembers:input_type -> workspace.ListMembersRequest
-	31, // 45: workspace.WorkspaceService.InviteMember:input_type -> workspace.InviteMemberRequest
-	33, // 46: workspace.WorkspaceService.AcceptInvite:input_type -> workspace.AcceptInviteRequest
-	35, // 47: workspace.WorkspaceService.DeclineInvite:input_type -> workspace.DeclineInviteRequest
-	37, // 48: workspace.WorkspaceService.CreateOrganization:input_type -> workspace.CreateOrganizationRequest
-	39, // 49: workspace.WorkspaceService.GetOrganization:input_type -> workspace.GetOrganizationRequest
-	41, // 50: workspace.WorkspaceService.ListOrganizationsForUser:input_type -> workspace.ListOrganizationsForUserRequest
-	43, // 51: workspace.WorkspaceService.UpdateOrganization:input_type -> workspace.UpdateOrganizationRequest
-	45, // 52: workspace.WorkspaceService.DeleteOrganization:input_type -> workspace.DeleteOrganizationRequest
-	47, // 53: workspace.WorkspaceService.AddOrgMember:input_type -> workspace.AddOrgMemberRequest
-	49, // 54: workspace.WorkspaceService.GetOrgMember:input_type -> workspace.GetOrgMemberRequest
-	51, // 55: workspace.WorkspaceService.RemoveOrgMember:input_type -> workspace.RemoveOrgMemberRequest
-	53, // 56: workspace.WorkspaceService.UpdateOrgMemberRole:input_type -> workspace.UpdateOrgMemberRoleRequest
-	55, // 57: workspace.WorkspaceService.ListOrgMembers:input_type -> workspace.ListOrgMembersRequest
-	57, // 58: workspace.WorkspaceService.CountOrgSeats:input_type -> workspace.CountOrgSeatsRequest
-	62, // 59: workspace.WorkspaceService.InviteOrgMember:input_type -> workspace.InviteOrgMemberRequest
-	64, // 60: workspace.WorkspaceService.AcceptOrgInvite:input_type -> workspace.AcceptOrgInviteRequest
-	66, // 61: workspace.WorkspaceService.DeclineOrgInvite:input_type -> workspace.DeclineOrgInviteRequest
-	60, // 62: workspace.WorkspaceService.ListIncomingOrgInvites:input_type -> workspace.ListIncomingOrgInvitesRequest
-	6,  // 63: workspace.WorkspaceService.ListCategories:output_type -> workspace.ListCategoriesResponse
-	8,  // 64: workspace.WorkspaceService.CreatePersonalWorkspaces:output_type -> workspace.CreatePersonalWorkspacesResponse
-	10, // 65: workspace.WorkspaceService.CreateOrgWorkspace:output_type -> workspace.CreateOrgWorkspaceResponse
-	12, // 66: workspace.WorkspaceService.GetWorkspace:output_type -> workspace.GetWorkspaceResponse
-	14, // 67: workspace.WorkspaceService.ListUserWorkspaces:output_type -> workspace.ListUserWorkspacesResponse
-	16, // 68: workspace.WorkspaceService.UpdateWorkspace:output_type -> workspace.UpdateWorkspaceResponse
-	18, // 69: workspace.WorkspaceService.DeleteWorkspace:output_type -> workspace.DeleteWorkspaceResponse
-	20, // 70: workspace.WorkspaceService.EnableCategory:output_type -> workspace.EnableCategoryResponse
-	22, // 71: workspace.WorkspaceService.DisableCategory:output_type -> workspace.DisableCategoryResponse
-	24, // 72: workspace.WorkspaceService.AddMember:output_type -> workspace.AddMemberResponse
-	26, // 73: workspace.WorkspaceService.RemoveMember:output_type -> workspace.RemoveMemberResponse
-	28, // 74: workspace.WorkspaceService.UpdateMemberRole:output_type -> workspace.UpdateMemberRoleResponse
-	30, // 75: workspace.WorkspaceService.ListMembers:output_type -> workspace.ListMembersResponse
-	32, // 76: workspace.WorkspaceService.InviteMember:output_type -> workspace.InviteMemberResponse
-	34, // 77: workspace.WorkspaceService.AcceptInvite:output_type -> workspace.AcceptInviteResponse
-	36, // 78: workspace.WorkspaceService.DeclineInvite:output_type -> workspace.DeclineInviteResponse
-	38, // 79: workspace.WorkspaceService.CreateOrganization:output_type -> workspace.CreateOrganizationResponse
-	40, // 80: workspace.WorkspaceService.GetOrganization:output_type -> workspace.GetOrganizationResponse
-	42, // 81: workspace.WorkspaceService.ListOrganizationsForUser:output_type -> workspace.ListOrganizationsForUserResponse
-	44, // 82: workspace.WorkspaceService.UpdateOrganization:output_type -> workspace.UpdateOrganizationResponse
-	46, // 83: workspace.WorkspaceService.DeleteOrganization:output_type -> workspace.DeleteOrganizationResponse
-	48, // 84: workspace.WorkspaceService.AddOrgMember:output_type -> workspace.AddOrgMemberResponse
-	50, // 85: workspace.WorkspaceService.GetOrgMember:output_type -> workspace.GetOrgMemberResponse
-	52, // 86: workspace.WorkspaceService.RemoveOrgMember:output_type -> workspace.RemoveOrgMemberResponse
-	54, // 87: workspace.WorkspaceService.UpdateOrgMemberRole:output_type -> workspace.UpdateOrgMemberRoleResponse
-	56, // 88: workspace.WorkspaceService.ListOrgMembers:output_type -> workspace.ListOrgMembersResponse
-	58, // 89: workspace.WorkspaceService.CountOrgSeats:output_type -> workspace.CountOrgSeatsResponse
-	63, // 90: workspace.WorkspaceService.InviteOrgMember:output_type -> workspace.InviteOrgMemberResponse
-	65, // 91: workspace.WorkspaceService.AcceptOrgInvite:output_type -> workspace.AcceptOrgInviteResponse
-	67, // 92: workspace.WorkspaceService.DeclineOrgInvite:output_type -> workspace.DeclineOrgInviteResponse
-	61, // 93: workspace.WorkspaceService.ListIncomingOrgInvites:output_type -> workspace.ListIncomingOrgInvitesResponse
-	63, // [63:94] is the sub-list for method output_type
-	32, // [32:63] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	3,  // 26: workspace.TransferOrganizationResponse.organization:type_name -> workspace.Organization
+	4,  // 27: workspace.AddOrgMemberResponse.member:type_name -> workspace.OrgMember
+	4,  // 28: workspace.GetOrgMemberResponse.member:type_name -> workspace.OrgMember
+	4,  // 29: workspace.UpdateOrgMemberRoleResponse.member:type_name -> workspace.OrgMember
+	4,  // 30: workspace.ListOrgMembersResponse.members:type_name -> workspace.OrgMember
+	61, // 31: workspace.ListIncomingOrgInvitesResponse.invites:type_name -> workspace.IncomingOrgInvite
+	3,  // 32: workspace.AcceptOrgInviteResponse.organization:type_name -> workspace.Organization
+	5,  // 33: workspace.WorkspaceService.ListCategories:input_type -> workspace.ListCategoriesRequest
+	7,  // 34: workspace.WorkspaceService.CreatePersonalWorkspaces:input_type -> workspace.CreatePersonalWorkspacesRequest
+	9,  // 35: workspace.WorkspaceService.CreateOrgWorkspace:input_type -> workspace.CreateOrgWorkspaceRequest
+	11, // 36: workspace.WorkspaceService.GetWorkspace:input_type -> workspace.GetWorkspaceRequest
+	13, // 37: workspace.WorkspaceService.ListUserWorkspaces:input_type -> workspace.ListUserWorkspacesRequest
+	15, // 38: workspace.WorkspaceService.UpdateWorkspace:input_type -> workspace.UpdateWorkspaceRequest
+	17, // 39: workspace.WorkspaceService.DeleteWorkspace:input_type -> workspace.DeleteWorkspaceRequest
+	19, // 40: workspace.WorkspaceService.EnableCategory:input_type -> workspace.EnableCategoryRequest
+	21, // 41: workspace.WorkspaceService.DisableCategory:input_type -> workspace.DisableCategoryRequest
+	23, // 42: workspace.WorkspaceService.AddMember:input_type -> workspace.AddMemberRequest
+	25, // 43: workspace.WorkspaceService.RemoveMember:input_type -> workspace.RemoveMemberRequest
+	27, // 44: workspace.WorkspaceService.UpdateMemberRole:input_type -> workspace.UpdateMemberRoleRequest
+	29, // 45: workspace.WorkspaceService.ListMembers:input_type -> workspace.ListMembersRequest
+	31, // 46: workspace.WorkspaceService.InviteMember:input_type -> workspace.InviteMemberRequest
+	33, // 47: workspace.WorkspaceService.AcceptInvite:input_type -> workspace.AcceptInviteRequest
+	35, // 48: workspace.WorkspaceService.DeclineInvite:input_type -> workspace.DeclineInviteRequest
+	37, // 49: workspace.WorkspaceService.CreateOrganization:input_type -> workspace.CreateOrganizationRequest
+	39, // 50: workspace.WorkspaceService.GetOrganization:input_type -> workspace.GetOrganizationRequest
+	41, // 51: workspace.WorkspaceService.ListOrganizationsForUser:input_type -> workspace.ListOrganizationsForUserRequest
+	43, // 52: workspace.WorkspaceService.UpdateOrganization:input_type -> workspace.UpdateOrganizationRequest
+	45, // 53: workspace.WorkspaceService.TransferOrganization:input_type -> workspace.TransferOrganizationRequest
+	47, // 54: workspace.WorkspaceService.DeleteOrganization:input_type -> workspace.DeleteOrganizationRequest
+	49, // 55: workspace.WorkspaceService.AddOrgMember:input_type -> workspace.AddOrgMemberRequest
+	51, // 56: workspace.WorkspaceService.GetOrgMember:input_type -> workspace.GetOrgMemberRequest
+	53, // 57: workspace.WorkspaceService.RemoveOrgMember:input_type -> workspace.RemoveOrgMemberRequest
+	55, // 58: workspace.WorkspaceService.UpdateOrgMemberRole:input_type -> workspace.UpdateOrgMemberRoleRequest
+	57, // 59: workspace.WorkspaceService.ListOrgMembers:input_type -> workspace.ListOrgMembersRequest
+	59, // 60: workspace.WorkspaceService.CountOrgSeats:input_type -> workspace.CountOrgSeatsRequest
+	64, // 61: workspace.WorkspaceService.InviteOrgMember:input_type -> workspace.InviteOrgMemberRequest
+	66, // 62: workspace.WorkspaceService.AcceptOrgInvite:input_type -> workspace.AcceptOrgInviteRequest
+	68, // 63: workspace.WorkspaceService.DeclineOrgInvite:input_type -> workspace.DeclineOrgInviteRequest
+	62, // 64: workspace.WorkspaceService.ListIncomingOrgInvites:input_type -> workspace.ListIncomingOrgInvitesRequest
+	6,  // 65: workspace.WorkspaceService.ListCategories:output_type -> workspace.ListCategoriesResponse
+	8,  // 66: workspace.WorkspaceService.CreatePersonalWorkspaces:output_type -> workspace.CreatePersonalWorkspacesResponse
+	10, // 67: workspace.WorkspaceService.CreateOrgWorkspace:output_type -> workspace.CreateOrgWorkspaceResponse
+	12, // 68: workspace.WorkspaceService.GetWorkspace:output_type -> workspace.GetWorkspaceResponse
+	14, // 69: workspace.WorkspaceService.ListUserWorkspaces:output_type -> workspace.ListUserWorkspacesResponse
+	16, // 70: workspace.WorkspaceService.UpdateWorkspace:output_type -> workspace.UpdateWorkspaceResponse
+	18, // 71: workspace.WorkspaceService.DeleteWorkspace:output_type -> workspace.DeleteWorkspaceResponse
+	20, // 72: workspace.WorkspaceService.EnableCategory:output_type -> workspace.EnableCategoryResponse
+	22, // 73: workspace.WorkspaceService.DisableCategory:output_type -> workspace.DisableCategoryResponse
+	24, // 74: workspace.WorkspaceService.AddMember:output_type -> workspace.AddMemberResponse
+	26, // 75: workspace.WorkspaceService.RemoveMember:output_type -> workspace.RemoveMemberResponse
+	28, // 76: workspace.WorkspaceService.UpdateMemberRole:output_type -> workspace.UpdateMemberRoleResponse
+	30, // 77: workspace.WorkspaceService.ListMembers:output_type -> workspace.ListMembersResponse
+	32, // 78: workspace.WorkspaceService.InviteMember:output_type -> workspace.InviteMemberResponse
+	34, // 79: workspace.WorkspaceService.AcceptInvite:output_type -> workspace.AcceptInviteResponse
+	36, // 80: workspace.WorkspaceService.DeclineInvite:output_type -> workspace.DeclineInviteResponse
+	38, // 81: workspace.WorkspaceService.CreateOrganization:output_type -> workspace.CreateOrganizationResponse
+	40, // 82: workspace.WorkspaceService.GetOrganization:output_type -> workspace.GetOrganizationResponse
+	42, // 83: workspace.WorkspaceService.ListOrganizationsForUser:output_type -> workspace.ListOrganizationsForUserResponse
+	44, // 84: workspace.WorkspaceService.UpdateOrganization:output_type -> workspace.UpdateOrganizationResponse
+	46, // 85: workspace.WorkspaceService.TransferOrganization:output_type -> workspace.TransferOrganizationResponse
+	48, // 86: workspace.WorkspaceService.DeleteOrganization:output_type -> workspace.DeleteOrganizationResponse
+	50, // 87: workspace.WorkspaceService.AddOrgMember:output_type -> workspace.AddOrgMemberResponse
+	52, // 88: workspace.WorkspaceService.GetOrgMember:output_type -> workspace.GetOrgMemberResponse
+	54, // 89: workspace.WorkspaceService.RemoveOrgMember:output_type -> workspace.RemoveOrgMemberResponse
+	56, // 90: workspace.WorkspaceService.UpdateOrgMemberRole:output_type -> workspace.UpdateOrgMemberRoleResponse
+	58, // 91: workspace.WorkspaceService.ListOrgMembers:output_type -> workspace.ListOrgMembersResponse
+	60, // 92: workspace.WorkspaceService.CountOrgSeats:output_type -> workspace.CountOrgSeatsResponse
+	65, // 93: workspace.WorkspaceService.InviteOrgMember:output_type -> workspace.InviteOrgMemberResponse
+	67, // 94: workspace.WorkspaceService.AcceptOrgInvite:output_type -> workspace.AcceptOrgInviteResponse
+	69, // 95: workspace.WorkspaceService.DeclineOrgInvite:output_type -> workspace.DeclineOrgInviteResponse
+	63, // 96: workspace.WorkspaceService.ListIncomingOrgInvites:output_type -> workspace.ListIncomingOrgInvitesResponse
+	65, // [65:97] is the sub-list for method output_type
+	33, // [33:65] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_workspace_workspace_proto_init() }
@@ -4123,7 +4240,7 @@ func file_workspace_workspace_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_workspace_workspace_proto_rawDesc), len(file_workspace_workspace_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   68,
+			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

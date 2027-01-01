@@ -39,6 +39,7 @@ import {
   removeOrgMember,
   previewOrgSeats,
   setOrgSeats,
+  transferOrganization,
   updateOrganization,
   updateOrgMemberRole,
   type Organization,
@@ -158,7 +159,7 @@ function OrgSettingsContent() {
             />
           )}
           {section === "members" && (
-            <MembersSection orgId={org.id} archived={!!org.archived} canManage={canManage} isOwner={isOwner} currentUserId={user?.id} onMembershipChange={refetch} />
+            <MembersSection orgId={org.id} archived={!!org.archived} canManage={canManage} isOwner={isOwner} currentUserId={user?.id} onMembershipChange={refetch} onTransferred={() => { refetch(); void load() }} />
           )}
         </main>
       </div>
@@ -263,7 +264,7 @@ function GeneralSection({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the organization and every membership. Projects owned by the org are not deleted but will no longer be reachable through it. This cannot be undone.
+              This removes the organization and every membership, and deletes its projects from the server. Copies saved on a computer by the desktop app stay there. This cannot be undone. To leave without deleting it, make another member the owner instead.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -285,6 +286,7 @@ function MembersSection({
   isOwner,
   currentUserId,
   onMembershipChange,
+  onTransferred,
 }: {
   orgId: string
   /** No seats to buy or invites to send until the plan is renewed. */
@@ -293,6 +295,7 @@ function MembersSection({
   isOwner: boolean
   currentUserId?: string
   onMembershipChange: () => void
+  onTransferred: () => void
 }) {
   const { toast } = useToast()
   const [members, setMembers] = useState<OrgMember[]>([])
@@ -304,6 +307,7 @@ function MembersSection({
   const [nextSeats, setNextSeats] = useState<number | null>(null)
   const [busyUser, setBusyUser] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<OrgMember | null>(null)
+  const [nextOwner, setNextOwner] = useState<OrgMember | null>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -360,6 +364,21 @@ function MembersSection({
       onMembershipChange()
     } catch {
       toast({ title: "Could not remove member", variant: "destructive" })
+    } finally {
+      setBusyUser(null)
+    }
+  }
+
+  const transfer = async () => {
+    if (!nextOwner) return
+    setBusyUser(nextOwner.user_id)
+    try {
+      await transferOrganization(orgId, nextOwner.user_id)
+      toast({ title: "Ownership transferred", description: `${nextOwner.name || nextOwner.email || "The new owner"} now owns this organization. You are an admin.` })
+      setNextOwner(null)
+      onTransferred()
+    } catch (err) {
+      toast({ title: "Could not transfer ownership", description: err instanceof Error ? err.message : undefined, variant: "destructive" })
     } finally {
       setBusyUser(null)
     }
@@ -485,6 +504,9 @@ function MembersSection({
                               Make {r}
                             </DropdownMenuItem>
                           ))}
+                          {isOwner && (
+                            <DropdownMenuItem onClick={() => setNextOwner(m)}>Make owner</DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onClick={() => setRemoveTarget(m)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
                             <X className="mr-2 h-4 w-4" />
                             Remove from org
@@ -509,6 +531,21 @@ function MembersSection({
           onClose={() => setNextSeats(null)}
         />
       )}
+
+      <AlertDialog open={!!nextOwner} onOpenChange={(o) => !o && setNextOwner(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Make {nextOwner?.name || nextOwner?.email || "this member"} the owner?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They take over the organization and you become an admin. Only they can give it back. Your plan stays with you, so they need their own Business plan with enough seats. Until they have one, the organization is read-only.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={transfer}>Make owner</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!removeTarget} onOpenChange={(o) => !o && setRemoveTarget(null)}>
         <AlertDialogContent>
