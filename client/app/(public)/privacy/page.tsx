@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy — Inkwell" }
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="14 September 2026">
+    <LegalPage title="Privacy" updated="1 January 2027">
       <p>
         Inkwell is local-first. The short version: your writing stays where you
         put it, and Inkwell does not run any third-party tracking or analytics.
@@ -28,10 +28,13 @@ export default function PrivacyPage() {
         If you create an account on the hosted service, we store the data needed
         to run it: your email address, username, and any profile details you
         add; the projects, notes, and comments you create or that are shared
-        with you; and your workspace and collaboration relationships.
-        Authentication uses an httpOnly session cookie. We use this data only to
+        with you; and your workspace, organization and collaboration
+        relationships. For each sign-in we also keep the IP address and the
+        browser or device it came from, so that you can see and end your active
+        sessions. Signing in uses httpOnly cookies, which are only there to keep
+        you signed in. We use this data only to
         operate the service for you — to sync your work, enable collaboration,
-        and send the account and notification emails you have opted into.
+        and send account and notification emails.
       </p>
 
       <h2>Payments</h2>
@@ -64,16 +67,26 @@ export default function PrivacyPage() {
       <h2>Email</h2>
       <p>
         When email notifications are enabled, the hosted service sends mail
-        (welcome, collaboration invites, and notifications you opt into) through
-        an SMTP provider. You can turn notification emails off in Settings.
+        (welcome, collaboration invites, and notifications) through an email
+        provider. You can turn notification emails off in Settings. We still
+        email you about things you could lose work over, such as an unpaid
+        organization that is about to be deleted.
       </p>
 
       <h2>Keeping and deleting your data</h2>
       <p>
-        We keep your account data for as long as your account exists. You can
-        delete your account at any time from Settings → Data Controls, which
-        removes your account and associated data; you can also submit a data
-        deletion request there. Billing records held by Paddle are retained by
+        We keep your account data for as long as your account exists. When you
+        delete your account in Settings, you are signed out everywhere and can no
+        longer sign in. Your profile and sign-in details are erased 30 days
+        later. Projects, comments and our record of your subscription are not
+        erased automatically yet: email us to have them removed.
+      </p>
+      <p>
+        If an organization stays without a Business plan for 6 months, we may
+        delete it and its projects, after emailing its owner twice.
+      </p>
+      <p>
+        Billing records held by Paddle are retained by
         Paddle as required for tax and accounting.
       </p>
 
@@ -82,7 +95,7 @@ export default function PrivacyPage() {
         Depending on where you live, you may have rights to access, correct, or
         delete the personal data we hold about you, or to object to its
         processing. To exercise them, use the controls in Settings or email{" "}
-        <a href="mailto:support@inkwell.app">support@inkwell.app</a>.
+        <a href="mailto:support@garakuyard.com">support@garakuyard.com</a>.
       </p>
 
       <h2>What we don&apos;t do</h2>
@@ -94,7 +107,8 @@ export default function PrivacyPage() {
       <h2>Contact</h2>
       <p>
         Questions about privacy, or to reach the data controller for the hosted
-        service, email <a href="mailto:support@inkwell.app">support@inkwell.app</a>.
+        service, email{" "}
+        <a href="mailto:support@garakuyard.com">support@garakuyard.com</a>.
       </p>
     </LegalPage>
   )

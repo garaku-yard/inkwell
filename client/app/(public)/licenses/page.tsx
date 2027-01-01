@@ -6,15 +6,16 @@ export const metadata: Metadata = { title: "Licenses — Inkwell" }
 
 export default function LicensesPage() {
   return (
-    <LegalPage title="Licenses" updated="18 June 2026">
+    <LegalPage title="Licenses" updated="1 January 2027">
       <h2>Inkwell</h2>
       <p>
         Inkwell is released under the{" "}
         <a href="https://github.com/garaku-yard/inkwell/blob/main/LICENSE">
-          PolyForm Noncommercial License 1.0.0
+          PolyForm Shield License 1.0.0
         </a>
-        . Non-commercial use is free; commercial hosting requires a separate
-        agreement. The full source is available on{" "}
+        . You can use it for free, including for commercial work, as long as you
+        don&apos;t use it to provide a product that competes with Inkwell. The
+        full source is available on{" "}
         <a href="https://github.com/garaku-yard/inkwell">GitHub</a>.
       </p>
 
