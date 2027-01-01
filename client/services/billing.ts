@@ -2,7 +2,7 @@
  *  Reads the signed-in account's own tier and the public plan list. The
  *  operator-facing tier/subscription management lives in `admin-billing.ts`. */
 import { getStorage } from "@/lib/storage"
-import type { CheckoutSession } from "@/lib/storage"
+import type { CheckoutSession, PlanChange, PlanChangePreview } from "@/lib/storage"
 import type { MyBilling, SubscriptionTier } from "@/types/billing"
 
 /** The signed-in user's effective tier and subscription status. Always resolves
@@ -18,3 +18,10 @@ export const getPublicTiers = (): Promise<SubscriptionTier[]> =>
  *  configured (checkout not available). */
 export const createCheckout = (tierId: string, seats?: number, billingCycle?: "monthly" | "yearly"): Promise<CheckoutSession> =>
   getStorage().billing.createCheckout(tierId, seats, billingCycle)
+
+/** Prices a change to the user's existing paid plan without applying it. */
+export const previewPlanChange = (change: PlanChange): Promise<PlanChangePreview> =>
+  getStorage().billing.previewPlanChange(change)
+
+/** Changes the user's existing paid plan, charging or crediting the difference now. */
+export const changePlan = (change: PlanChange): Promise<void> => getStorage().billing.changePlan(change)

@@ -282,6 +282,67 @@ func (h *BillingHandler) CreateCheckout(w http.ResponseWriter, r *http.Request) 
 	}.ServeHTTP(w, r)
 }
 
+// planChangeBody is a requested change to the caller's existing subscription.
+// Omitted fields keep their current value.
+type planChangeBody struct {
+	TierID       string `json:"tierId"`
+	Seats        int32  `json:"seats"`
+	BillingCycle string `json:"billingCycle"`
+}
+
+// planChangePreviewDTO is what a plan change costs, in minor units including tax.
+type planChangePreviewDTO struct {
+	DueNowCents    int64  `json:"dueNowCents"` // negative when the customer is credited
+	RecurringCents int64  `json:"recurringCents"`
+	Currency       string `json:"currency"`
+	BillingCycle   string `json:"billingCycle"`
+}
+
+// PreviewPlanChange prices a plan change so the client can ask for confirmation
+// before anything is charged.
+func (h *BillingHandler) PreviewPlanChange(w http.ResponseWriter, r *http.Request) {
+	handlers.Endpoint[planChangeBody, planChangePreviewDTO]{
+		Method: http.MethodPost,
+		Auth:   true,
+		Decode: handlers.JSONBody[planChangeBody],
+		Handle: func(r *http.Request, userID string, req *planChangeBody) (*planChangePreviewDTO, error) {
+			ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+			defer cancel()
+			resp, err := h.client.PreviewPlanChange(ctx, &billingpb.PreviewPlanChangeRequest{
+				UserId: userID, TierId: req.TierID, Quantity: req.Seats, BillingCycle: req.BillingCycle,
+			})
+			if err != nil {
+				return nil, err
+			}
+			return &planChangePreviewDTO{
+				DueNowCents:    resp.GetDueNowCents(),
+				RecurringCents: resp.GetRecurringCents(),
+				Currency:       resp.GetCurrency(),
+				BillingCycle:   resp.GetBillingCycle(),
+			}, nil
+		},
+	}.ServeHTTP(w, r)
+}
+
+// ChangePlan moves the caller's existing subscription to another plan, charging
+// or crediting the difference immediately.
+func (h *BillingHandler) ChangePlan(w http.ResponseWriter, r *http.Request) {
+	handlers.Endpoint[planChangeBody, struct{}]{
+		Method:        http.MethodPost,
+		Auth:          true,
+		Decode:        handlers.JSONBody[planChangeBody],
+		SuccessStatus: http.StatusNoContent,
+		Handle: func(r *http.Request, userID string, req *planChangeBody) (*struct{}, error) {
+			ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+			defer cancel()
+			_, err := h.client.ChangePlan(ctx, &billingpb.ChangePlanRequest{
+				UserId: userID, TierId: req.TierID, Quantity: req.Seats, BillingCycle: req.BillingCycle,
+			})
+			return nil, err
+		},
+	}.ServeHTTP(w, r)
+}
+
 // PaddleWebhook receives Paddle's subscription webhooks. It is mounted OUTSIDE
 // the auth group — Paddle authenticates by signing the body, not with a session.
 // The raw bytes are forwarded verbatim to the billing service, which verifies the

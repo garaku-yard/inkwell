@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api"
+import { PlanChangeDialog } from "@/components/shared/PlanChangeDialog"
 import { useToast } from "@/hooks/use-toast"
 import { createCheckout, getMyBilling, getPublicTiers } from "@/services/billing"
 import type { MyBilling, SubscriptionTier } from "@/types/billing"
@@ -70,7 +71,11 @@ export function BillingSection() {
   const [upgradingId, setUpgradingId] = useState<string | null>(null)
   const [seats, setSeats] = useState<Record<string, number>>({})
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly")
+  const [switchTo, setSwitchTo] = useState<SubscriptionTier | null>(null)
   const { toast } = useToast()
+
+  const seatsFor = (tier: SubscriptionTier) =>
+    tier.perSeat ? Math.max(1, seats[tier.id] ?? 1) : undefined
 
   // Start a hosted checkout and redirect to it. While the payment gateway is
   // unconfigured the server returns FAILED_PRECONDITION, which we surface as a
@@ -78,8 +83,7 @@ export function BillingSection() {
   const handleUpgrade = async (tier: SubscriptionTier) => {
     setUpgradingId(tier.id)
     try {
-      const seatCount = tier.perSeat ? Math.max(1, seats[tier.id] ?? 1) : undefined
-      const { checkoutUrl } = await createCheckout(tier.id, seatCount, billingCycle)
+      const { checkoutUrl } = await createCheckout(tier.id, seatsFor(tier), billingCycle)
       window.location.assign(checkoutUrl) // navigate away on success
     } catch (err) {
       const notReady = err instanceof ApiError && err.code === "FAILED_PRECONDITION"
@@ -122,6 +126,9 @@ export function BillingSection() {
 
   const status = billing?.status ?? "none"
   const isPaid = !!billing && status !== "none" && billing.priceCents > 0
+  // A checkout always starts a new subscription, so someone already paying
+  // changes the plan they have instead of buying a second one.
+  const choosePlan = (tier: SubscriptionTier) => (isPaid ? setSwitchTo(tier) : handleUpgrade(tier))
   const periodEnd = formatDate(billing?.currentPeriodEnd)
 
   return (
@@ -244,12 +251,12 @@ export function BillingSection() {
                       className="mt-3 w-full"
                       size="sm"
                       disabled={upgradingId !== null}
-                      onClick={() => handleUpgrade(tier)}
+                      onClick={() => choosePlan(tier)}
                     >
                       {upgradingId === tier.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <>Upgrade to {tier.name}</>
+                        <>{isPaid ? "Switch to" : "Upgrade to"} {tier.name}</>
                       )}
                     </Button>
                   )}
@@ -259,6 +266,20 @@ export function BillingSection() {
             })}
           </div>
         </>
+      )}
+
+      {switchTo && (
+        <PlanChangeDialog
+          change={{ tierId: switchTo.id, seats: seatsFor(switchTo), billingCycle }}
+          title={`Switch to ${switchTo.name}?`}
+          confirmLabel={`Switch to ${switchTo.name}`}
+          onClose={() => setSwitchTo(null)}
+          onChanged={async () => {
+            toast({ title: `You're on ${switchTo.name}` })
+            // The plan has already changed, so a failed refresh isn't a failed switch.
+            await getMyBilling().then(setBilling).catch(() => undefined)
+          }}
+        />
       )}
 
       {/* Payment / invoices — coming soon */}

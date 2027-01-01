@@ -184,6 +184,50 @@ func (h *BillingHandler) CreateCheckout(ctx context.Context, req *billingpb.Crea
 	return &billingpb.CreateCheckoutResponse{CheckoutUrl: url}, nil
 }
 
+// PreviewPlanChange prices a change to the user's existing subscription.
+func (h *BillingHandler) PreviewPlanChange(ctx context.Context, req *billingpb.PreviewPlanChangeRequest) (*billingpb.PreviewPlanChangeResponse, error) {
+	userID, change, err := parsePlanChange(req.UserId, req.TierId, req.Quantity, req.BillingCycle)
+	if err != nil {
+		return nil, err
+	}
+	p, err := h.svc.PreviewPlanChange(ctx, userID, change)
+	if err != nil {
+		return nil, handleError(err)
+	}
+	return &billingpb.PreviewPlanChangeResponse{
+		DueNowCents:    p.DueNowCents,
+		RecurringCents: p.RecurringCents,
+		Currency:       p.Currency,
+		BillingCycle:   p.BillingCycle,
+	}, nil
+}
+
+// ChangePlan moves the user's existing subscription to another plan.
+func (h *BillingHandler) ChangePlan(ctx context.Context, req *billingpb.ChangePlanRequest) (*billingpb.ChangePlanResponse, error) {
+	userID, change, err := parsePlanChange(req.UserId, req.TierId, req.Quantity, req.BillingCycle)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.ChangePlan(ctx, userID, change); err != nil {
+		return nil, handleError(err)
+	}
+	return &billingpb.ChangePlanResponse{}, nil
+}
+
+func parsePlanChange(rawUser, rawTier string, quantity int32, cycle string) (uuid.UUID, domain.PlanChange, error) {
+	change := domain.PlanChange{Quantity: int(quantity), BillingCycle: cycle}
+	userID, err := uuid.Parse(rawUser)
+	if err != nil {
+		return uuid.Nil, change, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	if rawTier != "" {
+		if change.TierID, err = uuid.Parse(rawTier); err != nil {
+			return uuid.Nil, change, status.Error(codes.InvalidArgument, "invalid tier_id")
+		}
+	}
+	return userID, change, nil
+}
+
 // GetMonthlyUsage returns a user's current-month usage for a metric.
 func (h *BillingHandler) GetMonthlyUsage(ctx context.Context, req *billingpb.GetMonthlyUsageRequest) (*billingpb.GetMonthlyUsageResponse, error) {
 	userID, err := uuid.Parse(req.UserId)
@@ -384,7 +428,19 @@ func handleError(err error) error {
 	case errors.Is(err, domain.ErrTierNotFound), errors.Is(err, domain.ErrSubscriptionNotFound), errors.Is(err, domain.ErrGatewayNotFound):
 		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, domain.ErrSubscriptionAlreadyExists):
-		return status.Error(codes.AlreadyExists, err.Error())
+		return status.Error(codes.AlreadyExists, "You already have a paid plan. Refresh the page to switch plans.")
+	// These reach the customer as-is. InvalidArgument and AlreadyExists keep them
+	// apart from FailedPrecondition, which clients read as "checkout not open yet".
+	case errors.Is(err, domain.ErrPlanUnchanged):
+		return status.Error(codes.AlreadyExists, "You're already on this plan.")
+	case errors.Is(err, domain.ErrSubscriptionPastDue):
+		return status.Error(codes.AlreadyExists, "Your last payment didn't go through. Settle it before changing plans.")
+	case errors.Is(err, domain.ErrSubscriptionEnding):
+		return status.Error(codes.AlreadyExists, "Your plan is set to end, so it can't be changed. You can pick a new one once it ends.")
+	case errors.Is(err, domain.ErrPaymentDeclined):
+		return status.Error(codes.AlreadyExists, "Your payment was declined, so your plan hasn't changed.")
+	case errors.Is(err, domain.ErrInvalidBillingCycle):
+		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, domain.ErrInvalidStatus):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, domain.ErrGatewayNotConfigured), errors.Is(err, domain.ErrPriceNotConfigured):

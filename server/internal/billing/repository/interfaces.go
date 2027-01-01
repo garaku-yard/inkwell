@@ -52,7 +52,8 @@ type BillingRepository interface {
 	// transaction. The service layer uses this alongside outbox.Store.EnqueueTx so
 	// that the subscription row and the outbox event commit together.
 	CreateSubscriptionTx(ctx context.Context, tx *sql.Tx, sub *domain.UserSubscription) error
-	// GetSubscriptionByUserID returns the most recent subscription for a user.
+	// GetSubscriptionByUserID returns the most recent subscription for a user,
+	// preferring one that isn't canceled.
 	// Returns ErrSubscriptionNotFound when no record exists.
 	GetSubscriptionByUserID(ctx context.Context, userID uuid.UUID) (*domain.UserSubscription, error)
 	// GetSubscriptionByID returns a subscription by its primary key.

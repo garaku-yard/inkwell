@@ -278,7 +278,7 @@ func (r *postgresRepository) GetSubscriptionByUserID(ctx context.Context, userID
 		       cancel_at_period_end, canceled_at, trial_start, trial_end, quantity, created_at, updated_at
 		FROM user_subscriptions
 		WHERE user_id = $1 AND deleted_at IS NULL
-		ORDER BY created_at DESC LIMIT 1`, userID)
+		ORDER BY (status <> 'canceled') DESC, created_at DESC LIMIT 1`, userID)
 	sub, err := scanSubscription(row)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrSubscriptionNotFound
@@ -318,8 +318,9 @@ const subscriptionUpdate = `
 	UPDATE user_subscriptions SET
 	  status = $1, billing_cycle = $2, current_period_start = $3,
 	  current_period_end = $4, cancel_at_period_end = $5,
-	  canceled_at = $6, quantity = $7, updated_at = $8
-	WHERE id = $9`
+	  canceled_at = $6, quantity = $7, updated_at = $8,
+	  tier_id = $9
+	WHERE id = $10`
 
 // subscriptionUpdateArgs is the ordered argument list shared by both
 // UpdateSubscription variants. now is passed in so the Tx and non-Tx paths agree.
@@ -327,7 +328,7 @@ func subscriptionUpdateArgs(sub *domain.UserSubscription, now time.Time) []any {
 	return []any{
 		sub.Status, sub.BillingCycle, sub.CurrentPeriodStart,
 		sub.CurrentPeriodEnd, sub.CancelAtPeriodEnd,
-		sub.CanceledAt, clampQuantity(sub.Quantity), now, sub.ID,
+		sub.CanceledAt, clampQuantity(sub.Quantity), now, sub.TierID, sub.ID,
 	}
 }
 
