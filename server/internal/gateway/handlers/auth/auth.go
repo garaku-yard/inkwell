@@ -22,8 +22,10 @@ import (
 	"inkwell/server/internal/gateway/grpcclient"
 	"inkwell/server/internal/gateway/handlers"
 	"inkwell/server/internal/gateway/middleware"
+	billingpb "inkwell/server/pkg/grpc/billing"
 	commonpb "inkwell/server/pkg/grpc/common"
 	identitypb "inkwell/server/pkg/grpc/identity"
+	workspacepb "inkwell/server/pkg/grpc/workspace"
 )
 
 // AuthHandler routes authentication HTTP requests to the identity gRPC service.
@@ -32,6 +34,8 @@ import (
 // Secure/SameSite posture.
 type AuthHandler struct {
 	identityClient identitypb.IdentityServiceClient
+	workspaces     workspacepb.WorkspaceServiceClient
+	billing        billingpb.BillingServiceClient
 	blocklist      *middleware.TokenBlocklist
 	environment    string
 }
@@ -44,10 +48,18 @@ type AuthHandler struct {
 func NewAuthHandler(clients *grpcclient.Registry, blocklist *middleware.TokenBlocklist, environment string) *AuthHandler {
 	return &AuthHandler{
 		identityClient: clients.Identity,
+		workspaces:     clients.Workspace,
+		billing:        clients.Billing,
 		blocklist:      blocklist,
 		environment:    environment,
 	}
 }
+
+// Uploaded profile photos: where they are kept and how they are addressed.
+const (
+	avatarDir       = "./uploads/avatars"
+	avatarURLPrefix = "/uploads/avatars/"
+)
 
 // LoginRequest carries the credentials a client submits to begin a session.
 type LoginRequest struct {
@@ -349,10 +361,13 @@ func (h *AuthHandler) VerifyPassword(w http.ResponseWriter, r *http.Request) {
 	}.ServeHTTP(w, r)
 }
 
-// DeleteAccount soft-deletes the caller's account (revoking all sessions
-// server-side), then blocklists the current access token and clears the auth
-// cookies so the session ends immediately. The row is permanently removed later
-// by the deletion reaper after the grace period. Raw handler (not Endpoint)
+// DeleteAccount ends the caller's plan and soft-deletes their account (revoking
+// all sessions server-side), then blocklists the current access token and clears the auth
+// cookies so the session ends immediately. Everything the account holds is erased
+// by the identity service's reaper after the grace period.
+//
+// An account in an organization is refused: the organization manages it, so an
+// admin has to remove them first. Raw handler (not Endpoint)
 // because it needs the ResponseWriter to clear cookies, like Logout.
 func (h *AuthHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
@@ -365,12 +380,35 @@ func (h *AuthHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	// Ending a plan waits on Paddle.
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
+	orgs, err := h.workspaces.ListOrganizationsForUser(ctx, &workspacepb.ListOrganizationsForUserRequest{UserId: userID})
+	if err != nil {
+		handlers.HandleGRPCError(w, err)
+		return
+	}
+	if msg := managedAccountMessage(userID, orgs.GetOrganizations()); msg != "" {
+		handlers.WriteError(w, msg, http.StatusUnprocessableEntity)
+		return
+	}
+	user, err := h.identityClient.GetUser(ctx, &identitypb.GetUserRequest{UserId: userID})
+	if err != nil {
+		handlers.HandleGRPCError(w, err)
+		return
+	}
+	// Before the account goes: afterwards nobody could sign in to stop a charge.
+	if _, err := h.billing.EndSubscriptions(ctx, &billingpb.EndSubscriptionsRequest{UserId: userID}); err != nil {
+		slog.Error("delete-account: could not end the plan", "user_id", userID, "error", err)
+		handlers.WriteError(w, "Your plan couldn't be cancelled, so your account was not deleted. Try again in a few minutes.", http.StatusServiceUnavailable)
+		return
+	}
 	if _, err := h.identityClient.DeleteAccount(ctx, &identitypb.DeleteAccountRequest{UserId: userID}); err != nil {
 		handlers.HandleGRPCError(w, err)
 		return
 	}
+
+	removeAvatar(avatarDir, user.GetUser().GetAvatarUrl())
 
 	// Soft delete alone leaves a still-valid ≤24h JWT; blocklist it now so the
 	// access token dies immediately, mirroring Logout.
@@ -386,64 +424,30 @@ func (h *AuthHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
-// dataDeletionDTO is the JSON shape the client's DataDeletionRequest expects.
-type dataDeletionDTO struct {
-	ID                     string `json:"id"`
-	UserID                 string `json:"userId"`
-	Status                 string `json:"status"`
-	CreatedAt              string `json:"createdAt"`
-	CompletedAt            string `json:"completedAt,omitempty"`
-	ExpectedCompletionDate string `json:"expectedCompletionDate,omitempty"`
-}
-
-func toDataDeletionDTO(r *identitypb.DataDeletionRequest) dataDeletionDTO {
-	return dataDeletionDTO{
-		ID:                     r.Id,
-		UserID:                 r.UserId,
-		Status:                 r.Status,
-		CreatedAt:              r.CreatedAt,
-		CompletedAt:            r.CompletedAt,
-		ExpectedCompletionDate: r.ExpectedCompletionDate,
+// managedAccountMessage explains what has to happen before someone in orgs can
+// delete their account, or returns "" when nothing does.
+func managedAccountMessage(userID string, orgs []*workspacepb.Organization) string {
+	for _, org := range orgs {
+		if org.GetOwnerId() == userID {
+			return "You own " + org.GetName() + ". Make another member the owner, or delete the organization, before deleting your account."
+		}
 	}
+	if len(orgs) > 0 {
+		return "Your account is managed by " + orgs[0].GetName() + ". Ask an admin there to remove you before deleting your account."
+	}
+	return ""
 }
 
-// RequestDataDeletion records a GDPR data-deletion request for the caller.
-func (h *AuthHandler) RequestDataDeletion(w http.ResponseWriter, r *http.Request) {
-	handlers.Endpoint[struct{}, dataDeletionDTO]{
-		Method: http.MethodPost,
-		Auth:   true,
-		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, userID string, _ *struct{}) (*dataDeletionDTO, error) {
-			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-			defer cancel()
-			resp, err := h.identityClient.RequestDataDeletion(ctx, &identitypb.RequestDataDeletionRequest{UserId: userID})
-			if err != nil {
-				return nil, err
-			}
-			dto := toDataDeletionDTO(resp.Request)
-			return &dto, nil
-		},
-	}.ServeHTTP(w, r)
-}
-
-// GetDataDeletionStatus returns the caller's active data-deletion request, or
-// 404 when none exists (the client maps that to "no pending request").
-func (h *AuthHandler) GetDataDeletionStatus(w http.ResponseWriter, r *http.Request) {
-	handlers.Endpoint[struct{}, dataDeletionDTO]{
-		Method: http.MethodGet,
-		Auth:   true,
-		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, userID string, _ *struct{}) (*dataDeletionDTO, error) {
-			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-			defer cancel()
-			resp, err := h.identityClient.GetDataDeletionStatus(ctx, &identitypb.GetDataDeletionStatusRequest{UserId: userID})
-			if err != nil {
-				return nil, err // NotFound → 404 → client treats as null
-			}
-			dto := toDataDeletionDTO(resp.Request)
-			return &dto, nil
-		},
-	}.ServeHTTP(w, r)
+// removeAvatar deletes an uploaded profile photo from dir. Its address works for
+// anyone who has it, so it can't wait for the grace period.
+func removeAvatar(dir, url string) {
+	name, ok := strings.CutPrefix(url, avatarURLPrefix)
+	if !ok || name != filepath.Base(name) {
+		return
+	}
+	if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		slog.Warn("delete-account: could not remove avatar", "error", err)
+	}
 }
 
 // Register creates a new user account and immediately logs them in by setting
@@ -704,15 +708,14 @@ func (h *AuthHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	const uploadsDir = "./uploads/avatars"
-	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
+	if err := os.MkdirAll(avatarDir, 0o755); err != nil {
 		slog.Error("UploadAvatar: mkdir failed", "error", err)
 		handlers.WriteError(w, "Failed to save image", http.StatusInternalServerError)
 		return
 	}
 
 	filename := uuid.New().String() + ext
-	dst, err := os.Create(filepath.Join(uploadsDir, filename))
+	dst, err := os.Create(filepath.Join(avatarDir, filename))
 	if err != nil {
 		slog.Error("UploadAvatar: create file failed", "error", err)
 		handlers.WriteError(w, "Failed to save image", http.StatusInternalServerError)
@@ -725,7 +728,7 @@ func (h *AuthHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	avatarURL := "/uploads/avatars/" + filename
+	avatarURL := avatarURLPrefix + filename
 
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()

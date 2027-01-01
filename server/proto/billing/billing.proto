@@ -190,6 +190,12 @@ message ResumeSubscriptionRequest {
 
 message ResumeSubscriptionResponse {}
 
+message EndSubscriptionsRequest {
+  string user_id = 1;
+}
+
+message EndSubscriptionsResponse {}
+
 // Payment method requests/responses
 message AddPaymentMethodRequest {
   string user_id = 1;
@@ -430,6 +436,9 @@ service BillingService {
   rpc CancelSubscription(CancelSubscriptionRequest) returns (CancelSubscriptionResponse);
   // ResumeSubscription withdraws a cancellation that hasn't taken effect yet.
   rpc ResumeSubscription(ResumeSubscriptionRequest) returns (ResumeSubscriptionResponse);
+  // EndSubscriptions ends every plan the user has straight away. Internal: used
+  // when an account is deleted.
+  rpc EndSubscriptions(EndSubscriptionsRequest) returns (EndSubscriptionsResponse);
   
   // Payment method management
   rpc AddPaymentMethod(AddPaymentMethodRequest) returns (AddPaymentMethodResponse);

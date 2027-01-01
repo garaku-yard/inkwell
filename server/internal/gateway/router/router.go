@@ -175,8 +175,6 @@ func SetupRouter(cfg *config.Config) (http.Handler, error) {
 			// verify-password is a credential check → per-IP auth limiter.
 			r.Post("/users/verify-password", authLimit(authHandler.VerifyPassword))
 			r.Delete("/users/delete-account", authHandler.DeleteAccount)
-			r.Post("/users/data-deletion-request", authHandler.RequestDataDeletion)
-			r.Get("/users/data-deletion-request/status", authHandler.GetDataDeletionStatus)
 
 			// Sync — bidirectional per-project reconcile for the desktop client.
 			r.Post("/sync/projects/{projectId}", scriptsHandler.SyncProject)

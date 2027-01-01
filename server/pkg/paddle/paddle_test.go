@@ -228,6 +228,37 @@ func TestCancelAndResumeSubscription(t *testing.T) {
 	}
 }
 
+func TestEndSubscription(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status  int
+		body    string
+		wantErr bool
+	}{
+		"ends now":      {200, `{"data":{"id":"sub_1","status":"canceled"}}`, false},
+		"already ended": {400, `{"error":{"code":"subscription_update_when_canceled","detail":"is canceled"}}`, false},
+		"refused":       {400, `{"error":{"code":"subscription_locked_pending_changes","detail":"locked"}}`, true},
+		"paddle down":   {503, ``, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				got = r.Method + " " + r.URL.Path + " " + string(b)
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			err := New("k", "sandbox").WithBaseURL(srv.URL).EndSubscription(context.Background(), "sub_1")
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+			}
+			if want := `POST /subscriptions/sub_1/cancel {"effective_from":"immediately"}`; got != want {
+				t.Errorf("sent %s, want %s", got, want)
+			}
+		})
+	}
+}
+
 func TestPreviewSubscriptionChange(t *testing.T) {
 	for name, tc := range map[string]struct {
 		action, amount, scheduled string

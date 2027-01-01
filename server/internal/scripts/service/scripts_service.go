@@ -14,6 +14,7 @@ import (
 	"inkwell/server/internal/scripts/config"
 	"inkwell/server/internal/scripts/domain"
 	"inkwell/server/internal/scripts/repository"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	"inkwell/server/pkg/outbox"
 	"inkwell/server/pkg/quota"
@@ -33,6 +34,8 @@ type ScriptsService interface {
 	// DeleteOrgProjects permanently removes an org's projects from the server and
 	// reports how many there were. Internal; copies on desktops are untouched.
 	DeleteOrgProjects(ctx context.Context, orgID uuid.UUID) (int, error)
+	// EraseUser permanently removes a deleted account's personal projects.
+	EraseUser(ctx context.Context, user erasure.User) error
 	// GetProjectAccessMetadata resolves the ownership fields needed by the
 	// gateway before it has an already-resolved caller role.
 	GetProjectAccessMetadata(ctx context.Context, projectID uuid.UUID) (ownerID uuid.UUID, orgID *uuid.UUID, err error)
@@ -372,27 +375,48 @@ func (s *scriptsService) DeleteProject(ctx context.Context, projectID, userID uu
 // DeleteOrgProjects hard-deletes an org's projects and enqueues project.deleted
 // for each, so the other services drop what they hold for them.
 func (s *scriptsService) DeleteOrgProjects(ctx context.Context, orgID uuid.UUID) (int, error) {
-	var deleted []*domain.Project
+	var n int
 	err := outbox.RunInTx(ctx, s.db, func(tx *sql.Tx) error {
-		var err error
-		if deleted, err = s.repo.Project.HardDeleteOrgProjectsTx(ctx, tx, orgID); err != nil {
+		deleted, err := s.repo.Project.HardDeleteOrgProjectsTx(ctx, tx, orgID)
+		n = len(deleted)
+		if err != nil {
 			return err
 		}
-		for _, p := range deleted {
-			payload, err := json.Marshal(map[string]string{"project_id": p.ID.String(), "user_id": p.OwnerID.String()})
-			if err != nil {
-				return err
-			}
-			if err := s.outbox.EnqueueTx(ctx, tx, outbox.Event{Type: events.EventTypeProjectDeleted, Payload: payload}); err != nil {
-				return err
-			}
-		}
-		return nil
+		return s.announceDeletedTx(ctx, tx, deleted)
 	})
 	if err != nil {
 		return 0, err
 	}
-	return len(deleted), nil
+	return n, nil
+}
+
+// EraseUser hard-deletes the user's personal projects. Projects they made in an
+// org belong to the org and stay.
+func (s *scriptsService) EraseUser(ctx context.Context, user erasure.User) error {
+	return outbox.RunInTx(ctx, s.db, func(tx *sql.Tx) error {
+		deleted, err := s.repo.Project.HardDeletePersonalProjectsTx(ctx, tx, user.ID)
+		if err != nil {
+			return err
+		}
+		if err := erasure.ExecTx(ctx, tx, erasure.PublishedEvents("scripts_outbox", user)); err != nil {
+			return err
+		}
+		return s.announceDeletedTx(ctx, tx, deleted)
+	})
+}
+
+// announceDeletedTx enqueues project.deleted for each project.
+func (s *scriptsService) announceDeletedTx(ctx context.Context, tx *sql.Tx, deleted []*domain.Project) error {
+	for _, p := range deleted {
+		payload, err := json.Marshal(map[string]string{"project_id": p.ID.String(), "user_id": p.OwnerID.String()})
+		if err != nil {
+			return err
+		}
+		if err := s.outbox.EnqueueTx(ctx, tx, outbox.Event{Type: events.EventTypeProjectDeleted, Payload: payload}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // GetOrgProjects lists the projects owned by an organization. Access control

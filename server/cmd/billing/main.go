@@ -15,6 +15,7 @@ import (
 	"inkwell/server/internal/billing/repository"
 	"inkwell/server/internal/billing/service"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	"inkwell/server/pkg/grpclimits"
@@ -133,6 +134,13 @@ func main() {
 	)...)
 
 	billingpb.RegisterBillingServiceServer(grpcServer, billingHandler)
+	erasure.Register(grpcServer, func(ctx context.Context, user erasure.User) error {
+		// A checkout finished just as the account was deleted can still start a plan.
+		if err := svc.EndSubscriptions(ctx, user.ID); err != nil {
+			return err
+		}
+		return repository.EraseUser(db)(ctx, user)
+	})
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", ":"+cfg.GRPCPort)

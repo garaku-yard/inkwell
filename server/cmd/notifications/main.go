@@ -24,6 +24,7 @@ import (
 	"inkwell/server/internal/notifications/service"
 	"inkwell/server/internal/notifications/userlookup"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	identitypb "inkwell/server/pkg/grpc/identity"
 	notificationspb "inkwell/server/pkg/grpc/notifications"
 	"inkwell/server/pkg/grpclimits"
@@ -105,6 +106,7 @@ func main() {
 
 	grpcServer := grpc.NewServer(append(grpclimits.ServerOptions(), grpc.UnaryInterceptor(grpcmeta.ServerInterceptor("notifications")))...)
 	notificationspb.RegisterNotificationsServiceServer(grpcServer, h)
+	erasure.Register(grpcServer, repository.EraseUser(db))
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%s", cfg.GRPCPort))

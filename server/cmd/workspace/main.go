@@ -26,6 +26,7 @@ import (
 	"inkwell/server/internal/workspace/repository"
 	"inkwell/server/internal/workspace/service"
 	"inkwell/server/pkg/database"
+	"inkwell/server/pkg/erasure"
 	"inkwell/server/pkg/events"
 	billingpb "inkwell/server/pkg/grpc/billing"
 	scriptspb "inkwell/server/pkg/grpc/scripts"
@@ -83,6 +84,7 @@ func main() {
 
 	grpcServer := grpc.NewServer(append(grpclimits.ServerOptions(), grpc.UnaryInterceptor(grpcmeta.ServerInterceptor("workspace")))...)
 	workspacepb.RegisterWorkspaceServiceServer(grpcServer, h)
+	erasure.Register(grpcServer, repository.EraseUser(db))
 	reflection.Register(grpcServer)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%s", cfg.GRPCPort))

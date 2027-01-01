@@ -1,4 +1,5 @@
-import type { DataDeletionRequest, SettingsStorage, UpdateProfileResponse } from "@/lib/storage"
+import type { SettingsStorage, UpdateProfileResponse } from "@/lib/storage"
+import type { Organization } from "@/services/organization"
 import { NotSupportedError } from "@/lib/storage"
 import { apiClient, getAuthToken } from "@/lib/api"
 import { ensureUserProfile, getDb, now } from "./shared"
@@ -54,18 +55,8 @@ export const settings: SettingsStorage = {
     await db.execute("DELETE FROM workspaces")
     await db.execute("DELETE FROM user_profile")
   },
-  requestDataDeletion: async () => {
-    if (!getAuthToken()) throw new NotSupportedError("Data-deletion requests need a linked cloud account")
-    return apiClient<DataDeletionRequest>("users/data-deletion-request", { method: "POST" })
-  },
-  getDataDeletionStatus: async () => {
-    if (!getAuthToken()) return null
-    try {
-      return await apiClient<DataDeletionRequest>("users/data-deletion-request/status", { method: "GET" })
-    } catch {
-      return null
-    }
-  },
+  accountOrganizations: async () =>
+    getAuthToken() ? ((await apiClient<Organization[] | null>("organizations")) ?? []) : [],
   clearCache: async () => {
     if (typeof window !== "undefined") {
       localStorage.clear()

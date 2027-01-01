@@ -170,6 +170,14 @@ services:
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set — copy .env.example to .env and edit it}
       - KAFKA_BROKERS=kafka:29092
+      # Asked to erase what they hold about a deleted account.
+      - SCRIPTS_SERVICE_URL=scripts-service:50052
+      - COLLAB_SERVICE_URL=collab-service:50053
+      - BILLING_SERVICE_URL=billing-service:50054
+      - WORKSPACE_SERVICE_URL=workspace-service:50056
+      - AI_SETTINGS_SERVICE_URL=aisettings-service:50057
+      - NOTIFICATIONS_SERVICE_URL=notifications-service:50058
+      - ACCOUNT_DELETION_RETENTION_DAYS=${ACCOUNT_DELETION_RETENTION_DAYS:-30}
       - RUN_MIGRATIONS=true
     depends_on:
       postgres-identity:

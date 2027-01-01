@@ -36,6 +36,10 @@ type Config struct {
 
 	// Security configuration
 	SecurityConfig SecurityConfig
+
+	// ErasureServices are the services, by name, that hold something about a user
+	// and must erase it before a deleted account is removed.
+	ErasureServices map[string]string
 }
 
 // DatabaseConfig holds database connection settings
@@ -142,6 +146,15 @@ func Load() (*Config, error) {
 			LoginAttemptWindow:      env.Duration("LOGIN_ATTEMPT_WINDOW", 15*time.Minute),
 			PasswordResetExpiry:     env.Duration("PASSWORD_RESET_EXPIRY", time.Hour),
 			EmailVerificationExpiry: env.Duration("EMAIL_VERIFICATION_EXPIRY", 24*time.Hour),
+		},
+
+		ErasureServices: map[string]string{
+			"scripts":       env.String("SCRIPTS_SERVICE_URL", "localhost:50052"),
+			"collab":        env.String("COLLAB_SERVICE_URL", "localhost:50053"),
+			"billing":       env.String("BILLING_SERVICE_URL", "localhost:50054"),
+			"workspace":     env.String("WORKSPACE_SERVICE_URL", "localhost:50056"),
+			"aisettings":    env.String("AI_SETTINGS_SERVICE_URL", "localhost:50057"),
+			"notifications": env.String("NOTIFICATIONS_SERVICE_URL", "localhost:50058"),
 		},
 	}
 

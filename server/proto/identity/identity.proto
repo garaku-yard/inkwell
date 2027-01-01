@@ -201,33 +201,6 @@ message DeleteAccountResponse {
   bool success = 1;
 }
 
-// DataDeletionRequest mirrors the client's GDPR data-deletion request record.
-// Timestamps are RFC3339 strings; completed_at is empty until fulfilled.
-message DataDeletionRequest {
-  string id = 1;
-  string user_id = 2;
-  string status = 3; // pending | processing | completed
-  string created_at = 4;
-  string completed_at = 5;
-  string expected_completion_date = 6;
-}
-
-message RequestDataDeletionRequest {
-  string user_id = 1;
-}
-
-message RequestDataDeletionResponse {
-  DataDeletionRequest request = 1;
-}
-
-message GetDataDeletionStatusRequest {
-  string user_id = 1;
-}
-
-message GetDataDeletionStatusResponse {
-  DataDeletionRequest request = 1;
-}
-
 // Identity service definition
 service IdentityService {
   // Authentication
@@ -256,6 +229,4 @@ service IdentityService {
   // Account deletion + data control (Settings → Data Controls)
   rpc VerifyPassword(VerifyPasswordRequest) returns (VerifyPasswordResponse);
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
-  rpc RequestDataDeletion(RequestDataDeletionRequest) returns (RequestDataDeletionResponse);
-  rpc GetDataDeletionStatus(GetDataDeletionStatusRequest) returns (GetDataDeletionStatusResponse);
 }

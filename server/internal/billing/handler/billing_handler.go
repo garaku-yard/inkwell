@@ -331,6 +331,19 @@ func (h *BillingHandler) ResumeSubscription(ctx context.Context, req *billingpb.
 	return &billingpb.ResumeSubscriptionResponse{}, nil
 }
 
+// EndSubscriptions ends the user's plans straight away, because their account is
+// being deleted.
+func (h *BillingHandler) EndSubscriptions(ctx context.Context, req *billingpb.EndSubscriptionsRequest) (*billingpb.EndSubscriptionsResponse, error) {
+	userID, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	if err := h.svc.EndSubscriptions(ctx, userID); err != nil {
+		return nil, handleError(err)
+	}
+	return &billingpb.EndSubscriptionsResponse{}, nil
+}
+
 // TrackUsage records a usage increment for a user. Called by other services
 // (typically via the gateway's billing gRPC client) whenever a tracked action
 // succeeds — e.g. scripts service calls this after CreateProject to record a

@@ -97,7 +97,7 @@ jobs:
           OUTBOX_TEST_DATABASE_URL: postgres://inkwell_test:inkwell_test@localhost:5432/inkwell_test?sslmode=disable
         run: go test -race -count=1 -tags=dbintegration ./integration/outbox
 
-      - name: Unpaid organization deletion
+      - name: Organization and account deletion
         env:
           ORGCLEANUP_TEST_DATABASE_URL: postgres://inkwell_test:inkwell_test@localhost:5432/inkwell_test?sslmode=disable
         run: go test -race -count=1 -tags=dbintegration ./integration/orgcleanup

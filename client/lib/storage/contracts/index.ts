@@ -40,7 +40,6 @@ import type {
 import type { AIChatRequest } from "@/services/ai"
 import type { Invitation } from "@/services/invites"
 import type {
-  DataDeletionRequest,
   UpdateProfileData,
   UpdateProfileResponse,
 } from "@/services/settings"
@@ -86,7 +85,6 @@ export type {
   Connection,
   CreateElementRequest,
   CreateProjectRequest,
-  DataDeletionRequest,
   Drawing,
   DrawingData,
   DrawingKind,
