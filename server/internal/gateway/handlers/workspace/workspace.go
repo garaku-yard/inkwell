@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -73,6 +74,37 @@ func (h *WorkspaceHandler) checkBusinessWorkspaceEntitlement(ctx context.Context
 		)
 	}
 	return nil
+}
+
+// requireWorkspaceRole returns the workspace when the caller holds one of the
+// allowed roles in it, and refuses them otherwise. Personal workspaces have no
+// member rows, so the owner is recognised by owner_id.
+func (h *WorkspaceHandler) requireWorkspaceRole(ctx context.Context, workspaceID, userID string, allowed ...string) (*workspacepb.Workspace, error) {
+	resp, err := h.client.GetWorkspace(ctx, &workspacepb.GetWorkspaceRequest{WorkspaceId: workspaceID})
+	if err != nil {
+		return nil, err
+	}
+	ws := resp.GetWorkspace()
+	if userID == "" {
+		return nil, apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "you are not a member of this workspace")
+	}
+	if ws.GetOwnerId() == userID {
+		return ws, nil
+	}
+	members, err := h.client.ListMembers(ctx, &workspacepb.ListMembersRequest{WorkspaceId: workspaceID})
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range members.GetMembers() {
+		if m.GetUserId() != userID {
+			continue
+		}
+		if slices.Contains(allowed, m.GetRole()) {
+			return ws, nil
+		}
+		return nil, apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "only the owner or an admin can change this workspace")
+	}
+	return nil, apierror.New(apierror.CodePermissionDenied, http.StatusForbidden, "you are not a member of this workspace")
 }
 
 // ListCategories returns all available workspace content categories (e.g. "screenplay",
@@ -185,14 +217,10 @@ func (h *WorkspaceHandler) CreateOrgWorkspace(w http.ResponseWriter, r *http.Req
 func (h *WorkspaceHandler) GetWorkspace(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, workspacepb.Workspace]{
 		Method: http.MethodGet,
+		Auth:   true,
 		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, _ string, _ *struct{}) (*workspacepb.Workspace, error) {
-			workspaceID := chi.URLParam(r, "workspaceId")
-			resp, err := h.client.GetWorkspace(r.Context(), &workspacepb.GetWorkspaceRequest{WorkspaceId: workspaceID})
-			if err != nil {
-				return nil, err
-			}
-			return resp.Workspace, nil
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*workspacepb.Workspace, error) {
+			return h.requireWorkspaceRole(r.Context(), chi.URLParam(r, "workspaceId"), userID, anyRole...)
 		},
 	}.ServeHTTP(w, r)
 }
@@ -207,9 +235,13 @@ func (h *WorkspaceHandler) UpdateWorkspace(w http.ResponseWriter, r *http.Reques
 	}
 	// Router mounts this on both PUT and PATCH, so the endpoint accepts any verb.
 	handlers.Endpoint[updateWorkspaceBody, workspacepb.Workspace]{
+		Auth:   true,
 		Decode: jsonBodyOrInvalid[updateWorkspaceBody],
-		Handle: func(r *http.Request, _ string, body *updateWorkspaceBody) (*workspacepb.Workspace, error) {
+		Handle: func(r *http.Request, userID string, body *updateWorkspaceBody) (*workspacepb.Workspace, error) {
 			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 			resp, err := h.client.UpdateWorkspace(r.Context(), &workspacepb.UpdateWorkspaceRequest{
 				WorkspaceId: workspaceID,
 				Name:        body.Name, Description: body.Description, AvatarUrl: body.AvatarURL,
@@ -262,10 +294,15 @@ func (e workspaceEnvelope) MarshalJSON() ([]byte, error) {
 func (h *WorkspaceHandler) EnableCategory(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, workspaceEnvelope]{
 		Method: http.MethodPost,
+		Auth:   true,
 		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, _ string, _ *struct{}) (*workspaceEnvelope, error) {
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*workspaceEnvelope, error) {
+			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 			resp, err := h.client.EnableCategory(r.Context(), &workspacepb.EnableCategoryRequest{
-				WorkspaceId:  chi.URLParam(r, "workspaceId"),
+				WorkspaceId:  workspaceID,
 				CategorySlug: chi.URLParam(r, "slug"),
 			})
 			if err != nil {
@@ -280,10 +317,15 @@ func (h *WorkspaceHandler) EnableCategory(w http.ResponseWriter, r *http.Request
 func (h *WorkspaceHandler) DisableCategory(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, workspaceEnvelope]{
 		Method: http.MethodDelete,
+		Auth:   true,
 		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, _ string, _ *struct{}) (*workspaceEnvelope, error) {
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*workspaceEnvelope, error) {
+			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 			resp, err := h.client.DisableCategory(r.Context(), &workspacepb.DisableCategoryRequest{
-				WorkspaceId:  chi.URLParam(r, "workspaceId"),
+				WorkspaceId:  workspaceID,
 				CategorySlug: chi.URLParam(r, "slug"),
 			})
 			if err != nil {
@@ -298,9 +340,13 @@ func (h *WorkspaceHandler) DisableCategory(w http.ResponseWriter, r *http.Reques
 func (h *WorkspaceHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, []*workspacepb.WorkspaceMember]{
 		Method: http.MethodGet,
+		Auth:   true,
 		Decode: handlers.NoBody[struct{}],
-		Handle: func(r *http.Request, _ string, _ *struct{}) (*[]*workspacepb.WorkspaceMember, error) {
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*[]*workspacepb.WorkspaceMember, error) {
 			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, anyRole...); err != nil {
+				return nil, err
+			}
 			resp, err := h.client.ListMembers(r.Context(), &workspacepb.ListMembersRequest{WorkspaceId: workspaceID})
 			if err != nil {
 				return nil, err
@@ -333,6 +379,9 @@ func (h *WorkspaceHandler) InviteMember(w http.ResponseWriter, r *http.Request) 
 		SuccessStatus: http.StatusCreated,
 		Handle: func(r *http.Request, invitedBy string, body *inviteMemberBody) (*map[string]string, error) {
 			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, invitedBy, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 
 			target := body.Target
 			if target == "" {
@@ -409,9 +458,13 @@ func (h *WorkspaceHandler) UpdateMemberRole(w http.ResponseWriter, r *http.Reque
 	}
 	// Router mounts this on both PUT and PATCH, so the endpoint accepts any verb.
 	handlers.Endpoint[updateMemberRoleBody, workspacepb.WorkspaceMember]{
+		Auth:   true,
 		Decode: jsonBodyOrInvalid[updateMemberRoleBody],
-		Handle: func(r *http.Request, _ string, body *updateMemberRoleBody) (*workspacepb.WorkspaceMember, error) {
+		Handle: func(r *http.Request, userID string, body *updateMemberRoleBody) (*workspacepb.WorkspaceMember, error) {
 			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 			targetUserID := chi.URLParam(r, "userId")
 			resp, err := h.client.UpdateMemberRole(r.Context(), &workspacepb.UpdateMemberRoleRequest{
 				WorkspaceId: workspaceID,
@@ -431,10 +484,14 @@ func (h *WorkspaceHandler) UpdateMemberRole(w http.ResponseWriter, r *http.Reque
 func (h *WorkspaceHandler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	handlers.Endpoint[struct{}, struct{}]{
 		Method:        http.MethodDelete,
+		Auth:          true,
 		Decode:        handlers.NoBody[struct{}],
 		SuccessStatus: http.StatusNoContent,
-		Handle: func(r *http.Request, _ string, _ *struct{}) (*struct{}, error) {
+		Handle: func(r *http.Request, userID string, _ *struct{}) (*struct{}, error) {
 			workspaceID := chi.URLParam(r, "workspaceId")
+			if _, err := h.requireWorkspaceRole(r.Context(), workspaceID, userID, roleOwner, roleAdmin); err != nil {
+				return nil, err
+			}
 			targetUserID := chi.URLParam(r, "userId")
 			if _, err := h.client.RemoveMember(r.Context(), &workspacepb.RemoveMemberRequest{
 				WorkspaceId: workspaceID,

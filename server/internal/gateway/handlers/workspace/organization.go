@@ -25,6 +25,9 @@ const (
 	roleAdmin = "admin"
 )
 
+// anyRole allows every member.
+var anyRole = []string{roleOwner, roleAdmin, "editor", "viewer"}
+
 // orgSeatLimit returns how many seats the org owner has purchased — the org's
 // member cap. It reads the owner's subscription quantity; no active per-seat
 // subscription means a single seat (owner only). Fails to 1 on any billing
@@ -49,9 +52,8 @@ func (h *WorkspaceHandler) orgSeatLimit(ctx context.Context, ownerID string) int
 
 // requireOrgRole resolves the caller's role in the org and authorizes the
 // request against the allowed roles, returning 403 when the caller is not a
-// member or lacks a permitted role. This is the authorization the legacy
-// workspace member endpoints never had: every org member mutation is gated on
-// the caller's real, server-resolved role — never a client-supplied value.
+// member or lacks a permitted role. The role
+// is always the one the server resolves, never a client-supplied value.
 func (h *WorkspaceHandler) requireOrgRole(ctx context.Context, orgID, userID string, allowed ...string) error {
 	resp, err := h.client.GetOrgMember(ctx, &workspacepb.GetOrgMemberRequest{OrgId: orgID, UserId: userID})
 	if err != nil {
