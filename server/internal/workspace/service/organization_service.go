@@ -163,6 +163,16 @@ func (s *workspaceService) RemoveOrgMember(ctx context.Context, orgID, userID uu
 }
 
 func (s *workspaceService) UpdateOrgMemberRole(ctx context.Context, orgID, userID uuid.UUID, role domain.MemberRole) (*domain.OrgMember, error) {
+	if !role.Assignable() {
+		return nil, domain.ErrInvalidRole
+	}
+	o, err := s.repo.GetOrganizationByID(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	if o.OwnerID == userID {
+		return nil, domain.ErrOwnerRoleFixed
+	}
 	if err := s.repo.UpdateOrgMemberRole(ctx, orgID, userID, role); err != nil {
 		return nil, err
 	}
@@ -184,6 +194,9 @@ func (s *workspaceService) CountPendingOrgInvites(ctx context.Context, orgID uui
 // ─── Organization invites ──────────────────────────────────────────────────────
 
 func (s *workspaceService) InviteOrgMember(ctx context.Context, orgID uuid.UUID, email string, role domain.InviteRole, invitedBy uuid.UUID) (string, error) {
+	if !domain.MemberRole(role).Assignable() {
+		return "", domain.ErrInvalidRole
+	}
 	token, err := generateToken()
 	if err != nil {
 		return "", fmt.Errorf("generate token: %w", err)
