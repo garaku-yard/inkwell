@@ -213,7 +213,7 @@ func (h *WorkspaceHandler) InviteMember(ctx context.Context, req *workspacepb.In
 	invitedBy, _ := uuid.Parse(req.InvitedBy)
 	token, err := h.svc.InviteMember(ctx, workspaceID, req.Email, domain.InviteRole(req.Role), invitedBy)
 	if err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+		return nil, h.handleError(err)
 	}
 	return &workspacepb.InviteMemberResponse{InviteToken: token}, nil
 }
@@ -263,6 +263,10 @@ func (h *WorkspaceHandler) handleError(err error) error {
 		return status.Error(codes.FailedPrecondition, "cannot remove the workspace owner")
 	case domain.ErrInvalidInput:
 		return status.Error(codes.InvalidArgument, "name cannot be empty")
+	case domain.ErrInvalidRole:
+		return status.Error(codes.InvalidArgument, err.Error())
+	case domain.ErrOwnerRoleFixed:
+		return status.Error(codes.FailedPrecondition, err.Error())
 	case domain.ErrOrgNotFound:
 		return status.Error(codes.NotFound, "organization not found")
 	case domain.ErrOrgSlugTaken:

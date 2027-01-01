@@ -21,6 +21,8 @@ var (
 	ErrNotOwner            = errors.New("only the owner can perform this action")
 	ErrCannotRemoveOwner   = errors.New("cannot remove the workspace owner")
 	ErrInvalidInput        = errors.New("invalid workspace input")
+	ErrInvalidRole         = errors.New("role must be admin, editor or viewer")
+	ErrOwnerRoleFixed      = errors.New("the owner's role can't be changed")
 )
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -94,4 +96,10 @@ type WorkspaceInvite struct {
 	AcceptedAt  *time.Time `db:"accepted_at"`
 	DeclinedAt  *time.Time `db:"declined_at"`
 	CreatedAt   time.Time  `db:"created_at"`
+}
+
+// Assignable reports whether a member can be given this role. Nobody can be made
+// owner: owning comes with the billing and is set when the team is created.
+func (r MemberRole) Assignable() bool {
+	return r == MemberRoleAdmin || r == MemberRoleEditor || r == MemberRoleViewer
 }

@@ -327,6 +327,16 @@ func (s *workspaceService) RemoveMember(ctx context.Context, workspaceID, userID
 }
 
 func (s *workspaceService) UpdateMemberRole(ctx context.Context, workspaceID, userID uuid.UUID, role domain.MemberRole) (*domain.WorkspaceMember, error) {
+	if !role.Assignable() {
+		return nil, domain.ErrInvalidRole
+	}
+	w, err := s.repo.GetWorkspaceByID(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	if w.OwnerID == userID {
+		return nil, domain.ErrOwnerRoleFixed
+	}
 	if err := s.repo.UpdateMemberRole(ctx, workspaceID, userID, role); err != nil {
 		return nil, err
 	}
@@ -340,6 +350,9 @@ func (s *workspaceService) ListMembers(ctx context.Context, workspaceID uuid.UUI
 // ─── Invites ─────────────────────────────────────────────────────────────────
 
 func (s *workspaceService) InviteMember(ctx context.Context, workspaceID uuid.UUID, email string, role domain.InviteRole, invitedBy uuid.UUID) (string, error) {
+	if !domain.MemberRole(role).Assignable() {
+		return "", domain.ErrInvalidRole
+	}
 	token, err := generateToken()
 	if err != nil {
 		return "", fmt.Errorf("generate token: %w", err)
